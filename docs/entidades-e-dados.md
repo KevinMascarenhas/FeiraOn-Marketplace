@@ -1,0 +1,273 @@
+# Entidades e Dados — FeiraOn
+
+Modelagem de dados do FeiraOn no **Cloud Firestore** (banco NoSQL orientado a documentos).
+Os models em Dart ficam em `lib/domain/models/`.
+
+> **Convenção:** nomes de coleções e campos em inglês (`camelCase`), textos exibidos ao usuário em português.
+> Preços são guardados em **centavos (`int`)** — `R$ 12,50` = `1250` — para evitar erros de arredondamento.
+
+---
+
+## 1. Visão geral (diagrama ER)
+
+```mermaid
+erDiagram
+    USER ||--o{ ADDRESS : "tem"
+    USER ||--o{ FAVORITE : "favorita"
+    USER ||--o| STORE : "administra (lojista)"
+    USER ||--o{ ORDER : "faz (cliente)"
+    STORE ||--o{ PRODUCT : "vende"
+    STORE ||--o{ ORDER : "recebe"
+    CATEGORY ||--o{ PRODUCT : "classifica"
+    ORDER ||--|{ ORDER_ITEM : "contém (embutido)"
+    PRODUCT ||--o{ ORDER_ITEM : "referenciado por"
+
+    USER {
+        string id PK "uid do Firebase Auth"
+        string name
+        string email
+        string phone
+        string role "customer | seller | admin"
+        string storeId FK "só lojista"
+    }
+    STORE {
+        string id PK
+        string ownerId FK
+        string name
+        bool isOpen
+        bool isActive
+        int deliveryFeeCents
+    }
+    PRODUCT {
+        string id PK
+        string storeId FK
+        string categoryId FK
+        string name
+        int priceCents
+        int stock
+        string unit
+    }
+    CATEGORY {
+        string id PK
+        string name
+        int sortOrder
+    }
+    ORDER {
+        string id PK
+        string customerId FK
+        string storeId FK
+        string status
+        string deliveryType
+        int totalCents
+    }
+    ORDER_ITEM {
+        string productId FK
+        string name
+        int unitPriceCents
+        int quantity
+    }
+```
+
+---
+
+## 2. Estrutura de coleções
+
+```
+users/{uid}
+ ├── addresses/{addressId}      (subcoleção)
+ └── favorites/{productId}      (subcoleção)
+stores/{storeId}
+products/{productId}
+categories/{categoryId}
+orders/{orderId}
+```
+
+**Por que `products` fica na raiz e não dentro de `stores`?**
+Para buscar e filtrar produtos de **todas** as lojas ao mesmo tempo (vitrine da Home, busca, filtro por categoria) com uma única query.
+
+---
+
+## 3. Entidades
+
+### 3.1 Usuário — `users/{uid}` · `AppUser`
+O id do documento é o mesmo `uid` do Firebase Authentication. O documento só existe para quem criou conta (visitantes não têm registro).
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `name` | string | sim | Nome completo |
+| `email` | string | sim | E-mail de login |
+| `phone` | string | não | WhatsApp para contato sobre o pedido |
+| `photoUrl` | string | não | Avatar (Firebase Storage) |
+| `role` | string | sim | `customer` (padrão), `seller` ou `admin` |
+| `storeId` | string | não | Loja que o lojista administra |
+| `createdAt` | timestamp | sim | Data de cadastro (servidor) |
+
+### 3.2 Endereço — `users/{uid}/addresses/{id}` · `Address`
+Também é **embutido** (cópia) em `stores.address` e `orders.address`.
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `label` | string | sim | "Casa", "Trabalho"… |
+| `street` | string | sim | Rua |
+| `number` | string | sim | Número (string: aceita "S/N") |
+| `neighborhood` | string | sim | Bairro |
+| `complement` | string | não | Apto, bloco… |
+| `reference` | string | não | Ponto de referência |
+| `city` | string | sim | Padrão `Feira de Santana` |
+| `state` | string | sim | Padrão `BA` |
+| `zipCode` | string | não | CEP |
+| `isDefault` | bool | sim | Endereço principal |
+
+### 3.3 Loja — `stores/{storeId}` · `Store`
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `ownerId` | string | sim | `uid` do lojista dono |
+| `name` | string | sim | Nome da loja/barraca |
+| `description` | string | não | Sobre a loja |
+| `logoUrl` / `bannerUrl` | string | não | Imagens (Storage) |
+| `whatsapp` | string | não | Contato |
+| `address` | map (Address) | não | Localização da loja/barraca |
+| `categoryIds` | array\<string\> | sim | Categorias em que atua |
+| `offersDelivery` | bool | sim | Faz entrega |
+| `offersPickup` | bool | sim | Permite retirada |
+| `deliveryFeeCents` | int | sim | Taxa de entrega fixa |
+| `minOrderCents` | int | sim | Pedido mínimo (0 = sem mínimo) |
+| `isOpen` | bool | sim | Aberta agora (o lojista liga/desliga) |
+| `isActive` | bool | sim | Aprovada e visível no app |
+| `ratingAverage` / `ratingCount` | number / int | sim | Avaliações (fase 2) |
+| `createdAt` | timestamp | sim | |
+
+### 3.4 Categoria — `categories/{categoryId}` · `ProductCategory`
+Mantidas pela administração. Ex.: Hortifruti, Carnes e Peixes, Laticínios, Grãos e Farinhas, Doces e Quitutes, Artesanato, Roupas e Acessórios.
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `name` | string | sim | Nome exibido |
+| `iconName` | string | não | Ícone Material (ex.: `eco`) |
+| `imageUrl` | string | não | Imagem da categoria |
+| `sortOrder` | int | sim | Ordem de exibição |
+| `isActive` | bool | sim | Visível no app |
+
+> No código a classe chama `ProductCategory` (e não `Category`) para não conflitar com uma classe interna do Flutter.
+
+### 3.5 Produto — `products/{productId}` · `Product`
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `storeId` | string | sim | Loja que vende |
+| `storeName` | string | sim | **Desnormalizado** — exibe o card sem ler a loja |
+| `categoryId` | string | sim | Categoria |
+| `name` | string | sim | Nome |
+| `description` | string | não | Descrição |
+| `priceCents` | int | sim | Preço em centavos |
+| `unit` | string | sim | `unit`, `kg`, `gram`, `liter`, `bunch` (maço), `dozen` |
+| `stock` | int | sim | Quantidade disponível |
+| `imageUrls` | array\<string\> | não | Fotos (a 1ª é a principal) |
+| `isActive` | bool | sim | Visível na vitrine |
+| `searchKeywords` | array\<string\> | sim | Prefixos do nome para busca (gerado pelo app) |
+| `createdAt` / `updatedAt` | timestamp | sim | |
+
+**Busca:** o Firestore não tem busca textual. Ao salvar, o app gera todos os prefixos (≥ 2 letras, sem acento) de cada palavra do nome: "Queijo Coalho" → `qu, que, quei, queij, queijo, co, coa…`. A busca usa `arrayContains`. Se precisarmos de busca mais avançada no futuro: Algolia/Typesense via extensão do Firebase.
+
+### 3.6 Carrinho — *somente no app* · `CartItem`
+Não é salvo no Firestore. Fica no estado do Riverpod (`CartViewModel`), o que permite montar o carrinho **sem login**. O carrinho pode ter produtos de várias lojas.
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `product` | Product | Produto |
+| `quantity` | int | Limitada ao `stock` |
+
+### 3.7 Pedido — `orders/{orderId}` · `Order`
+**Um pedido é sempre de uma única loja.** No checkout, o carrinho é agrupado por loja e gera um pedido por loja (gravados juntos em um *batch* atômico).
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `customerId` | string | sim | `uid` do cliente |
+| `customerName` / `customerPhone` | string | sim / não | Cópia para o lojista |
+| `storeId` / `storeName` | string | sim | Loja |
+| `items` | array\<OrderItem\> | sim | Itens (embutidos) |
+| `deliveryType` | string | sim | `delivery` ou `pickup` |
+| `paymentMethod` | string | sim | `pix`, `cash`, `card` (pago na entrega/retirada) |
+| `address` | map (Address) | se entrega | Cópia do endereço |
+| `notes` | string | não | Observações do cliente |
+| `subtotalCents` | int | sim | Soma dos itens |
+| `deliveryFeeCents` | int | sim | Taxa da loja (0 se retirada) |
+| `totalCents` | int | sim | Subtotal + taxa |
+| `status` | string | sim | Ver ciclo abaixo |
+| `createdAt` / `updatedAt` | timestamp | sim | |
+
+**OrderItem (embutido)** — uma "foto" do produto no momento da compra; se o lojista mudar o preço depois, o pedido não muda.
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `productId` | string | Referência ao produto |
+| `name` | string | Nome na hora da compra |
+| `unitPriceCents` | int | Preço na hora da compra |
+| `quantity` | int | Quantidade |
+| `imageUrl` | string | Foto principal |
+
+**Ciclo de vida do pedido (`status`):**
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending : cliente finaliza
+    pending --> confirmed : lojista aceita
+    pending --> canceled : lojista recusa / cliente cancela
+    confirmed --> preparing
+    preparing --> outForDelivery : entrega
+    preparing --> readyForPickup : retirada
+    outForDelivery --> delivered
+    readyForPickup --> delivered
+    confirmed --> canceled
+    delivered --> [*]
+    canceled --> [*]
+```
+
+### 3.8 Favorito — `users/{uid}/favorites/{productId}` *(fase 2)*
+Documento com `productId`, `storeId` e `createdAt`.
+
+### 3.9 Avaliação — `stores/{storeId}/reviews/{orderId}` *(fase 2)*
+`customerId`, `rating` (1–5), `comment`, `createdAt`. Usar o id do pedido como id garante uma avaliação por pedido.
+
+---
+
+## 4. Decisões de modelagem
+
+| Decisão | Motivo |
+|---|---|
+| Preço em centavos (`int`) | `double` gera erro de arredondamento em dinheiro |
+| `products` na raiz | Busca/filtro entre todas as lojas |
+| Desnormalizar `storeName` no produto e dados do cliente/loja no pedido | NoSQL: ler um documento só para exibir a tela; menos leituras = menos custo |
+| Itens embutidos no pedido | Pedido é imutável depois de feito e sempre lido inteiro |
+| Um pedido por loja | Cada lojista gerencia só os seus pedidos; status independente |
+| Carrinho local | Login não é obrigatório para navegar e montar o carrinho |
+| `createdAt` via `FieldValue.serverTimestamp()` | Hora do servidor, não do celular |
+
+---
+
+## 5. Índices compostos necessários
+
+| Coleção | Campos | Usado em |
+|---|---|---|
+| `products` | `isActive` ↑, `createdAt` ↓ | Vitrine (Home) |
+| `products` | `isActive` ↑, `categoryId` ↑, `createdAt` ↓ | Filtro por categoria |
+| `products` | `isActive` ↑, `storeId` ↑, `name` ↑ | Página da loja |
+| `stores` | `isActive` ↑, `name` ↑ | Lista de lojas |
+| `categories` | `isActive` ↑, `sortOrder` ↑ | Chips de categoria |
+| `orders` | `customerId` ↑, `createdAt` ↓ | Meus pedidos |
+| `orders` | `storeId` ↑, `createdAt` ↓ | Painel do lojista |
+
+> O próprio Firestore mostra no console um link para criar o índice quando uma query precisar dele.
+
+---
+
+## 6. Regras de segurança (resumo)
+
+| Coleção | Leitura | Escrita |
+|---|---|---|
+| `users/{uid}` (+ subcoleções) | só o próprio usuário | só o próprio usuário (não pode alterar o próprio `role`) |
+| `categories` | pública | só `admin` |
+| `stores` | pública | só o dono (`ownerId`) ou `admin` |
+| `products` | pública | só o dono da loja (`storeId`) |
+| `orders` | cliente do pedido ou dono da loja | criar: cliente logado (`customerId == auth.uid`, status `pending`); atualizar status: dono da loja; cancelar: cliente enquanto `pending` |

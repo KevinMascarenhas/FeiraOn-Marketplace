@@ -1,0 +1,118 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../data/providers.dart';
+import '../ui/auth/widgets/login_screen.dart';
+import '../ui/cart/widgets/cart_screen.dart';
+import '../ui/checkout/widgets/checkout_screen.dart';
+import '../ui/core/widgets/app_shell.dart';
+import '../ui/home/widgets/home_screen.dart';
+import '../ui/orders/widgets/orders_screen.dart';
+import '../ui/product/widgets/product_detail_screen.dart';
+import '../ui/profile/widgets/profile_screen.dart';
+import '../ui/search/widgets/search_screen.dart';
+import '../ui/store/widgets/store_screen.dart';
+import 'routes.dart';
+
+/// Router único do app, exposto via Riverpod.
+///
+/// Fluxo de login opcional:
+/// 1. Visitante navega livremente (home, busca, loja, produto, carrinho).
+/// 2. Ao abrir uma rota protegida (checkout/pedidos) sem login, o
+///    `redirect` manda para `/login?from=/checkout`.
+/// 3. Quando o login acontece, o `refreshListenable` dispara o redirect
+///    de novo e o usuário volta para onde estava (`from`).
+final routerProvider = Provider<GoRouter>((ref) {
+  final isLoggedIn = ValueNotifier<bool>(
+    ref.read(authRepositoryProvider).currentUserId != null,
+  );
+  ref.listen<AsyncValue<User?>>(authStateProvider, (_, next) {
+    isLoggedIn.value = next.value != null;
+  });
+  ref.onDispose(isLoggedIn.dispose);
+
+  return GoRouter(
+    initialLocation: Routes.home,
+    refreshListenable: isLoggedIn,
+    debugLogDiagnostics: kDebugMode,
+    redirect: (context, state) {
+      final loggedIn = isLoggedIn.value;
+      final location = state.matchedLocation;
+
+      if (!loggedIn && Routes.requiresAuth(location)) {
+        return Uri(
+          path: Routes.login,
+          queryParameters: {'from': state.uri.toString()},
+        ).toString();
+      }
+      if (loggedIn && location == Routes.login) {
+        return state.uri.queryParameters['from'] ?? Routes.home;
+      }
+      return null;
+    },
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.search,
+                builder: (context, state) => const SearchScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.cart,
+                builder: (context, state) => const CartScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.profile,
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.productPattern,
+        builder: (context, state) =>
+            ProductDetailScreen(productId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.storePattern,
+        builder: (context, state) =>
+            StoreScreen(storeId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.login,
+        builder: (context, state) =>
+            LoginScreen(redirectTo: state.uri.queryParameters['from']),
+      ),
+      GoRoute(
+        path: Routes.checkout,
+        builder: (context, state) => const CheckoutScreen(),
+      ),
+      GoRoute(
+        path: Routes.orders,
+        builder: (context, state) => const OrdersScreen(),
+      ),
+    ],
+  );
+});

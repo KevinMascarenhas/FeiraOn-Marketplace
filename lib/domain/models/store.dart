@@ -1,0 +1,91 @@
+import 'address.dart';
+
+/// Loja / barraca de um lojista — coleção `stores/{storeId}`.
+class Store {
+  const Store({
+    required this.id,
+    required this.ownerId,
+    required this.name,
+    this.description = '',
+    this.logoUrl,
+    this.bannerUrl,
+    this.whatsapp,
+    this.address,
+    this.categoryIds = const [],
+    this.offersDelivery = true,
+    this.offersPickup = true,
+    this.deliveryFeeCents = 0,
+    this.minOrderCents = 0,
+    this.isOpen = true,
+    this.isActive = true,
+    this.ratingAverage = 0,
+    this.ratingCount = 0,
+    this.createdAt,
+  });
+
+  final String id;
+  final String ownerId;
+  final String name;
+  final String description;
+  final String? logoUrl;
+  final String? bannerUrl;
+  final String? whatsapp;
+  final Address? address;
+  final List<String> categoryIds;
+  final bool offersDelivery;
+  final bool offersPickup;
+  final int deliveryFeeCents;
+  final int minOrderCents;
+
+  /// Aberta agora (o lojista liga/desliga no painel).
+  final bool isOpen;
+
+  /// Aprovada e visível no app (moderação).
+  final bool isActive;
+  final double ratingAverage;
+  final int ratingCount;
+  final DateTime? createdAt;
+
+  factory Store.fromMap(String id, Map<String, dynamic> map) => Store(
+        id: id,
+        ownerId: map['ownerId'] as String? ?? '',
+        name: map['name'] as String? ?? '',
+        description: map['description'] as String? ?? '',
+        logoUrl: map['logoUrl'] as String?,
+        bannerUrl: map['bannerUrl'] as String?,
+        whatsapp: map['whatsapp'] as String?,
+        address: map['address'] == null
+            ? null
+            : Address.fromMap(map['address'] as Map<String, dynamic>),
+        categoryIds: List<String>.from(map['categoryIds'] as List? ?? const []),
+        offersDelivery: map['offersDelivery'] as bool? ?? true,
+        offersPickup: map['offersPickup'] as bool? ?? true,
+        deliveryFeeCents: (map['deliveryFeeCents'] as num?)?.toInt() ?? 0,
+        minOrderCents: (map['minOrderCents'] as num?)?.toInt() ?? 0,
+        isOpen: map['isOpen'] as bool? ?? true,
+        isActive: map['isActive'] as bool? ?? true,
+        ratingAverage: (map['ratingAverage'] as num?)?.toDouble() ?? 0,
+        ratingCount: (map['ratingCount'] as num?)?.toInt() ?? 0,
+        createdAt: map['createdAt'] as DateTime?,
+      );
+
+  Map<String, dynamic> toMap() => {
+        'ownerId': ownerId,
+        'name': name,
+        'description': description,
+        'logoUrl': logoUrl,
+        'bannerUrl': bannerUrl,
+        'whatsapp': whatsapp,
+        'address': address?.toMap(),
+        'categoryIds': categoryIds,
+        'offersDelivery': offersDelivery,
+        'offersPickup': offersPickup,
+        'deliveryFeeCents': deliveryFeeCents,
+        'minOrderCents': minOrderCents,
+        'isOpen': isOpen,
+        'isActive': isActive,
+        'ratingAverage': ratingAverage,
+        'ratingCount': ratingCount,
+        'createdAt': createdAt,
+      };
+}
