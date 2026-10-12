@@ -1,6 +1,6 @@
 # Screens — FeiraOn
 
-Protótipos das telas do app (exportados do Stitch AI), usados como referência para implementar as Views em `lib/ui/<funcionalidade>/widgets/`.
+Protótipos das telas do app (exportados do Stitch AI), usados como referência para implementar as Views em `lib/ui/<funcionalidade>/screens/`.
 
 ## Convenção de nomes
 `<numero>-<tela>.png` — ex.: `01-home.png`, `02-busca.png`, `03-produto.png`

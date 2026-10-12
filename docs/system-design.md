@@ -49,7 +49,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph UI["ui/  — camada de apresentação"]
-        W["widgets/*_screen.dart<br/>View: só desenha e repassa eventos"]
+        W["screens/*_screen.dart<br/>View: só desenha e repassa eventos"]
         VMs["view_models/*_view_model.dart<br/>ViewModel: estado + ações"]
     end
     subgraph DATA["data/  — camada de dados"]

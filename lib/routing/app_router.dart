@@ -4,16 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
-import '../ui/auth/widgets/login_screen.dart';
-import '../ui/cart/widgets/cart_screen.dart';
-import '../ui/checkout/widgets/checkout_screen.dart';
+import '../ui/auth/screens/login_screen.dart';
+import '../ui/cart/screens/cart_screen.dart';
+import '../ui/checkout/screens/checkout_screen.dart';
 import '../ui/core/widgets/app_shell.dart';
-import '../ui/home/widgets/home_screen.dart';
-import '../ui/orders/widgets/orders_screen.dart';
-import '../ui/product/widgets/product_detail_screen.dart';
-import '../ui/profile/widgets/profile_screen.dart';
-import '../ui/search/widgets/search_screen.dart';
-import '../ui/store/widgets/store_screen.dart';
+import '../ui/home/screens/home_screen.dart';
+import '../ui/orders/screens/orders_screen.dart';
+import '../ui/product/screens/product_detail_screen.dart';
+import '../ui/profile/screens/profile_screen.dart';
+import '../ui/search/screens/search_screen.dart';
+import '../ui/store/screens/store_screen.dart';
 import 'routes.dart';
 
 /// Router único do app, exposto via Riverpod.

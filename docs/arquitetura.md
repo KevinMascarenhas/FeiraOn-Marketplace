@@ -28,7 +28,7 @@ Relacionados: [Entidades e Dados](entidades-e-dados.md) · [System Design](syste
 ### ADR-01 — Padrão MVVM
 **Decisão:** usar MVVM (Model–View–ViewModel), seguindo o [guia oficial de arquitetura do Flutter](https://docs.flutter.dev/app-architecture).
 
-- **View** (`ui/<feature>/widgets/`): widgets. Só desenham o estado e repassam eventos ("clicou em comprar"). Sem regra de negócio, sem Firebase.
+- **View** (`ui/<feature>/screens/`): widgets. Só desenham o estado e repassam eventos ("clicou em comprar"). Sem regra de negócio, sem Firebase.
 - **ViewModel** (`ui/<feature>/view_models/`): guarda o estado da tela e expõe ações. Fala com repositórios.
 - **Model** (`domain/models/`): entidades puras em Dart (Produto, Loja, Pedido…).
 - **Repository / Service** (`data/`): acesso a dados. O *service* embrulha o SDK do Firebase; o *repository* converte em models e traduz erros para mensagens em português.
@@ -146,7 +146,7 @@ feiraon/
 │   │   │
 │   │   ├── home/                  # uma pasta por funcionalidade:
 │   │   │   ├── view_models/       #   VIEWMODEL
-│   │   │   └── widgets/           #   VIEW
+│   │   │   └── screens/           #   VIEW (telas *_screen.dart)
 │   │   ├── search/
 │   │   ├── store/
 │   │   ├── product/
@@ -160,7 +160,6 @@ feiraon/
 │
 ├── test/                          # espelha a estrutura de lib/
 ├── docs/                          # esta documentação
-├── screens/                       # protótipos das telas (Stitch AI)
 ├── pubspec.yaml
 └── analysis_options.yaml
 ```
@@ -169,7 +168,7 @@ feiraon/
 1. Model em `domain/models/` (se for entidade nova).
 2. Repository em `data/repositories/` + provider em `data/providers.dart`.
 3. `ui/favorites/view_models/favorites_view_model.dart`.
-4. `ui/favorites/widgets/favorites_screen.dart`.
+4. `ui/favorites/screens/favorites_screen.dart` (componentes só dessa tela podem ir em `ui/favorites/widgets/`; os reutilizados ficam em `ui/core/widgets/`).
 5. Rota em `routes.dart` e `app_router.dart`.
 
 ### Convenções de código
