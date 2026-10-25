@@ -42,8 +42,9 @@ class CartViewModel extends Notifier<CartState> {
   void setQuantity(Product product, int quantity) {
     final maxQuantity = product.stock < 0 ? 0 : product.stock;
     final clamped = quantity.clamp(0, maxQuantity).toInt();
-    final others =
-        state.items.where((i) => i.product.id != product.id).toList();
+    final others = state.items
+        .where((i) => i.product.id != product.id)
+        .toList();
     if (clamped == 0) {
       state = CartState(items: others);
       return;
@@ -60,11 +61,12 @@ class CartViewModel extends Notifier<CartState> {
   }
 
   void remove(String productId) => state = CartState(
-        items: state.items.where((i) => i.product.id != productId).toList(),
-      );
+    items: state.items.where((i) => i.product.id != productId).toList(),
+  );
 
   void clear() => state = const CartState();
 }
 
-final cartViewModelProvider =
-    NotifierProvider<CartViewModel, CartState>(CartViewModel.new);
+final cartViewModelProvider = NotifierProvider<CartViewModel, CartState>(
+  CartViewModel.new,
+);

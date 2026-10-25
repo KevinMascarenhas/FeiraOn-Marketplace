@@ -39,7 +39,9 @@ class ProductCard extends StatelessWidget {
                     product.storeName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall?.copyWith(color: AppColors.textSecondary),
+                    style: text.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
@@ -85,23 +87,27 @@ class ProductImage extends StatelessWidget {
 
 /// Grade de produtos usada em Home, Busca e Loja.
 class ProductGrid extends StatelessWidget {
-  const ProductGrid({required this.products, this.shrinkWrap = false, super.key});
+  const ProductGrid({
+    required this.products,
+    this.shrinkWrap = false,
+    super.key,
+  });
 
   final List<Product> products;
   final bool shrinkWrap;
 
   @override
   Widget build(BuildContext context) => GridView.builder(
-        padding: AppSpacing.screenPadding,
-        shrinkWrap: shrinkWrap,
-        physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: AppSpacing.md,
-          crossAxisSpacing: AppSpacing.md,
-          childAspectRatio: 0.68,
-        ),
-        itemCount: products.length,
-        itemBuilder: (_, i) => ProductCard(product: products[i]),
-      );
+    padding: AppSpacing.screenPadding,
+    shrinkWrap: shrinkWrap,
+    physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
+    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 2,
+      mainAxisSpacing: AppSpacing.md,
+      crossAxisSpacing: AppSpacing.md,
+      childAspectRatio: 0.68,
+    ),
+    itemCount: products.length,
+    itemBuilder: (_, i) => ProductCard(product: products[i]),
+  );
 }

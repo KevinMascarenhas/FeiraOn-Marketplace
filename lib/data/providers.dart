@@ -4,7 +4,9 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/models/app_user.dart';
+import '../domain/models/listings.dart';
 import 'repositories/auth_repository.dart';
+import 'repositories/catalog_repository.dart';
 import 'repositories/category_repository.dart';
 import 'repositories/order_repository.dart';
 import 'repositories/product_repository.dart';
@@ -19,15 +21,20 @@ import 'services/storage_service.dart';
 // =============================================================
 
 // --- SDKs do Firebase ---
-final firebaseAuthProvider = Provider<FirebaseAuth>((ref) => FirebaseAuth.instance);
-final firebaseFirestoreProvider =
-    Provider<FirebaseFirestore>((ref) => FirebaseFirestore.instance);
-final firebaseStorageProvider =
-    Provider<FirebaseStorage>((ref) => FirebaseStorage.instance);
+final firebaseAuthProvider = Provider<FirebaseAuth>(
+  (ref) => FirebaseAuth.instance,
+);
+final firebaseFirestoreProvider = Provider<FirebaseFirestore>(
+  (ref) => FirebaseFirestore.instance,
+);
+final firebaseStorageProvider = Provider<FirebaseStorage>(
+  (ref) => FirebaseStorage.instance,
+);
 
 // --- Services ---
-final authServiceProvider =
-    Provider<AuthService>((ref) => AuthService(ref.watch(firebaseAuthProvider)));
+final authServiceProvider = Provider<AuthService>(
+  (ref) => AuthService(ref.watch(firebaseAuthProvider)),
+);
 final firestoreServiceProvider = Provider<FirestoreService>(
   (ref) => FirestoreService(ref.watch(firebaseFirestoreProvider)),
 );
@@ -53,6 +60,16 @@ final productRepositoryProvider = Provider<ProductRepository>(
 );
 final orderRepositoryProvider = Provider<OrderRepository>(
   (ref) => OrderRepository(ref.watch(firestoreServiceProvider)),
+);
+
+/// Vitrine das telas (dados de demonstração do protótipo por enquanto).
+final catalogRepositoryProvider = Provider<CatalogRepository>(
+  (ref) => const CatalogRepository(),
+);
+
+/// Loja pelo id, para cards que mostram bairro e distância.
+final catalogStoreProvider = Provider.family<StoreListing?, String>(
+  (ref, storeId) => ref.watch(catalogRepositoryProvider).storeById(storeId),
 );
 
 // --- Sessão (estado global) ---

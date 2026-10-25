@@ -46,15 +46,15 @@ class Address {
       );
 
   Map<String, dynamic> toMap() => {
-        'label': label,
-        'street': street,
-        'number': number,
-        'neighborhood': neighborhood,
-        'complement': complement,
-        'reference': reference,
-        'city': city,
-        'state': state,
-        'zipCode': zipCode,
-        'isDefault': isDefault,
-      };
+    'label': label,
+    'street': street,
+    'number': number,
+    'neighborhood': neighborhood,
+    'complement': complement,
+    'reference': reference,
+    'city': city,
+    'state': state,
+    'zipCode': zipCode,
+    'isDefault': isDefault,
+  };
 }

@@ -29,15 +29,13 @@ class FirestoreService {
   T fromDoc<T>(
     DocumentSnapshot<Map<String, dynamic>> doc,
     T Function(String id, Map<String, dynamic> data) builder,
-  ) =>
-      builder(doc.id, normalize(doc.data() ?? const {}));
+  ) => builder(doc.id, normalize(doc.data() ?? const {}));
 
   /// Converte o resultado de uma query em lista de models.
   List<T> fromQuery<T>(
     QuerySnapshot<Map<String, dynamic>> snapshot,
     T Function(String id, Map<String, dynamic> data) builder,
-  ) =>
-      snapshot.docs.map((doc) => fromDoc(doc, builder)).toList();
+  ) => snapshot.docs.map((doc) => fromDoc(doc, builder)).toList();
 
   static Map<String, dynamic> normalize(Map<String, dynamic> data) =>
       data.map((key, value) => MapEntry(key, _convert(value)));

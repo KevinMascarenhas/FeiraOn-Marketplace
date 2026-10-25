@@ -45,8 +45,10 @@ class ProductRepository {
   }
 
   Future<Product?> fetchById(String id) async {
-    final doc =
-        await _firestore.collection(FirestorePaths.products).doc(id).get();
+    final doc = await _firestore
+        .collection(FirestorePaths.products)
+        .doc(id)
+        .get();
     return doc.exists ? _firestore.fromDoc(doc, Product.fromMap) : null;
   }
 
@@ -61,10 +63,8 @@ class ProductRepository {
     return ref.id;
   }
 
-  Future<void> update(Product product) => _firestore
-      .collection(FirestorePaths.products)
-      .doc(product.id)
-      .update({
+  Future<void> update(Product product) =>
+      _firestore.collection(FirestorePaths.products).doc(product.id).update({
         ...product.toMap()..remove('createdAt'),
         'updatedAt': FieldValue.serverTimestamp(),
       });

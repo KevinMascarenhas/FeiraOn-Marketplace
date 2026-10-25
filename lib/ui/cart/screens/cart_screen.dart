@@ -47,8 +47,9 @@ class CartScreen extends ConsumerWidget {
                             width: 56,
                             height: 56,
                             child: ClipRRect(
-                              borderRadius:
-                                  BorderRadius.circular(AppSpacing.radiusSm),
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.radiusSm,
+                              ),
                               child: ProductImage(url: item.product.mainImage),
                             ),
                           ),
@@ -92,8 +93,9 @@ class CartScreen extends ConsumerWidget {
                         Text('Subtotal', style: text.titleMedium),
                         Text(
                           formatPrice(cart.subtotalCents),
-                          style: text.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                          style: text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ],
                     ),
