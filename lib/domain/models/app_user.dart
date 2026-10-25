@@ -5,9 +5,9 @@ enum UserRole {
   admin; // administração do FeiraOn
 
   static UserRole fromName(String? value) => UserRole.values.firstWhere(
-        (role) => role.name == value,
-        orElse: () => UserRole.customer,
-      );
+    (role) => role.name == value,
+    orElse: () => UserRole.customer,
+  );
 }
 
 /// Perfil do usuário — coleção `users/{uid}` (o id é o uid do Firebase Auth).
@@ -37,25 +37,25 @@ class AppUser {
   bool get isSeller => role == UserRole.seller;
 
   factory AppUser.fromMap(String id, Map<String, dynamic> map) => AppUser(
-        id: id,
-        name: map['name'] as String? ?? '',
-        email: map['email'] as String? ?? '',
-        phone: map['phone'] as String?,
-        photoUrl: map['photoUrl'] as String?,
-        role: UserRole.fromName(map['role'] as String?),
-        storeId: map['storeId'] as String?,
-        createdAt: map['createdAt'] as DateTime?,
-      );
+    id: id,
+    name: map['name'] as String? ?? '',
+    email: map['email'] as String? ?? '',
+    phone: map['phone'] as String?,
+    photoUrl: map['photoUrl'] as String?,
+    role: UserRole.fromName(map['role'] as String?),
+    storeId: map['storeId'] as String?,
+    createdAt: map['createdAt'] as DateTime?,
+  );
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'email': email,
-        'phone': phone,
-        'photoUrl': photoUrl,
-        'role': role.name,
-        'storeId': storeId,
-        'createdAt': createdAt,
-      };
+    'name': name,
+    'email': email,
+    'phone': phone,
+    'photoUrl': photoUrl,
+    'role': role.name,
+    'storeId': storeId,
+    'createdAt': createdAt,
+  };
 
   AppUser copyWith({
     String? name,
@@ -63,15 +63,14 @@ class AppUser {
     String? photoUrl,
     UserRole? role,
     String? storeId,
-  }) =>
-      AppUser(
-        id: id,
-        name: name ?? this.name,
-        email: email,
-        phone: phone ?? this.phone,
-        photoUrl: photoUrl ?? this.photoUrl,
-        role: role ?? this.role,
-        storeId: storeId ?? this.storeId,
-        createdAt: createdAt,
-      );
+  }) => AppUser(
+    id: id,
+    name: name ?? this.name,
+    email: email,
+    phone: phone ?? this.phone,
+    photoUrl: photoUrl ?? this.photoUrl,
+    role: role ?? this.role,
+    storeId: storeId ?? this.storeId,
+    createdAt: createdAt,
+  );
 }

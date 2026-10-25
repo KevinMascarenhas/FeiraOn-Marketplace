@@ -22,7 +22,7 @@ Trabalho em grupo da disciplina de Desenvolvimento Mobile (faculdade).
 | Estado / injeção de dependências | Riverpod (`flutter_riverpod` ^3), sem geração de código |
 | Navegação | go_router |
 | Back-end | Firebase: Authentication (e-mail e senha), Cloud Firestore, Cloud Storage |
-| UI | Material 3, Google Fonts (Poppins), `cached_network_image` |
+| UI | Material 3, Google Fonts (Plus Jakarta Sans), `cached_network_image` |
 | Formatação | `intl` (moeda R$ e datas em pt-BR) |
 
 Não há API própria: o app fala direto com o Firebase, e a segurança fica nas Security Rules.
@@ -63,8 +63,8 @@ test/                         # espelha a estrutura de lib/
 docs/                         # documentação
 ```
 
-Funcionalidades em `lib/ui/`: `auth`, `home`, `search`, `store`, `product`, `cart`, `checkout`, `orders`, `profile`.
-Ainda não existem pastas para: área do lojista (`seller`), ofertas (`offers`) e favoritos (`favorites`).
+Funcionalidades em `lib/ui/`: `auth`, `home`, `categories`, `stores` (lojas e polos), `store`, `product`, `search`, `favorites`, `cart`, `checkout`, `orders`, `profile`.
+Ainda não existem pastas para: área do lojista (`seller`) e ofertas (`offers`).
 
 ## Regras de arquitetura (MVVM)
 
@@ -84,7 +84,7 @@ Fluxo de dependência: **View → ViewModel → Repository → Service → Fireb
 
 ## Regras de negócio importantes
 
-- **Login opcional:** o visitante navega, busca e monta o carrinho sem conta. O login só é exigido nas rotas de `Routes.protected` (`/checkout`, `/pedidos`). O `redirect` do go_router manda para `/login?from=<rota>` e volta depois do login.
+- **Login opcional:** o visitante navega, busca e monta o carrinho sem conta. O login só é exigido nas rotas de `Routes.protected` (hoje só `/checkout`; `/pedidos` volta a ser protegida quando a tela ler os pedidos do Firestore). O `redirect` do go_router manda para `/login?from=<rota>` e volta depois do login.
 - **Carrinho** fica só no estado do app (Riverpod), não no Firestore.
 - **Um pedido por loja:** no checkout o carrinho é agrupado por loja e gera N pedidos gravados num batch atômico.
 - **Preços em centavos (`int`)**: R$ 12,50 = `1250`. Nunca use `double` para dinheiro. Para exibir, use `formatPrice()` de `utils/formatters.dart`.
@@ -130,26 +130,28 @@ flutter run
 - Models de todas as entidades, exceto `Offer` (modelada só no doc)
 - Services e repositórios: auth, stores, products, categories, orders
 - Providers de injeção de dependências
-- Router com abas (`StatefulShellRoute`) e guarda de login
-- Tema verde e amarelo
-- Componentes base: `AppShell`, `ProductCard`, `ProductGrid`, `EmptyState`, `AsyncValueView`
-- `CartViewModel`
-- Telas com primeira versão: home, busca, loja, produto e carrinho
+- Router com 6 abas (`StatefulShellRoute`) e guarda de login
+- Tema e componentes iguais ao protótipo do Stitch (tokens em `lib/ui/core/theme/`, componentes em `lib/ui/core/widgets/ui_kit.dart`)
+- Telas recriadas a partir do Stitch: Home, Categorias, Lojas, Detalhes do Polo, Página da Loja, Detalhes do Produto, Busca, Favoritos, Meus Pedidos e Perfil (ver `docs/screens.md`)
+- `CartViewModel` e `FavoritesViewModel` (globais)
+- Firebase configurado pelo `flutterfire configure` (projeto `feira-on-project`)
 
-**Placeholders ("Em construção"):** login, checkout, pedidos e perfil.
+**Dados de demonstração:** as telas leem `lib/data/demo/demo_catalog.dart` via `CatalogRepository`. Trocar para o Firestore é o próximo passo.
+
+**Placeholders ("Em construção"):** login e checkout.
 
 **Ainda não existe:**
 - Model, repositório e telas de ofertas
-- Favoritos
-- Área do lojista
+- Área do lojista (o Stitch tem Painel do Vendedor, Meus Produtos e Adicionar Produto)
+- Persistência de favoritos no Firestore
 - `firestore.rules` e `firestore.indexes.json`
 - Testes
-- Pastas `android/` e `ios/` (geradas pelo `flutter create .`)
-- Configuração real do Firebase (`firebase_options.dart` ainda é provisório)
+- Pasta `ios/`
 
 **Atenção:**
 - O código foi escrito sem rodar o Flutter. Rode `flutter analyze` antes de construir em cima.
-- Verifique se o tema (`lib/ui/core/theme/app_colors.dart`) bate com os tokens do `design.md`.
+- As telas do Stitch também foram escritas sem rodar o Flutter: rode `dart format .` e `flutter analyze` e corrija o que aparecer.
+- Fotos do protótipo vêm da internet (`demo_images.dart`); sem conexão aparece o placeholder.
 
 ## Backlog (Trello: "App Feira Marketplace - Kanban")
 

@@ -18,14 +18,14 @@ class AsyncValueView<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => value.when(
-        data: data,
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => EmptyState(
-          icon: Icons.cloud_off,
-          title: 'Algo deu errado',
-          message: error.toString(),
-          actionLabel: onRetry == null ? null : 'Tentar novamente',
-          onAction: onRetry,
-        ),
-      );
+    data: data,
+    loading: () => const Center(child: CircularProgressIndicator()),
+    error: (error, _) => EmptyState(
+      icon: Icons.cloud_off,
+      title: 'Algo deu errado',
+      message: error.toString(),
+      actionLabel: onRetry == null ? null : 'Tentar novamente',
+      onAction: onRetry,
+    ),
+  );
 }

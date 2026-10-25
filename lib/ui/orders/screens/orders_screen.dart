@@ -1,12 +1,670 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-// TODO: implementar a tela + ViewModel em ../view_models/
-class OrdersScreen extends StatelessWidget {
+import '../../../data/demo/demo_images.dart';
+import '../../../data/providers.dart';
+import '../../../domain/models/listings.dart';
+import '../../../domain/models/order.dart';
+import '../../../routing/routes.dart';
+import '../../../utils/formatters.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/widgets/app_icons.dart';
+import '../../core/widgets/feiraon_logo.dart';
+import '../../core/widgets/listing_actions.dart';
+import '../../core/widgets/net_image.dart';
+import '../../core/widgets/ui_kit.dart';
+import '../view_models/orders_view_model.dart';
+
+/// Protótipo: "Meus Pedidos — FeiraOn".
+class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Meus pedidos')),
-        body: const Center(child: Text('Em construção')),
-      );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tab = ref.watch(ordersViewModelProvider);
+    final counts = ref.watch(ordersCountProvider);
+    final orders = ref.watch(visibleOrdersProvider);
+
+    return Scaffold(
+      appBar: const AppTopBar(title: 'Pedidos', avatarUrl: DemoImages.avatar),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+        children: [
+          const _Header(),
+          Container(
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              boxShadow: AppShadows.sm,
+            ),
+            child: HorizontalList(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.margin,
+                vertical: 12,
+              ),
+              children: [
+                for (final item in OrdersTab.values)
+                  FilterChipButton(
+                    label: item.label,
+                    count: counts[item] ?? 0,
+                    selected: item == tab,
+                    unselectedColor: AppColors.surfaceContainer,
+                    onTap: () => ref
+                        .read(ordersViewModelProvider.notifier)
+                        .selectTab(item),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: AppSpacing.horizontal,
+            child: Column(
+              children: [
+                if (orders.isEmpty)
+                  const _EmptyOrders()
+                else
+                  for (var i = 0; i < orders.length; i++) ...[
+                    if (i > 0) const SizedBox(height: AppSpacing.md),
+                    _OrderCard(order: orders[i]),
+                  ],
+                const SizedBox(height: AppSpacing.lg),
+                const _LocalCommerceCard(),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.verified_user_outlined,
+                      size: 16,
+                      color: AppColors.textSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Compra 100% protegida pelo FeiraOn',
+                      style: AppText.bodySm.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header();
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: ColoredBox(
+        color: AppColors.primary,
+        child: Stack(
+          children: [
+            Positioned(
+              right: -24,
+              bottom: -24,
+              child: Container(
+                width: 128,
+                height: 128,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryContainer.withValues(alpha: 0.2),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 140,
+              top: -40,
+              child: Container(
+                width: 112,
+                height: 112,
+                decoration: BoxDecoration(
+                  color: AppColors.secondaryContainer.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.margin,
+                vertical: 20,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on_outlined,
+                              color: AppColors.secondaryFixed,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'FEIRA DE SANTANA — BA',
+                              style: AppText.labelSm.copyWith(
+                                color: AppColors.secondaryFixed,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Meus Pedidos',
+                          style: AppText.headlineLg.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
+                        Text(
+                          'Acompanhe suas compras locais em tempo real',
+                          style: AppText.bodySm.copyWith(
+                            color: AppColors.secondaryFixedDim,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  CircleIconButton(
+                    icon: Icons.contact_support_outlined,
+                    color: Colors.white,
+                    background: AppColors.primaryContainer.withValues(
+                      alpha: 0.4,
+                    ),
+                    tooltip: 'Ajuda e suporte',
+                    onPressed: () => showComingSoon(context, 'O suporte'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OrderCard extends ConsumerWidget {
+  const _OrderCard({required this.order});
+
+  final OrderListing order;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final active = order.inProgress;
+    final delivered = order.status == OrderStatus.delivered;
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  boxShadow: AppShadows.sm,
+                ),
+                child: Icon(
+                  appIcon(order.storeIcon),
+                  color: active ? AppColors.primary : AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      order.storeName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.headlineSm,
+                    ),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.storefront_outlined,
+                          size: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            order.storeLocation,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.bodySm.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    order.number,
+                    style: AppText.labelSm.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  _StatusBadge(status: order.status),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.surfacePage,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            ),
+            child: Row(
+              children: [
+                NetImage(url: order.imageUrl, width: 64, height: 64, radius: 6),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        order.productName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.labelLg,
+                      ),
+                      Text(
+                        order.itemDetail,
+                        style: AppText.bodySm.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Text(
+                            formatPrice(order.totalCents),
+                            style: AppText.labelMd.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          if (order.paymentConfirmed)
+                            const Icon(
+                              Icons.check_circle_outline,
+                              size: 14,
+                              color: AppColors.primaryContainer,
+                            ),
+                          const SizedBox(width: 4),
+                          Text(
+                            order.paymentLabel,
+                            style: order.paymentConfirmed
+                                ? AppText.labelSm.copyWith(
+                                    color: AppColors.primaryContainer,
+                                  )
+                                : AppText.bodySm.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Icon(
+                active ? Icons.schedule : Icons.event_available_outlined,
+                size: 16,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                order.dateLabel,
+                style: AppText.bodySm.copyWith(color: AppColors.textSecondary),
+              ),
+              const Spacer(),
+              Icon(
+                active ? Icons.two_wheeler : Icons.verified_outlined,
+                size: 16,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  order.statusNote,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.bodySm.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: active
+                ? [
+                    Expanded(
+                      child: PillButton(
+                        label: 'Acompanhar',
+                        icon: Icons.near_me_outlined,
+                        onPressed: () =>
+                            showComingSoon(context, 'O rastreio em tempo real'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: PillButton(
+                        label: 'Falar com Lojista',
+                        icon: Icons.chat_outlined,
+                        background: AppColors.surfaceContainer,
+                        foreground: AppColors.secondary,
+                        shadow: const [],
+                        onPressed: () =>
+                            showComingSoon(context, 'O chat com o lojista'),
+                      ),
+                    ),
+                  ]
+                : [
+                    Expanded(
+                      child: PillButton(
+                        label: 'Comprar de Novo',
+                        icon: Icons.replay,
+                        background: AppColors.surfaceContainer,
+                        foreground: AppColors.onSurface,
+                        shadow: const [],
+                        onPressed: () => _buyAgain(context, ref),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: PillButton(
+                        label: 'Avaliar Loja',
+                        icon: Icons.star_outline_rounded,
+                        background: AppColors.surfaceContainerHigh,
+                        foreground: AppColors.primary,
+                        shadow: const [],
+                        onPressed: delivered
+                            ? () => _openReview(context, order)
+                            : null,
+                      ),
+                    ),
+                  ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _buyAgain(BuildContext context, WidgetRef ref) {
+    final listing = ref
+        .read(catalogRepositoryProvider)
+        .productById(order.productId);
+    if (listing == null) {
+      showAppSnack(context, 'Este produto não está mais disponível.');
+      return;
+    }
+    addToCart(context, ref, listing);
+  }
+
+  Future<void> _openReview(BuildContext context, OrderListing order) async {
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _ReviewSheet(storeName: order.storeName),
+    );
+    if (sent == true && context.mounted) {
+      showAppSnack(context, 'Obrigado! Sua avaliação foi enviada.');
+    }
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.status});
+
+  final OrderStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    return switch (status) {
+      OrderStatus.delivered => const Pill(
+        label: 'Entregue',
+        icon: Icons.done_all,
+        background: AppColors.surfaceContainer,
+        foreground: AppColors.textSecondary,
+      ),
+      OrderStatus.canceled => const Pill(
+        label: 'Cancelado',
+        icon: Icons.cancel_outlined,
+        background: Color(0xFFFFDAD6),
+        foreground: AppColors.error,
+      ),
+      OrderStatus.outForDelivery => const Pill(label: 'A caminho', dot: true),
+      _ => Pill(label: status.label, dot: true),
+    };
+  }
+}
+
+class _ReviewSheet extends StatefulWidget {
+  const _ReviewSheet({required this.storeName});
+
+  final String storeName;
+
+  @override
+  State<_ReviewSheet> createState() => _ReviewSheetState();
+}
+
+class _ReviewSheetState extends State<_ReviewSheet> {
+  int _stars = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.star_outline_rounded, color: AppColors.primary),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'Avaliar ${widget.storeName}',
+                  style: AppText.headlineSm,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Como foi sua experiência de compra e atendimento?',
+            style: AppText.bodySm.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 1; i <= 5; i++)
+                IconButton(
+                  iconSize: 36,
+                  onPressed: () => setState(() => _stars = i),
+                  icon: Icon(
+                    Icons.star_rounded,
+                    color: i <= _stars
+                        ? AppColors.tertiaryFixedDim
+                        : AppColors.surfaceContainerHighest,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            maxLines: 4,
+            decoration: InputDecoration(
+              hintText: 'Deixe um comentário sobre o produto e agilidade...',
+              hintStyle: AppText.bodySm.copyWith(
+                color: AppColors.textSecondary,
+              ),
+              fillColor: AppColors.surfacePage,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          PillButton(
+            label: 'Enviar Avaliação',
+            height: 48,
+            style: AppText.labelLg,
+            onPressed: _stars == 0 ? null : () => Navigator.pop(context, true),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyOrders extends StatelessWidget {
+  const _EmptyOrders();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      radius: AppSpacing.radiusLg,
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          Container(
+            width: 80,
+            height: 80,
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceContainer,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.remove_shopping_cart_outlined,
+              size: 40,
+              color: AppColors.primaryContainer,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('Nenhum pedido encontrado', style: AppText.headlineSm),
+          const SizedBox(height: 4),
+          Text(
+            'Não encontramos compras nesta categoria no momento.',
+            textAlign: TextAlign.center,
+            style: AppText.bodyMd.copyWith(color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LocalCommerceCard extends StatelessWidget {
+  const _LocalCommerceCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      radius: AppSpacing.radiusLg,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          const Row(
+            children: [
+              FeiraOnLogo(height: 24, showSlogan: false),
+              SizedBox(width: AppSpacing.sm),
+              Pill(label: 'Comércio Local'),
+              Spacer(),
+              Icon(Icons.handshake_outlined, color: AppColors.primary),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                ),
+                child: const Icon(
+                  Icons.local_mall,
+                  size: 36,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Fortaleça Feira de Santana!',
+                      style: AppText.headlineSm,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Compre diretamente de mercadores locais com entrega ágil '
+                      'no mesmo dia em todos os bairros.',
+                      style: AppText.bodySm.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          PillButton(
+            label: 'Explorar Produtos da Cidade',
+            icon: Icons.explore_outlined,
+            height: 48,
+            background: AppColors.primary,
+            style: AppText.labelLg,
+            shadow: AppShadows.md,
+            onPressed: () => context.go(Routes.home),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -33,10 +33,10 @@ class ProductCategory {
       );
 
   Map<String, dynamic> toMap() => {
-        'name': name,
-        'iconName': iconName,
-        'imageUrl': imageUrl,
-        'sortOrder': sortOrder,
-        'isActive': isActive,
-      };
+    'name': name,
+    'iconName': iconName,
+    'imageUrl': imageUrl,
+    'sortOrder': sortOrder,
+    'isActive': isActive,
+  };
 }

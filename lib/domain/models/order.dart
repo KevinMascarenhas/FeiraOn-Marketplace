@@ -16,9 +16,9 @@ enum OrderStatus {
   bool get isFinished => this == delivered || this == canceled;
 
   static OrderStatus fromName(String? value) => OrderStatus.values.firstWhere(
-        (s) => s.name == value,
-        orElse: () => OrderStatus.pending,
-      );
+    (s) => s.name == value,
+    orElse: () => OrderStatus.pending,
+  );
 }
 
 enum DeliveryType {
@@ -28,8 +28,10 @@ enum DeliveryType {
   const DeliveryType(this.label);
   final String label;
 
-  static DeliveryType fromName(String? value) => DeliveryType.values
-      .firstWhere((d) => d.name == value, orElse: () => DeliveryType.delivery);
+  static DeliveryType fromName(String? value) => DeliveryType.values.firstWhere(
+    (d) => d.name == value,
+    orElse: () => DeliveryType.delivery,
+  );
 }
 
 /// No MVP o pagamento é combinado/feito na entrega ou retirada
@@ -66,20 +68,20 @@ class OrderItem {
   int get subtotalCents => unitPriceCents * quantity;
 
   factory OrderItem.fromMap(Map<String, dynamic> map) => OrderItem(
-        productId: map['productId'] as String? ?? '',
-        name: map['name'] as String? ?? '',
-        unitPriceCents: (map['unitPriceCents'] as num?)?.toInt() ?? 0,
-        quantity: (map['quantity'] as num?)?.toInt() ?? 0,
-        imageUrl: map['imageUrl'] as String?,
-      );
+    productId: map['productId'] as String? ?? '',
+    name: map['name'] as String? ?? '',
+    unitPriceCents: (map['unitPriceCents'] as num?)?.toInt() ?? 0,
+    quantity: (map['quantity'] as num?)?.toInt() ?? 0,
+    imageUrl: map['imageUrl'] as String?,
+  );
 
   Map<String, dynamic> toMap() => {
-        'productId': productId,
-        'name': name,
-        'unitPriceCents': unitPriceCents,
-        'quantity': quantity,
-        'imageUrl': imageUrl,
-      };
+    'productId': productId,
+    'name': name,
+    'unitPriceCents': unitPriceCents,
+    'quantity': quantity,
+    'imageUrl': imageUrl,
+  };
 }
 
 /// Pedido — coleção `orders/{orderId}`. Sempre de UMA loja: um carrinho
@@ -127,43 +129,43 @@ class Order {
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
   factory Order.fromMap(String id, Map<String, dynamic> map) => Order(
-        id: id,
-        customerId: map['customerId'] as String? ?? '',
-        customerName: map['customerName'] as String? ?? '',
-        customerPhone: map['customerPhone'] as String?,
-        storeId: map['storeId'] as String? ?? '',
-        storeName: map['storeName'] as String? ?? '',
-        items: (map['items'] as List? ?? const [])
-            .map((e) => OrderItem.fromMap(e as Map<String, dynamic>))
-            .toList(),
-        deliveryType: DeliveryType.fromName(map['deliveryType'] as String?),
-        paymentMethod: PaymentMethod.fromName(map['paymentMethod'] as String?),
-        deliveryFeeCents: (map['deliveryFeeCents'] as num?)?.toInt() ?? 0,
-        address: map['address'] == null
-            ? null
-            : Address.fromMap(map['address'] as Map<String, dynamic>),
-        notes: map['notes'] as String?,
-        status: OrderStatus.fromName(map['status'] as String?),
-        createdAt: map['createdAt'] as DateTime?,
-        updatedAt: map['updatedAt'] as DateTime?,
-      );
+    id: id,
+    customerId: map['customerId'] as String? ?? '',
+    customerName: map['customerName'] as String? ?? '',
+    customerPhone: map['customerPhone'] as String?,
+    storeId: map['storeId'] as String? ?? '',
+    storeName: map['storeName'] as String? ?? '',
+    items: (map['items'] as List? ?? const [])
+        .map((e) => OrderItem.fromMap(e as Map<String, dynamic>))
+        .toList(),
+    deliveryType: DeliveryType.fromName(map['deliveryType'] as String?),
+    paymentMethod: PaymentMethod.fromName(map['paymentMethod'] as String?),
+    deliveryFeeCents: (map['deliveryFeeCents'] as num?)?.toInt() ?? 0,
+    address: map['address'] == null
+        ? null
+        : Address.fromMap(map['address'] as Map<String, dynamic>),
+    notes: map['notes'] as String?,
+    status: OrderStatus.fromName(map['status'] as String?),
+    createdAt: map['createdAt'] as DateTime?,
+    updatedAt: map['updatedAt'] as DateTime?,
+  );
 
   Map<String, dynamic> toMap() => {
-        'customerId': customerId,
-        'customerName': customerName,
-        'customerPhone': customerPhone,
-        'storeId': storeId,
-        'storeName': storeName,
-        'items': items.map((i) => i.toMap()).toList(),
-        'deliveryType': deliveryType.name,
-        'paymentMethod': paymentMethod.name,
-        'deliveryFeeCents': deliveryFeeCents,
-        'subtotalCents': subtotalCents,
-        'totalCents': totalCents,
-        'address': address?.toMap(),
-        'notes': notes,
-        'status': status.name,
-        'createdAt': createdAt,
-        'updatedAt': updatedAt,
-      };
+    'customerId': customerId,
+    'customerName': customerName,
+    'customerPhone': customerPhone,
+    'storeId': storeId,
+    'storeName': storeName,
+    'items': items.map((i) => i.toMap()).toList(),
+    'deliveryType': deliveryType.name,
+    'paymentMethod': paymentMethod.name,
+    'deliveryFeeCents': deliveryFeeCents,
+    'subtotalCents': subtotalCents,
+    'totalCents': totalCents,
+    'address': address?.toMap(),
+    'notes': notes,
+    'status': status.name,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+  };
 }

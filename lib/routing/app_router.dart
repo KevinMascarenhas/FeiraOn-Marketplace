@@ -1,27 +1,32 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
 import '../ui/auth/screens/login_screen.dart';
 import '../ui/cart/screens/cart_screen.dart';
+import '../ui/categories/screens/categories_screen.dart';
 import '../ui/checkout/screens/checkout_screen.dart';
 import '../ui/core/widgets/app_shell.dart';
+import '../ui/favorites/screens/favorites_screen.dart';
 import '../ui/home/screens/home_screen.dart';
 import '../ui/orders/screens/orders_screen.dart';
 import '../ui/product/screens/product_detail_screen.dart';
 import '../ui/profile/screens/profile_screen.dart';
 import '../ui/search/screens/search_screen.dart';
 import '../ui/store/screens/store_screen.dart';
+import '../ui/stores/screens/hub_screen.dart';
+import '../ui/stores/screens/stores_screen.dart';
 import 'routes.dart';
 
 /// Router único do app, exposto via Riverpod.
 ///
 /// Fluxo de login opcional:
-/// 1. Visitante navega livremente (home, busca, loja, produto, carrinho).
-/// 2. Ao abrir uma rota protegida (checkout/pedidos) sem login, o
-///    `redirect` manda para `/login?from=/checkout`.
+/// 1. Visitante navega livremente (abas, busca, loja, produto, carrinho).
+/// 2. Ao abrir uma rota protegida (checkout) sem login, o `redirect`
+///    manda para `/login?from=/checkout`.
 /// 3. Quando o login acontece, o `refreshListenable` dispara o redirect
 ///    de novo e o usuário volta para onde estava (`from`).
 final routerProvider = Provider<GoRouter>((ref) {
@@ -32,6 +37,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     isLoggedIn.value = next.value != null;
   });
   ref.onDispose(isLoggedIn.dispose);
+
+  GoRoute tab(String path, Widget screen) =>
+      GoRoute(path: path, builder: (context, state) => screen);
 
   return GoRouter(
     initialLocation: Routes.home,
@@ -53,42 +61,35 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      // Abas: cada uma guarda a própria pilha de navegação.
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell),
         branches: [
+          StatefulShellBranch(routes: [tab(Routes.home, const HomeScreen())]),
           StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.home,
-                builder: (context, state) => const HomeScreen(),
-              ),
-            ],
+            routes: [tab(Routes.categories, const CategoriesScreen())],
           ),
           StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.search,
-                builder: (context, state) => const SearchScreen(),
-              ),
-            ],
+            routes: [tab(Routes.stores, const StoresScreen())],
           ),
           StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.cart,
-                builder: (context, state) => const CartScreen(),
-              ),
-            ],
+            routes: [tab(Routes.favorites, const FavoritesScreen())],
           ),
           StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.profile,
-                builder: (context, state) => const ProfileScreen(),
-              ),
-            ],
+            routes: [tab(Routes.orders, const OrdersScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [tab(Routes.profile, const ProfileScreen())],
           ),
         ],
+      ),
+      // Telas empilhadas por cima das abas (com botão voltar).
+      GoRoute(
+        path: Routes.search,
+        builder: (context, state) => SearchScreen(
+          initialQuery: state.uri.queryParameters['q'] ?? '',
+          categoryId: state.uri.queryParameters['categoria'],
+        ),
       ),
       GoRoute(
         path: Routes.productPattern,
@@ -101,6 +102,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             StoreScreen(storeId: state.pathParameters['id']!),
       ),
       GoRoute(
+        path: Routes.hubPattern,
+        builder: (context, state) =>
+            HubScreen(hubId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.cart,
+        builder: (context, state) => const CartScreen(),
+      ),
+      GoRoute(
         path: Routes.login,
         builder: (context, state) =>
             LoginScreen(redirectTo: state.uri.queryParameters['from']),
@@ -108,10 +118,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.checkout,
         builder: (context, state) => const CheckoutScreen(),
-      ),
-      GoRoute(
-        path: Routes.orders,
-        builder: (context, state) => const OrdersScreen(),
       ),
     ],
   );

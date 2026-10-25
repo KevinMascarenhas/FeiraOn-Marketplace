@@ -14,14 +14,12 @@ class AuthService {
   Future<UserCredential> signIn({
     required String email,
     required String password,
-  }) =>
-      _auth.signInWithEmailAndPassword(email: email, password: password);
+  }) => _auth.signInWithEmailAndPassword(email: email, password: password);
 
   Future<UserCredential> signUp({
     required String email,
     required String password,
-  }) =>
-      _auth.createUserWithEmailAndPassword(email: email, password: password);
+  }) => _auth.createUserWithEmailAndPassword(email: email, password: password);
 
   Future<void> sendPasswordReset(String email) =>
       _auth.sendPasswordResetEmail(email: email);

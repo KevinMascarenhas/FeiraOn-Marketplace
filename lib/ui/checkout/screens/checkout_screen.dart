@@ -6,7 +6,7 @@ class CheckoutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Finalizar compra')),
-        body: const Center(child: Text('Em construção')),
-      );
+    appBar: AppBar(title: const Text('Finalizar compra')),
+    body: const Center(child: Text('Em construção')),
+  );
 }
