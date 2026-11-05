@@ -4,24 +4,26 @@ import 'package:go_router/go_router.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 
-/// Estrutura com a barra de navegação inferior do protótipo:
-/// Início, Categorias, Lojas, Favoritos, Pedidos e Perfil.
+/// Estrutura com a barra de navegação inferior do protótipo.
 class AppShell extends StatelessWidget {
   const AppShell({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
 
   static const _items = [
-    (Icons.home_outlined, Icons.home, 'Início'),
-    (Icons.grid_view, Icons.grid_view_rounded, 'Categorias'),
-    (Icons.storefront_outlined, Icons.storefront, 'Lojas'),
-    (Icons.favorite_border, Icons.favorite, 'Favoritos'),
-    (Icons.receipt_long_outlined, Icons.receipt_long, 'Pedidos'),
-    (Icons.person_outline, Icons.person, 'Perfil'),
+    (Icons.home_outlined, Icons.home, 'Início', 0),
+    (Icons.grid_view, Icons.grid_view_rounded, 'Categorias', 1),
+    (Icons.storefront_outlined, Icons.storefront, 'Lojas', 2),
+    (Icons.person_outline, Icons.person, 'Perfil', 5),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final selectedIndex = _items.indexWhere(
+      (item) => item.$4 == navigationShell.currentIndex,
+    );
+    final visibleSelectedIndex = selectedIndex == -1 ? 3 : selectedIndex;
+
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: DecoratedBox(
@@ -47,10 +49,11 @@ class AppShell extends StatelessWidget {
                       icon: _items[i].$1,
                       selectedIcon: _items[i].$2,
                       label: _items[i].$3,
-                      selected: i == navigationShell.currentIndex,
+                      selected: i == visibleSelectedIndex,
                       onTap: () => navigationShell.goBranch(
-                        i,
-                        initialLocation: i == navigationShell.currentIndex,
+                        _items[i].$4,
+                        initialLocation:
+                            _items[i].$4 == navigationShell.currentIndex,
                       ),
                     ),
                   ),
