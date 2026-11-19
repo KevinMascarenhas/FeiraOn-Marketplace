@@ -33,20 +33,20 @@ final routerProvider = Provider<GoRouter>((ref) {
   final isLoggedIn = ValueNotifier<bool>(
     ref.read(authRepositoryProvider).currentUserId != null,
   );
-  ref.listen<AsyncValue<User?>>(authStateProvider, (_, next) {
-    isLoggedIn.value = next.value != null;
-  });
   ref.onDispose(isLoggedIn.dispose);
 
   GoRoute tab(String path, Widget screen) =>
       GoRoute(path: path, builder: (context, state) => screen);
 
-  return GoRouter(
+  late final GoRouter router;
+  router = GoRouter(
     initialLocation: Routes.home,
     refreshListenable: isLoggedIn,
     debugLogDiagnostics: kDebugMode,
     redirect: (context, state) {
-      final loggedIn = isLoggedIn.value;
+      final loggedIn =
+          isLoggedIn.value ||
+          ref.read(authRepositoryProvider).currentUserId != null;
       final location = state.matchedLocation;
 
       if (!loggedIn && Routes.requiresAuth(location)) {
@@ -56,7 +56,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ).toString();
       }
       if (loggedIn && location == Routes.login) {
-        return state.uri.queryParameters['from'] ?? Routes.home;
+        final from = state.uri.queryParameters['from'];
+        return (from != null && from.startsWith('/')) ? from : Routes.home;
       }
       return null;
     },
@@ -121,4 +122,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  ref.listen<AsyncValue<User?>>(authStateProvider, (_, next) {
+    final loggedIn = next.value != null;
+    isLoggedIn.value = loggedIn;
+
+    final currentConfig = router.routerDelegate.currentConfiguration;
+    if (currentConfig.isEmpty) return;
+
+    final topState = router.state;
+    if (loggedIn && topState.matchedLocation == Routes.login) {
+      final from = topState.uri.queryParameters['from'];
+      router.go((from != null && from.startsWith('/')) ? from : Routes.home);
+    } else if (!loggedIn && Routes.requiresAuth(topState.matchedLocation)) {
+      router.go(
+        Uri(
+          path: Routes.login,
+          queryParameters: {'from': topState.uri.toString()},
+        ).toString(),
+      );
+    }
+  });
+
+  return router;
 });
