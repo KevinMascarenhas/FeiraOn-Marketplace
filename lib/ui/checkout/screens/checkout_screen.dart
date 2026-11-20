@@ -6,6 +6,8 @@ import '../../../domain/models/address.dart';
 import '../../../domain/models/order.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/formatters.dart';
+import '../../../data/providers.dart';
+import '../../auth/widgets/verify_email_panel.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
@@ -41,6 +43,7 @@ class CheckoutScreen extends ConsumerWidget {
       );
     }
 
+    final verified = ref.watch(emailVerifiedProvider);
     final total = groups.fold(0, (sum, g) => sum + g.totalCents);
     final fees = groups.fold(0, (sum, g) => sum + g.deliveryFeeCents);
     final subtotal = total - fees;
@@ -48,7 +51,9 @@ class CheckoutScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.surfacePage,
       appBar: const AppTopBar(title: 'Finalizar pedido', showBack: true),
-      bottomNavigationBar: BottomActionBar(
+      bottomNavigationBar: !verified
+          ? null
+          : BottomActionBar(
         label: groups.length > 1
             ? 'Enviar ${groups.length} pedidos'
             : 'Confirmar pedido',
@@ -66,7 +71,9 @@ class CheckoutScreen extends ConsumerWidget {
         ),
         onPressed: () => _submit(context, ref),
       ),
-      body: ListView(
+      body: VerifiedEmailGate(
+        reason: 'Para finalizar o pedido, confirme seu e-mail.',
+        child: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           if (groups.length > 1) ...[
@@ -162,6 +169,7 @@ class CheckoutScreen extends ConsumerWidget {
           ],
           const SizedBox(height: AppSpacing.lg),
         ],
+      ),
       ),
     );
   }

@@ -64,10 +64,19 @@ class Store {
     minOrderCents: (map['minOrderCents'] as num?)?.toInt() ?? 0,
     isOpen: map['isOpen'] as bool? ?? true,
     isActive: map['isActive'] as bool? ?? true,
-    ratingAverage: (map['ratingAverage'] as num?)?.toDouble() ?? 0,
+    ratingAverage: _average(map),
     ratingCount: (map['ratingCount'] as num?)?.toInt() ?? 0,
     createdAt: map['createdAt'] as DateTime?,
   );
+
+  /// A média vem de `ratingSum / ratingCount` (somados a cada avaliação);
+  /// `ratingAverage` fica para documentos antigos.
+  static double _average(Map<String, dynamic> map) {
+    final count = (map['ratingCount'] as num?)?.toInt() ?? 0;
+    final sum = map['ratingSum'] as num?;
+    if (sum != null && count > 0) return sum / count;
+    return (map['ratingAverage'] as num?)?.toDouble() ?? 0;
+  }
 
   Store copyWith({
     String? id,

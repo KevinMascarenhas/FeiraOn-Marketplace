@@ -1,18 +1,14 @@
-import 'dart:typed_data';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/models/product.dart';
 import '../../utils/app_exception.dart';
 import '../../utils/text_utils.dart';
 import '../services/firestore_service.dart';
-import '../services/storage_service.dart';
 
 class ProductRepository {
-  ProductRepository(this._firestore, [this._storage]);
+  ProductRepository(this._firestore);
 
   final FirestoreService _firestore;
-  final StorageService? _storage;
 
   CollectionReference<Map<String, dynamic>> get _products =>
       _firestore.collection(FirestorePaths.products);
@@ -110,23 +106,6 @@ class ProductRepository {
 
   Future<void> delete(String productId) =>
       _guard(() => _products.doc(productId).delete());
-
-  /// Envia uma foto do produto e devolve a URL pública.
-  Future<String> uploadPhoto({
-    required String storeId,
-    required String productId,
-    required Uint8List bytes,
-  }) => _guard(() {
-    final storage = _storage;
-    if (storage == null) {
-      throw const AppException('Upload de imagens indisponível.');
-    }
-    final name = DateTime.now().millisecondsSinceEpoch;
-    return storage.uploadImage(
-      path: 'stores/$storeId/products/$productId/$name.jpg',
-      bytes: bytes,
-    );
-  });
 
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {

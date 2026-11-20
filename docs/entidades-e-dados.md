@@ -87,10 +87,13 @@ users/{uid}
  ├── addresses/{addressId}      (subcoleção)
  └── favorites/{kind}_{refId}   (subcoleção)
 stores/{storeId}
+ └── reviews/{orderId}         (subcoleção)
 products/{productId}
 categories/{categoryId}
 hubs/{hubId}
 offers/{offerId}
+media/{mediaId}
+app_config/home
 orders/{orderId}
 ```
 
@@ -109,7 +112,7 @@ O id do documento é o mesmo `uid` do Firebase Authentication. O documento só e
 | `name` | string | sim | Nome completo |
 | `email` | string | sim | E-mail de login |
 | `phone` | string | não | WhatsApp para contato sobre o pedido |
-| `photoUrl` | string | não | Avatar (Firebase Storage) |
+| `photoUrl` | string | não | Avatar: `media:<id>` (foto enviada pelo app) ou link https |
 | `role` | string | sim | `customer` (padrão), `seller` ou `admin` |
 | `storeId` | string | não | Loja que o lojista administra |
 | `createdAt` | timestamp | sim | Data de cadastro (servidor) |
@@ -137,7 +140,7 @@ Também é **embutido** (cópia) em `stores.address` e `orders.address`.
 | `ownerId` | string | sim | `uid` do lojista dono |
 | `name` | string | sim | Nome da loja/barraca |
 | `description` | string | não | Sobre a loja |
-| `logoUrl` / `bannerUrl` | string | não | Imagens (Storage) |
+| `logoUrl` / `bannerUrl` | string | não | Imagens (`media:<id>` ou link https) |
 | `whatsapp` | string | não | Contato |
 | `address` | map (Address) | não | Localização da loja/barraca |
 | `categoryIds` | array\<string\> | sim | Categorias em que atua |
@@ -272,8 +275,14 @@ Lojas e produtos podem ter campos extras usados só para exibir os cards do prot
 - **Loja:** `segment`, `initials`, `neighborhood`, `distanceKm`, `openLabel`, `tag`, `logoBadge`, `icon`, `coverUrl`, `about`, `hubId`, `boxLocation`, `isFeatured`, `sortOrder`.
 - **Produto:** `thumbUrl`, `rating`, `reviewCount`, `categoryLabel`, `shortInfo`, `cardBadge`, `searchNote`, `boxNote`, `favoriteNote`, `sizes`, `defaultSize`, `specs`, `sortOrder`.
 
-### 3.10 Avaliação — `stores/{storeId}/reviews/{orderId}` *(fase 2)*
-`customerId`, `rating` (1–5), `comment`, `createdAt`. Usar o id do pedido como id garante uma avaliação por pedido.
+### 3.10 Avaliação — `stores/{storeId}/reviews/{orderId}`
+`customerId`, `customerName`, `rating` (1–5), `comment`, `createdAt`. O id é o do pedido: uma avaliação por pedido, e só de pedidos `delivered` do próprio cliente. No mesmo batch a loja recebe `ratingSum += rating`, `ratingCount += 1` e `lastReviewId`; as regras conferem a soma. A nota exibida é `ratingSum / ratingCount`.
+
+### 3.11 Fotos — `media/{mediaId}`
+`ownerId`, `contentType`, `data` (base64 da imagem já reduzida pelo app, até ~700 KB) e `createdAt`. Existe porque o plano Spark não inclui o Cloud Storage. Produtos e perfis guardam o endereço `media:<id>`.
+
+### 3.12 Conteúdo do app — `app_config/home`
+`heroBanner` (`badge`, `title`, `subtitle`, `imageUrl`), `categoriesCover` (`badge`, `imageUrl`) e `supportWhatsapp`. Editado pelo admin no console; substitui os textos e imagens que eram fixos no código.
 
 ---
 

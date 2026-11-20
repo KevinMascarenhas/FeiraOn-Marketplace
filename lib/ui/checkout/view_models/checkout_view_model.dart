@@ -190,6 +190,13 @@ class CheckoutViewModel extends Notifier<CheckoutState> {
       return 0;
     }
 
+    if (!ref.read(emailVerifiedProvider)) {
+      state = state.copyWith(
+        errorMessage: 'Confirme seu e-mail antes de finalizar o pedido.',
+      );
+      return 0;
+    }
+
     final groups = groupCart(
       cart,
       ref.read(catalogRepositoryProvider),

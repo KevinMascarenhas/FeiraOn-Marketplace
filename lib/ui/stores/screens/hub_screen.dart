@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../data/demo/demo_images.dart';
 import '../../../domain/models/listings.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/formatters.dart';
@@ -12,6 +11,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/external_links.dart';
 import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
@@ -30,7 +30,6 @@ class HubScreen extends ConsumerWidget {
     const appBar = AppTopBar(
       title: 'Polos Comerciais',
       showBack: true,
-      avatarUrl: DemoImages.avatar,
     );
 
     if (detail == null) {
@@ -79,7 +78,7 @@ class HubScreen extends ConsumerWidget {
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
-                    'Polo Popular Oficial',
+                    hub.badge ?? hub.segment,
                     style: AppText.labelMd.copyWith(color: AppColors.secondary),
                   ),
                 ),
@@ -167,7 +166,7 @@ class HubScreen extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    'Preço de Box',
+                    'Preço do box',
                     style: AppText.labelSm.copyWith(color: AppColors.primary),
                   ),
                 ],
@@ -264,8 +263,9 @@ class _Hero extends StatelessWidget {
                 spacing: 4,
                 runSpacing: 4,
                 children: [
-                  const Pill(
-                    label: 'Polo Comercial Tradicional',
+                  if (hub.historyLabel != null)
+                    Pill(
+                    label: hub.historyLabel!,
                     icon: Icons.verified_outlined,
                     background: AppColors.primaryContainer,
                     foreground: Colors.white,
@@ -367,13 +367,13 @@ class _InfoCard extends StatelessWidget {
                 children: [
                   _Stat(
                     top: Text(
-                      '+${hub.storeCount}',
+                      '${hub.storeCount}',
                       style: AppText.labelLg.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    label: 'Lojas no App',
+                    label: 'Lojas no polo',
                   ),
                   _Stat(
                     top: RatingLabel(
@@ -382,13 +382,15 @@ class _InfoCard extends StatelessWidget {
                     ),
                     label: 'Avaliação',
                   ),
-                  const _Stat(
-                    top: Icon(
-                      Icons.local_shipping_outlined,
-                      size: 18,
-                      color: AppColors.primaryContainer,
+                  _Stat(
+                    top: Text(
+                      '${hub.storeIds.length}',
+                      style: AppText.labelLg.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    label: 'Retirada Express',
+                    label: 'No FeiraOn',
                   ),
                 ],
               ),
@@ -594,7 +596,13 @@ class _BoxStoreCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Pill(label: 'Aberto agora'),
+                    store.store.isOpen
+                        ? const Pill(label: 'Aberto agora')
+                        : const Pill(
+                            label: 'Fechado',
+                            background: AppColors.errorContainer,
+                            foreground: AppColors.error,
+                          ),
                   ],
                 ),
                 const SizedBox(height: 2),
@@ -717,8 +725,8 @@ class _TipCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Negocie direto via WhatsApp dos boxistas parceiros ou compre '
-                  'no app com retirada garantida sem filas na Praça da Bandeira.',
+                  'Fale com os boxistas pelo WhatsApp da loja ou compre pelo '
+                  'app e retire no box, sem filas.',
                   style: AppText.bodySm.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -763,7 +771,7 @@ class _MapBar extends StatelessWidget {
                   height: 48,
                   style: AppText.labelLg,
                   shadow: AppShadows.md,
-                  onPressed: () => showComingSoon(context, 'O mapa do polo'),
+                  onPressed: () => openMap(context, hub.address),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -772,7 +780,7 @@ class _MapBar extends StatelessWidget {
                 color: AppColors.primary,
                 size: 48,
                 tooltip: 'Como chegar',
-                onPressed: () => showComingSoon(context, 'A rota até o polo'),
+                onPressed: () => openMap(context, hub.address),
               ),
             ],
           ),

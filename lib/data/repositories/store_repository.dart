@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/models/app_user.dart';
@@ -7,13 +5,11 @@ import '../../domain/models/store.dart';
 import '../../utils/app_exception.dart';
 import '../catalog/listing_codec.dart';
 import '../services/firestore_service.dart';
-import '../services/storage_service.dart';
 
 class StoreRepository {
-  StoreRepository(this._firestore, [this._storage]);
+  StoreRepository(this._firestore);
 
   final FirestoreService _firestore;
-  final StorageService? _storage;
 
   CollectionReference<Map<String, dynamic>> get _stores =>
       _firestore.collection(FirestorePaths.stores);
@@ -58,6 +54,7 @@ class StoreRepository {
       ...store.toMap(),
       'ownerId': uid,
       'isActive': true,
+      'ratingSum': 0,
       'segment': segment,
       'initials': ListingCodec.initialsOf(store.name),
       'neighborhood': store.address?.neighborhood,
@@ -94,19 +91,6 @@ class StoreRepository {
       'openLabel': isOpen ? 'Aberto agora' : 'Fechado agora',
     }),
   );
-
-  /// Envia logo ou capa e devolve a URL pública.
-  Future<String> uploadImage(String storeId, String name, Uint8List bytes) =>
-      _guard(() {
-        final storage = _storage;
-        if (storage == null) {
-          throw const AppException('Upload de imagens indisponível.');
-        }
-        return storage.uploadImage(
-          path: 'stores/$storeId/$name.jpg',
-          bytes: bytes,
-        );
-      });
 
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {

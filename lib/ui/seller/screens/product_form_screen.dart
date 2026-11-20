@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +11,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/form_widgets.dart';
+import '../../core/widgets/image_picking.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../view_models/seller_view_models.dart';
@@ -83,7 +86,9 @@ class _ProductFormBodyState extends ConsumerState<_ProductFormBody> {
   late ProductUnit _unit = widget.product?.unit ?? ProductUnit.unit;
   late bool _active = widget.product?.isActive ?? true;
   late final List<String> _photos = [...?widget.product?.imageUrls];
+  final List<Uint8List> _newPhotos = [];
   final _photoUrl = TextEditingController();
+  bool _showLinkField = false;
 
   @override
   void initState() {
@@ -125,24 +130,34 @@ class _ProductFormBodyState extends ConsumerState<_ProductFormBody> {
                   ),
                 ),
                 children: [
-                  if (_photos.isNotEmpty) ...[
-                    SizedBox(
-                      height: 88,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          for (final (i, url) in _photos.indexed)
-                            _PhotoThumb(
-                              image: NetImage(url: url, width: 80, height: 80),
-                              onRemove: () =>
-                                  setState(() => _photos.removeAt(i)),
+                  SizedBox(
+                    height: 88,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        for (final (i, url) in _photos.indexed)
+                          _PhotoThumb(
+                            image: NetImage(url: url, width: 80, height: 80),
+                            onRemove: () => setState(() => _photos.removeAt(i)),
+                          ),
+                        for (final (i, bytes) in _newPhotos.indexed)
+                          _PhotoThumb(
+                            image: Image.memory(
+                              bytes,
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.cover,
                             ),
-                        ],
-                      ),
+                            onRemove: () =>
+                                setState(() => _newPhotos.removeAt(i)),
+                          ),
+                        if (_photoCount < 5)
+                          _AddPhotoButton(onTap: _pickPhoto),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                  ],
-                  if (_photos.length < 5)
+                  ),
+                  const SizedBox(height: 8),
+                  if (_showLinkField && _photoCount < 5)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -156,19 +171,21 @@ class _ProductFormBodyState extends ConsumerState<_ProductFormBody> {
                         ),
                         const SizedBox(width: 8),
                         IconButton.filledTonal(
-                          tooltip: 'Adicionar foto',
-                          onPressed: _addPhoto,
-                          icon: const Icon(Icons.add_photo_alternate_outlined),
+                          tooltip: 'Adicionar link',
+                          onPressed: _addLink,
+                          icon: const Icon(Icons.add_link),
                         ),
                       ],
+                    )
+                  else
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => setState(() => _showLinkField = true),
+                        icon: const Icon(Icons.link, size: 18),
+                        label: const Text('Usar link de uma foto da internet'),
+                      ),
                     ),
-                  Text(
-                    'Cole o link direto de uma imagem pública (que abre só a '
-                    'foto, ex.: termina em .jpg ou .png). O Imgur funciona bem.',
-                    style: AppText.bodySm.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -284,7 +301,14 @@ class _ProductFormBodyState extends ConsumerState<_ProductFormBody> {
     );
   }
 
-  void _addPhoto() {
+  int get _photoCount => _photos.length + _newPhotos.length;
+
+  Future<void> _pickPhoto() async {
+    final bytes = await pickImageBytes(context);
+    if (bytes != null) setState(() => _newPhotos.add(bytes));
+  }
+
+  void _addLink() {
     final url = _photoUrl.text.trim();
     if (!isValidImageUrl(url)) {
       showAppSnack(context, 'Link inválido: ele precisa começar com https://');
@@ -307,6 +331,7 @@ class _ProductFormBodyState extends ConsumerState<_ProductFormBody> {
       isActive: _active,
       sizes: _sizes.text,
       imageUrls: _photos,
+      newImages: _newPhotos,
     );
     final ok = await ref
         .read(productFormViewModelProvider.notifier)
@@ -353,6 +378,37 @@ class _PhotoThumb extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AddPhotoButton extends StatelessWidget {
+  const _AddPhotoButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+      child: Container(
+        width: 80,
+        height: 80,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+          border: Border.all(color: AppColors.outlineVariant),
+        ),
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_a_photo_outlined, color: AppColors.primary),
+            SizedBox(height: 4),
+            Text('Foto', style: TextStyle(fontSize: 12)),
+          ],
+        ),
       ),
     );
   }

@@ -46,7 +46,6 @@ lib/
 ├── domain/models/            # MODEL: entidades puras em Dart (sem import do Firebase)
 ├── data/
 │   ├── catalog/              # CatalogLoader (Firestore -> vitrine) e ListingCodec
-│   ├── demo/                 # dados do protótipo (usados com o Firestore vazio e no seed)
 │   ├── services/             # wrappers finos dos SDKs Firebase
 │   ├── repositories/         # acesso a dados por entidade → retorna models
 │   └── providers.dart        # injeção de dependências (Riverpod)
@@ -86,7 +85,10 @@ Fluxo de dependência: **View → ViewModel → Repository → Service → Fireb
 ## Regras de negócio importantes
 
 - **Login opcional:** o visitante navega, busca, favorita e monta o carrinho sem conta. O login só é exigido nas rotas de `Routes.protected` (`/checkout`, `/perfil/...` e `/vendedor/...`). O `redirect` do go_router manda para `/login?from=<rota>` e volta depois do login. A aba `/pedidos` fica aberta e mostra um convite para entrar.
-- **Catálogo:** as telas leem o `CatalogRepository`, uma "foto" do catálogo que o `CatalogLoader` monta em tempo real a partir de `stores`, `products`, `offers`, `categories` e `hubs`. Com o Firestore vazio, o app mostra os dados do protótipo (`DemoCatalog`). Busca e filtros rodam no app em cima dessa foto.
+- **Catálogo:** as telas leem o `CatalogRepository`, uma "foto" do catálogo que o `CatalogLoader` monta em tempo real a partir de `stores`, `products`, `offers`, `categories` e `hubs`. **Não há dado fixo no app:** banner da Home e capa de Categorias vêm de `app_config/home`; contagens, bairros, taxas e prazos são calculados dos dados. Busca e filtros rodam no app em cima dessa foto.
+- **Fotos (plano Spark, sem Storage):** o app reduz a foto e grava em base64 em `media/{id}`; produtos e perfil guardam `media:<id>`, que o `NetImage` sabe abrir. Links `https://` também funcionam.
+- **E-mail confirmado:** o cadastro dispara o link de confirmação do Firebase Auth. Checkout, cadastro de loja e área do lojista exigem e-mail confirmado (app e `firestore.rules`, via `request.auth.token.email_verified`).
+- **Avaliações:** `stores/{id}/reviews/{orderId}`, uma por pedido entregue. A nota da loja é `ratingSum / ratingCount`, somados no mesmo batch e conferidos pelas regras.
 - **Favoritos:** visitante guarda na memória; logado grava em `users/{uid}/favorites/{kind}_{id}` (`kind` = `product`, `store` ou `hub`). Ao entrar, os favoritos do visitante vão para a conta.
 - **Virar lojista:** "Quero vender no FeiraOn" (Perfil) cria a loja e muda o `role` para `seller` num único batch. As regras só deixam o `role` mudar assim.
 - **Carrinho** fica só no estado do app (Riverpod), não no Firestore.
@@ -132,30 +134,30 @@ flutter run
 - Arquitetura, stack, documentação e estrutura MVVM
 - Telas do cliente recriadas do Stitch (ver `docs/screens.md`)
 - Login, cadastro e recuperação de senha (com testes)
-- Catálogo lido do Firestore em tempo real (`CatalogLoader`), com fallback para os dados do protótipo
+- Catálogo lido do Firestore em tempo real (`CatalogLoader`); nenhum dado de demonstração dentro das telas
 - Checkout completo: entrega ou retirada, endereço, forma de pagamento, um pedido por loja, taxa e pedido mínimo de cada loja
 - Meus pedidos do Firestore, com cancelamento (enquanto pendente) e acompanhamento do status
-- Área do lojista: cadastro da loja, painel, produtos (fotos por link de imagem pública), pedidos recebidos com mudança de status, ofertas e dados da loja
+- Área do lojista: cadastro da loja, painel, produtos (fotos pela galeria/câmera, salvas no Firestore), pedidos recebidos com mudança de status, ofertas e dados da loja
 - Ofertas (`offers`): preço riscado nos cards, preço da oferta no carrinho e "Ofertas perto de você"
 - Favoritos salvos no Firestore
-- Perfil: editar dados e foto (por link), endereços, trocar senha, atalho para a área do lojista
+- Perfil: editar dados e foto, endereços, trocar senha, atalho para a área do lojista
+- Verificação de e-mail (link do Firebase Auth) exigida para comprar e vender
+- Avaliações de loja gravadas no Firestore, com resumo por estrelas na página da loja
+- WhatsApp da loja, do suporte e mapa abrem fora do app (`url_launcher`)
 - `firestore.rules` e `firestore.indexes.json` publicados no console (nov/2026). `storage.rules` fica pronto para quando o projeto for para o plano Blaze
-- Seed: "Popular dados de demonstração" no Perfil (só para `role: admin`)
+- Seed em `assets/seed/seed_data.json`: Perfil > "Importar dados de demonstração" (só `role: admin`) ou `tools/seed/seed.py` (ver `tools/seed/README.md`)
 - Testes de ViewModels e regras de negócio em `test/`
 
-**Para popular o Firestore:** crie sua conta no app, mude o seu `role` para `admin` em `users/{uid}` no console do Firebase e toque em Perfil > "Popular dados de demonstração".
+**Para popular o Firestore:** com uma conta `admin` (campo `role` em `users/{uid}`), toque em Perfil > "Importar dados de demonstração". O suporte usa o WhatsApp de `app_config/home.supportWhatsapp` (edite no console).
 
 **Ainda não existe (fase 2):**
 - Notificações push e Cloud Functions (estoque automático)
-- Avaliações de loja gravadas no Firestore (o formulário existe, mas não salva)
-- Chat com o lojista / abrir o WhatsApp (precisa do pacote `url_launcher`)
 - Pasta `ios/`
 
 **Atenção:**
 - O código da área do lojista, checkout, perfil e catálogo foi escrito sem rodar o Flutter. Rode `flutter pub get`, `dart format .`, `flutter analyze` e `flutter test` e corrija o que aparecer.
 - Depois de mudar as regras, publique com `firebase deploy --only firestore` (ou cole o arquivo em Firestore > Regras no console).
-- **Fotos:** o Cloud Storage exige o plano Blaze (com cartão). Enquanto o projeto estiver no Spark, produtos e perfil usam links de imagens públicas. Para voltar ao upload: ativar o Blaze, criar o Storage, publicar `storage.rules` e usar `StorageService` (os métodos de upload ainda existem nos repositórios).
-- Fotos do protótipo vêm da internet (`demo_images.dart`); sem conexão aparece o placeholder.
+- **Fotos:** o Cloud Storage exige o plano Blaze (com cartão). No Spark, as fotos ficam em `media/` (até ~700 KB cada). Se o projeto for para o Blaze, dá para trocar o `MediaRepository` pelo Storage e publicar `storage.rules`.
 
 ## Backlog (Trello: "App Feira Marketplace - Kanban")
 

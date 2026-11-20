@@ -3,18 +3,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../data/demo/demo_images.dart';
 import '../../../domain/models/listings.dart';
+import '../../../domain/models/review.dart';
+import '../../../domain/models/store.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/formatters.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/external_links.dart';
 import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../favorites/view_models/favorites_view_model.dart';
+import '../../orders/view_models/orders_view_model.dart';
 import '../view_models/store_view_model.dart';
 
 /// Protótipo: "Página da Loja — FeiraOn" (rota `/loja/:id`).
@@ -29,7 +32,6 @@ class StoreScreen extends ConsumerWidget {
     const appBar = AppTopBar(
       title: 'Página da Loja',
       showBack: true,
-      avatarUrl: DemoImages.avatar,
     );
 
     if (detail == null) {
@@ -46,6 +48,9 @@ class StoreScreen extends ConsumerWidget {
     final store = detail.store;
     final page = ref.watch(storePageViewModelProvider);
     final viewModel = ref.read(storePageViewModelProvider.notifier);
+    final following = ref.watch(
+      favoritesViewModelProvider.select((f) => f.isStore(store.id)),
+    );
 
     return Scaffold(
       appBar: appBar,
@@ -67,8 +72,11 @@ class StoreScreen extends ConsumerWidget {
                     height: 48,
                     radius: AppSpacing.radiusMd,
                     style: AppText.labelLg,
-                    onPressed: () =>
-                        showComingSoon(context, 'O WhatsApp da loja'),
+                    onPressed: () => openWhatsApp(
+                      context,
+                      store.store.whatsapp,
+                      message: 'Olá! Vi a ${store.name} no FeiraOn.',
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -82,7 +90,7 @@ class StoreScreen extends ConsumerWidget {
                     foreground: AppColors.primary,
                     shadow: const [],
                     style: AppText.labelLg,
-                    onPressed: () => showComingSoon(context, 'O mapa'),
+                    onPressed: () => openMap(context, storeAddressText(store)),
                   ),
                 ),
               ],
@@ -109,9 +117,12 @@ class StoreScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Entrega rápida motoboy', style: AppText.labelMd),
                         Text(
-                          'Em até 90 min em toda a cidade',
+                          deliveryTitle(store.store),
+                          style: AppText.labelMd,
+                        ),
+                        Text(
+                          deliverySubtitle(store.store),
                           style: AppText.bodySm.copyWith(
                             color: AppColors.textSecondary,
                           ),
@@ -120,28 +131,21 @@ class StoreScreen extends ConsumerWidget {
                     ),
                   ),
                   PillButton(
-                    label: page.following ? 'Seguindo' : 'Seguir',
-                    icon: page.following
+                    label: following ? 'Seguindo' : 'Seguir',
+                    icon: following
                         ? Icons.check
                         : Icons.person_add_alt_1_outlined,
                     expand: false,
                     height: 32,
                     style: AppText.labelSm,
-                    background: page.following
+                    background: following
                         ? AppColors.primaryContainer
                         : AppColors.surfaceCard,
-                    foreground: page.following
+                    foreground: following
                         ? Colors.white
                         : AppColors.onSurface,
-                    onPressed: () {
-                      final following = viewModel.toggleFollow();
-                      showAppSnack(
-                        context,
-                        following
-                            ? 'Você está seguindo ${store.name}'
-                            : 'Você deixou de seguir ${store.name}',
-                      );
-                    },
+                    // Seguir = salvar a loja nos favoritos (fica na conta).
+                    onPressed: () => toggleFavoriteStore(context, ref, store),
                   ),
                 ],
               ),
@@ -260,10 +264,14 @@ class _Cover extends ConsumerWidget {
                       ),
                     ),
                     TextSpan(
-                      text: 'Aberto agora',
-                      style: AppText.labelSm.copyWith(color: AppColors.primary),
+                      text: store.store.isOpen ? 'Aberto agora' : 'Fechado agora',
+                      style: AppText.labelSm.copyWith(
+                        color: store.store.isOpen
+                            ? AppColors.primary
+                            : AppColors.error,
+                      ),
                     ),
-                    if (store.closesAt != null)
+                    if (store.store.isOpen && store.closesAt != null)
                       TextSpan(
                         text: ' • Fecha às ${store.closesAt}',
                         style: AppText.bodySm.copyWith(
@@ -617,20 +625,7 @@ class _AboutTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Row(
-            children: [
-              Expanded(
-                child: _Feature(
-                  icon: Icons.verified_user_outlined,
-                  label: '100% Original',
-                ),
-              ),
-              SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: _Feature(icon: Icons.sync, label: 'Troca Fácil'),
-              ),
-            ],
-          ),
+          _ServiceFeatures(store: store.store),
         ],
       ),
     );
@@ -677,20 +672,38 @@ class _Feature extends StatelessWidget {
   }
 }
 
-class _ReviewsTab extends StatelessWidget {
+class _ReviewsTab extends ConsumerWidget {
   const _ReviewsTab({required this.store});
 
   final StoreListing store;
 
   @override
-  Widget build(BuildContext context) {
-    const bars = [
-      ('Atendimento', 4.9),
-      ('Pontualidade', 4.7),
-      ('Qualidade', 5.0),
-    ];
-    final full = store.rating.floor();
-    final half = store.rating - full >= 0.5;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reviews = ref.watch(storeReviewsProvider(store.id));
+    final list = reviews.value ?? const <Review>[];
+    final summary = ReviewSummary.of(list);
+    // Média e total vêm da loja (somam todas as avaliações); as barras e a
+    // lista usam as avaliações mais recentes carregadas.
+    final average = store.reviewCount > 0 ? store.rating : summary.average;
+    final total = store.reviewCount > 0 ? store.reviewCount : summary.count;
+    final full = average.floor();
+    final half = average - full >= 0.5;
+
+    if (reviews.isLoading && list.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(AppSpacing.lg),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (total == 0) {
+      return const EmptyState(
+        icon: Icons.star_outline_rounded,
+        title: 'Ainda sem avaliações',
+        message:
+            'Quem compra nesta loja pode avaliar o pedido em "Pedidos" '
+            'depois da entrega.',
+      );
+    }
 
     return AppCard(
       radius: AppSpacing.radiusLg,
@@ -700,10 +713,7 @@ class _ReviewsTab extends StatelessWidget {
             children: [
               Column(
                 children: [
-                  Text(
-                    store.rating.toStringAsFixed(1),
-                    style: AppText.displayLg,
-                  ),
+                  Text(average.toStringAsFixed(1), style: AppText.displayLg),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -720,7 +730,7 @@ class _ReviewsTab extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    '${store.reviewCount} opiniões',
+                    total == 1 ? '1 opinião' : '$total opiniões',
                     style: AppText.bodySm.copyWith(
                       color: AppColors.textSecondary,
                     ),
@@ -728,20 +738,20 @@ class _ReviewsTab extends StatelessWidget {
                 ],
               ),
               const SizedBox(width: 12),
-              Container(width: 1, height: 64, color: AppColors.borderSubtle),
+              Container(width: 1, height: 88, color: AppColors.borderSubtle),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   children: [
-                    for (final (label, value) in bars)
+                    for (var stars = 5; stars >= 1; stars--)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),
                         child: Row(
                           children: [
                             SizedBox(
-                              width: 84,
+                              width: 28,
                               child: Text(
-                                label,
+                                '$stars★',
                                 style: AppText.bodySm.copyWith(
                                   color: AppColors.textSecondary,
                                 ),
@@ -751,7 +761,9 @@ class _ReviewsTab extends StatelessWidget {
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(999),
                                 child: LinearProgressIndicator(
-                                  value: value / 5,
+                                  value: summary.count == 0
+                                      ? 0
+                                      : summary.byStars[stars]! / summary.count,
                                   minHeight: 8,
                                   color: AppColors.primary,
                                   backgroundColor: AppColors.surfaceContainer,
@@ -759,10 +771,14 @@ class _ReviewsTab extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              value.toStringAsFixed(1),
-                              style: AppText.bodySm.copyWith(
-                                color: AppColors.textSecondary,
+                            SizedBox(
+                              width: 20,
+                              child: Text(
+                                '${summary.byStars[stars]}',
+                                textAlign: TextAlign.end,
+                                style: AppText.bodySm.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
                               ),
                             ),
                           ],
@@ -774,42 +790,96 @@ class _ReviewsTab extends StatelessWidget {
             ],
           ),
           const Divider(height: 24, color: AppColors.borderSubtle),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text('Marcos Silva', style: AppText.labelMd),
-                    ),
-                    Text(
-                      'Ontem',
-                      style: AppText.bodySm.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '"O motoboy chegou em 40 minutos aqui no Tomba. Tênis '
-                  'impecável e original! Recomendo muito."',
-                  style: AppText.bodySm.copyWith(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          for (final review in list.take(10)) ...[
+            _ReviewTile(review: review),
+            const SizedBox(height: AppSpacing.sm),
+          ],
         ],
       ),
+    );
+  }
+}
+
+class _ReviewTile extends StatelessWidget {
+  const _ReviewTile({required this.review});
+
+  final Review review;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(review.customerName, style: AppText.labelMd),
+              ),
+              for (var i = 0; i < review.rating; i++)
+                const Icon(
+                  Icons.star_rounded,
+                  size: 14,
+                  color: AppColors.tertiaryFixedDim,
+                ),
+              const SizedBox(width: 6),
+              Text(
+                relativeDateLabel(review.createdAt),
+                style: AppText.bodySm.copyWith(color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+          if (review.comment.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              '"${review.comment}"',
+              style: AppText.bodySm.copyWith(
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Entrega / retirada da loja, a partir dos dados do cadastro.
+class _ServiceFeatures extends StatelessWidget {
+  const _ServiceFeatures({required this.store});
+
+  final Store store;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _Feature(
+            icon: Icons.storefront_outlined,
+            label: 'Retirada',
+            subtitle: store.offersPickup ? 'Grátis no balcão' : 'Não disponível',
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: _Feature(
+            icon: Icons.local_shipping_outlined,
+            label: 'Entrega',
+            subtitle: !store.offersDelivery
+                ? 'Não disponível'
+                : store.deliveryFeeCents == 0
+                ? 'Grátis'
+                : 'Taxa ${formatPrice(store.deliveryFeeCents)}',
+          ),
+        ),
+      ],
     );
   }
 }
@@ -821,7 +891,6 @@ class _Location extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final address = store.store.address;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -834,7 +903,7 @@ class _Location extends StatelessWidget {
               ),
             ),
             Text(
-              'Presencial & Delivery',
+              serviceModeLabel(store.store),
               style: AppText.labelSm.copyWith(color: AppColors.primary),
             ),
           ],
@@ -869,11 +938,7 @@ class _Location extends StatelessWidget {
                         Text('Endereço Físico', style: AppText.labelMd),
                         const SizedBox(height: 2),
                         Text(
-                          address == null
-                              ? '${store.neighborhood}, Feira de Santana – BA'
-                              : '${address.street}, ${address.number} – '
-                                    '${address.neighborhood}, ${address.city} – '
-                                    '${address.state}',
+                          storeAddressText(store),
                           style: AppText.bodyMd.copyWith(
                             color: AppColors.textSecondary,
                           ),
@@ -899,7 +964,7 @@ class _Location extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  onTap: () => showComingSoon(context, 'O mapa interativo'),
+                  onTap: () => openMap(context, storeAddressText(store)),
                   child: SizedBox(
                     height: 144,
                     width: double.infinity,
@@ -912,7 +977,7 @@ class _Location extends StatelessWidget {
                           color: AppColors.primary,
                         ),
                         Text(
-                          'Abrir mapa interativo',
+                          'Abrir no mapa',
                           style: AppText.labelSm.copyWith(
                             color: AppColors.primary,
                           ),
@@ -923,25 +988,7 @@ class _Location extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              const Row(
-                children: [
-                  Expanded(
-                    child: _Feature(
-                      icon: Icons.storefront_outlined,
-                      label: 'Balcão',
-                      subtitle: 'Retirada grátis',
-                    ),
-                  ),
-                  SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: _Feature(
-                      icon: Icons.local_shipping_outlined,
-                      label: 'Motoboy',
-                      subtitle: 'Toda a cidade',
-                    ),
-                  ),
-                ],
-              ),
+              _ServiceFeatures(store: store.store),
             ],
           ),
         ),

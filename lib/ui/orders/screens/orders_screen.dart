@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../data/demo/demo_images.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/listings.dart';
 import '../../../domain/models/order.dart';
@@ -12,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/app_icons.dart';
+import '../../core/widgets/external_links.dart';
 import '../../core/widgets/feiraon_logo.dart';
 import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
@@ -31,7 +31,7 @@ class OrdersScreen extends ConsumerWidget {
     final loading = ref.watch(customerOrdersProvider).isLoading;
 
     return Scaffold(
-      appBar: const AppTopBar(title: 'Pedidos', avatarUrl: DemoImages.avatar),
+      appBar: const AppTopBar(title: 'Pedidos'),
       body: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         children: [
@@ -108,11 +108,11 @@ class OrdersScreen extends ConsumerWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return ClipRect(
       child: ColoredBox(
         color: AppColors.primary,
@@ -192,7 +192,7 @@ class _Header extends StatelessWidget {
                       alpha: 0.4,
                     ),
                     tooltip: 'Ajuda e suporte',
-                    onPressed: () => showComingSoon(context, 'O suporte'),
+                    onPressed: () => openSupport(context, ref),
                   ),
                 ],
               ),
@@ -407,8 +407,17 @@ class _OrderCard extends ConsumerWidget {
                         background: AppColors.surfaceContainer,
                         foreground: AppColors.secondary,
                         shadow: const [],
-                        onPressed: () =>
-                            showComingSoon(context, 'O chat com o lojista'),
+                        onPressed: () => openWhatsApp(
+                          context,
+                          ref
+                              .read(catalogRepositoryProvider)
+                              .storeById(order.storeId)
+                              ?.store
+                              .whatsapp,
+                          message:
+                              'Olá! Sobre o meu pedido ${order.number} '
+                              'feito pelo FeiraOn.',
+                        ),
                       ),
                     ),
                   ]
@@ -432,7 +441,7 @@ class _OrderCard extends ConsumerWidget {
                         foreground: AppColors.primary,
                         shadow: const [],
                         onPressed: delivered
-                            ? () => _openReview(context, order)
+                            ? () => _openReview(context, ref)
                             : null,
                       ),
                     ),
@@ -492,15 +501,19 @@ class _OrderCard extends ConsumerWidget {
     addToCart(context, ref, listing);
   }
 
-  Future<void> _openReview(BuildContext context, OrderListing order) async {
-    final sent = await showModalBottomSheet<bool>(
+  Future<void> _openReview(BuildContext context, WidgetRef ref) async {
+    final result = await showModalBottomSheet<(int, String)>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => _ReviewSheet(storeName: order.storeName),
     );
-    if (sent == true && context.mounted) {
-      showAppSnack(context, 'Obrigado! Sua avaliação foi enviada.');
+    if (result == null || !context.mounted) return;
+    final error = await ref
+        .read(ordersViewModelProvider.notifier)
+        .review(order, rating: result.$1, comment: result.$2);
+    if (context.mounted) {
+      showAppSnack(context, error ?? 'Obrigado! Sua avaliação foi enviada.');
     }
   }
 }
@@ -542,6 +555,13 @@ class _ReviewSheet extends StatefulWidget {
 
 class _ReviewSheetState extends State<_ReviewSheet> {
   int _stars = 0;
+  final _comment = TextEditingController();
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -592,7 +612,9 @@ class _ReviewSheetState extends State<_ReviewSheet> {
           ),
           const SizedBox(height: 12),
           TextField(
+            controller: _comment,
             maxLines: 4,
+            maxLength: 500,
             decoration: InputDecoration(
               hintText: 'Deixe um comentário sobre o produto e agilidade...',
               hintStyle: AppText.bodySm.copyWith(
@@ -606,7 +628,9 @@ class _ReviewSheetState extends State<_ReviewSheet> {
             label: 'Enviar Avaliação',
             height: 48,
             style: AppText.labelLg,
-            onPressed: _stars == 0 ? null : () => Navigator.pop(context, true),
+            onPressed: _stars == 0
+                ? null
+                : () => Navigator.pop(context, (_stars, _comment.text.trim())),
           ),
         ],
       ),

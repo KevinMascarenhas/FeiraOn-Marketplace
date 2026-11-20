@@ -77,6 +77,15 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  bool isEmailVerified = false;
+
+  @override
+  Future<void> sendEmailVerification() async {}
+
+  @override
+  Future<bool> refreshEmailVerification() async => isEmailVerified;
+
+  @override
   Future<void> signOut() async {
     currentUserId = null;
   }

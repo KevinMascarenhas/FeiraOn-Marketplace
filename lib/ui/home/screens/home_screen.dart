@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../data/demo/demo_images.dart';
 import '../../../data/providers.dart';
+import '../../../domain/models/app_config.dart';
 import '../../../domain/models/listings.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/formatters.dart';
@@ -11,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/app_icons.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
@@ -26,12 +27,13 @@ class HomeScreen extends ConsumerWidget {
     final data = ref.watch(homeViewModelProvider);
 
     return Scaffold(
-      appBar: const AppTopBar(title: 'Início', avatarUrl: DemoImages.avatar),
+      appBar: const AppTopBar(title: 'Início'),
       body: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         children: [
           const _LocationAndSearch(),
-          const _HeroBanner(),
+          if (data.banner.imageUrl != null || data.banner.title != null)
+            _HeroBanner(banner: data.banner, storeCount: data.storeCount),
           const SizedBox(height: AppSpacing.md),
           SectionHeader(
             title: 'Categorias',
@@ -41,29 +43,36 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           _CategoryShortcuts(categories: data.categories),
           const SizedBox(height: AppSpacing.md),
-          const _ExpressDeliveryStrip(),
-          const SizedBox(height: AppSpacing.lg),
-          SectionHeader(
-            title: 'Ofertas perto de você',
-            icon: Icons.local_fire_department,
-            iconColor: AppColors.statusAlert,
-            actionLabel: 'Ver mais',
-            onAction: () => context.push(Routes.search),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          HorizontalList(
-            spacing: AppSpacing.md,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.margin,
-              4,
-              AppSpacing.margin,
-              8,
+          if (data.deliveryStoreCount > 0) ...[
+            _DeliveryStrip(
+              storeCount: data.deliveryStoreCount,
+              neighborhoods: data.deliveryNeighborhoods,
             ),
-            children: [
-              for (final offer in data.offers) OfferCard(listing: offer),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          if (data.offers.isNotEmpty) ...[
+            SectionHeader(
+              title: 'Ofertas perto de você',
+              icon: Icons.local_fire_department,
+              iconColor: AppColors.statusAlert,
+              actionLabel: 'Ver mais',
+              onAction: () => context.push(Routes.search),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            HorizontalList(
+              spacing: AppSpacing.md,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.margin,
+                4,
+                AppSpacing.margin,
+                8,
+              ),
+              children: [
+                for (final offer in data.offers) OfferCard(listing: offer),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           SectionHeader(
             title: 'Lojas próximas',
             icon: Icons.storefront,
@@ -79,6 +88,19 @@ class HomeScreen extends ConsumerWidget {
                   if (i > 0) const SizedBox(height: AppSpacing.sm),
                   _NearbyStoreTile(store: data.stores[i], colorIndex: i),
                 ],
+                if (data.stores.isEmpty)
+                  data.isLoading
+                      ? const Padding(
+                          padding: EdgeInsets.all(AppSpacing.lg),
+                          child: CircularProgressIndicator(),
+                        )
+                      : const EmptyState(
+                          icon: Icons.storefront_outlined,
+                          title: 'Nenhuma loja cadastrada ainda',
+                          message:
+                              'Assim que as lojas de Feira entrarem no app, '
+                              'elas aparecem aqui.',
+                        ),
               ],
             ),
           ),
@@ -136,7 +158,18 @@ class _LocationAndSearch extends StatelessWidget {
 }
 
 class _HeroBanner extends StatelessWidget {
-  const _HeroBanner();
+  const _HeroBanner({required this.banner, required this.storeCount});
+
+  final BannerContent banner;
+  final int storeCount;
+
+  /// Texto do banner; sem texto no banco, conta as lojas cadastradas.
+  String? get _subtitle =>
+      banner.subtitle ??
+      (storeCount == 0
+          ? null
+          : '$storeCount ${storeCount == 1 ? 'loja cadastrada' : 'lojas e produtores'} '
+                'de Feira de Santana');
 
   @override
   Widget build(BuildContext context) {
@@ -154,10 +187,7 @@ class _HeroBanner extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const NetImage(
-              url: DemoImages.homeBanner,
-              radius: AppSpacing.radiusMd,
-            ),
+            NetImage(url: banner.imageUrl, radius: AppSpacing.radiusMd),
             DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -178,28 +208,34 @@ class _HeroBanner extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Pill(
-                    label: 'COMÉRCIO DA PRINCESA',
-                    icon: Icons.storefront,
-                    background: AppColors.tertiaryFixed,
-                    foreground: AppColors.onTertiaryFixed,
-                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Compre local, fortaleça nossa cidade!',
-                    style: AppText.headlineMd.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
+                  if (banner.badge != null) ...[
+                    Pill(
+                      label: banner.badge!,
+                      icon: Icons.storefront,
+                      background: AppColors.tertiaryFixed,
+                      foreground: AppColors.onTertiaryFixed,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 2,
+                      ),
                     ),
-                  ),
-                  Text(
-                    'Mais de 450 comerciantes e pequenos produtores de Feira '
-                    'de Santana',
-                    style: AppText.bodySm.copyWith(
-                      color: AppColors.secondaryFixed,
+                    const SizedBox(height: AppSpacing.xs),
+                  ],
+                  if (banner.title != null)
+                    Text(
+                      banner.title!,
+                      style: AppText.headlineMd.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
+                  if (_subtitle != null)
+                    Text(
+                      _subtitle!,
+                      style: AppText.bodySm.copyWith(
+                        color: AppColors.secondaryFixed,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -298,8 +334,12 @@ class _ShortcutTile extends StatelessWidget {
   }
 }
 
-class _ExpressDeliveryStrip extends StatelessWidget {
-  const _ExpressDeliveryStrip();
+/// Faixa "lojas que entregam", calculada a partir das lojas do banco.
+class _DeliveryStrip extends StatelessWidget {
+  const _DeliveryStrip({required this.storeCount, required this.neighborhoods});
+
+  final int storeCount;
+  final List<String> neighborhoods;
 
   @override
   Widget build(BuildContext context) {
@@ -330,14 +370,18 @@ class _ExpressDeliveryStrip extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Entrega Expressa Feira',
+                    storeCount == 1
+                        ? '1 loja entrega em casa'
+                        : '$storeCount lojas entregam em casa',
                     style: AppText.labelMd.copyWith(
                       color: AppColors.onSecondaryFixed,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
-                    'Receba no mesmo dia no Centro e SIM',
+                    neighborhoods.isEmpty
+                        ? 'Peça pelo app e receba em Feira de Santana'
+                        : 'Lojas em ${neighborhoods.join(' e ')} e outros bairros',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppText.bodySm.copyWith(

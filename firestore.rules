@@ -9,6 +9,11 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // E-mail confirmado pelo link do Firebase Authentication.
+    function verified() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
     function uid() {
       return request.auth.uid;
     }
@@ -38,6 +43,14 @@ service cloud.firestore {
       return signedIn()
         && existsAfter(storePath(storeId))
         && getAfter(storePath(storeId)).data.ownerId == uid();
+    }
+
+    function reviewPath(storeId, orderId) {
+      return /databases/$(database)/documents/stores/$(storeId)/reviews/$(orderId);
+    }
+
+    function orderPath(orderId) {
+      return /databases/$(database)/documents/orders/$(orderId);
     }
 
     function changed() {
@@ -87,23 +100,75 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Conteúdo da Home e de Categorias (banner, capa, WhatsApp do suporte).
+    match /app_config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Fotos enviadas pelo app (base64), já que o plano Spark não tem Storage.
+    match /media/{mediaId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.ownerId == uid()
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 1000000;
+      allow delete: if isAdmin() || (signedIn() && resource.data.ownerId == uid());
+      allow update: if false;
+    }
+
     // ------------------------------------------------------------------
     // Lojas: o dono edita a própria loja (sem mexer em nota e moderação).
     // ------------------------------------------------------------------
     match /stores/{storeId} {
       allow read: if true;
       allow create: if isAdmin() || (
-        signedIn()
+        verified()
         && request.resource.data.ownerId == uid()
         && request.resource.data.ratingCount == 0
       );
-      allow update: if isAdmin() || (
-        signedIn()
-        && resource.data.ownerId == uid()
-        && request.resource.data.ownerId == uid()
-        && !changed().hasAny(['ratingAverage', 'ratingCount', 'isActive', 'isFeatured'])
-      );
+      allow update: if isAdmin()
+        || (
+          signedIn()
+          && resource.data.ownerId == uid()
+          && request.resource.data.ownerId == uid()
+          && !changed().hasAny(['ratingAverage', 'ratingCount', 'ratingSum',
+                                'lastReviewId', 'isActive', 'isFeatured'])
+        )
+        || reviewAdded(storeId);
       allow delete: if isAdmin();
+
+      // Avaliações: uma por pedido entregue, feita por quem comprou.
+      match /reviews/{orderId} {
+        allow read: if true;
+        allow create: if isAdmin() || (
+          verified()
+          && request.resource.data.customerId == uid()
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && exists(orderPath(orderId))
+          && get(orderPath(orderId)).data.customerId == uid()
+          && get(orderPath(orderId)).data.storeId == storeId
+          && get(orderPath(orderId)).data.status == 'delivered'
+          && getAfter(storePath(storeId)).data.lastReviewId == orderId
+        );
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // O cliente só pode somar a própria avaliação nova no resumo da loja.
+    function reviewAdded(storeId) {
+      let reviewId = request.resource.data.lastReviewId;
+      let review = getAfter(reviewPath(storeId, reviewId)).data;
+      return signedIn()
+        && changed().hasOnly(['ratingSum', 'ratingCount', 'lastReviewId'])
+        && !exists(reviewPath(storeId, reviewId))
+        && existsAfter(reviewPath(storeId, reviewId))
+        && review.customerId == uid()
+        && request.resource.data.ratingCount == resource.data.get('ratingCount', 0) + 1
+        && request.resource.data.ratingSum == resource.data.get('ratingSum', 0) + review.rating;
     }
 
     // ------------------------------------------------------------------
@@ -112,7 +177,8 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if true;
       allow create: if isAdmin() || (
-        ownsStore(request.resource.data.storeId)
+        verified()
+        && ownsStore(request.resource.data.storeId)
         && request.resource.data.priceCents > 0
       );
       allow update: if isAdmin() || (
@@ -126,7 +192,8 @@ service cloud.firestore {
     match /offers/{offerId} {
       allow read: if true;
       allow create: if isAdmin() || (
-        ownsStore(request.resource.data.storeId)
+        verified()
+        && ownsStore(request.resource.data.storeId)
         && request.resource.data.offerPriceCents < request.resource.data.originalPriceCents
       );
       allow update: if isAdmin() || (
@@ -147,7 +214,7 @@ service cloud.firestore {
         || ownsStore(resource.data.storeId)
         || isAdmin()
       );
-      allow create: if signedIn()
+      allow create: if verified()
         && request.resource.data.customerId == uid()
         && request.resource.data.status == 'pending'
         && request.resource.data.items.size() > 0;

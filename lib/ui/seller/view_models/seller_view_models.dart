@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers.dart';
@@ -285,6 +287,7 @@ class ProductForm {
     required this.isActive,
     this.sizes = '',
     this.imageUrls = const [],
+    this.newImages = const [],
   });
 
   final String name;
@@ -300,14 +303,17 @@ class ProductForm {
   /// Tamanhos separados por vírgula ("P, M, G" ou "38, 39, 40").
   final String sizes;
 
-  /// Links das fotos (a primeira é a capa). O projeto está no plano
-  /// gratuito do Firebase, que não inclui o Storage: as fotos ficam em
-  /// outro lugar (Google Drive público, Imgur, site da loja...).
+  /// Fotos já salvas (`media:<id>` ou links da internet). A primeira é a
+  /// capa.
   final List<String> imageUrls;
+
+  /// Fotos novas da galeria/câmera, enviadas ao salvar (`MediaRepository`).
+  final List<Uint8List> newImages;
 }
 
-/// Aceita só links http(s) com host.
+/// Foto válida: enviada pelo app (`media:<id>`) ou link http(s).
 bool isValidImageUrl(String url) {
+  if (url.startsWith('media:')) return url.length > 'media:'.length;
   final uri = Uri.tryParse(url.trim());
   return uri != null &&
       (uri.scheme == 'https' || uri.scheme == 'http') &&
@@ -321,7 +327,7 @@ String? validateProductForm(ProductForm form) {
   if (form.categoryId == null) return 'Escolha a categoria.';
   final stock = int.tryParse(form.stock.trim());
   if (stock == null || stock < 0) return 'Informe o estoque (0 ou mais).';
-  if (form.imageUrls.isEmpty) {
+  if (form.imageUrls.isEmpty && form.newImages.isEmpty) {
     return 'Adicione pelo menos uma foto do produto.';
   }
   if (!form.imageUrls.every(isValidImageUrl)) {
@@ -357,6 +363,11 @@ class ProductFormViewModel extends Notifier<SaveState> {
     try {
       final repository = ref.read(productRepositoryProvider);
       final id = existing?.id ?? repository.newId();
+      final media = ref.read(mediaRepositoryProvider);
+      final uploaded = [
+        for (final bytes in form.newImages)
+          await media.upload(ownerId: store.ownerId, bytes: bytes),
+      ];
       final product = Product(
         id: id,
         storeId: store.id,
@@ -365,7 +376,10 @@ class ProductFormViewModel extends Notifier<SaveState> {
         name: form.name.trim(),
         description: form.description.trim(),
         priceCents: parseCents(form.price)!,
-        imageUrls: [for (final url in form.imageUrls) url.trim()],
+        imageUrls: [
+          for (final url in form.imageUrls) url.trim(),
+          ...uploaded,
+        ],
         unit: form.unit,
         stock: int.parse(form.stock.trim()),
         isActive: form.isActive,

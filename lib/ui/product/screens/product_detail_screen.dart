@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../data/demo/demo_images.dart';
 import '../../../domain/models/listings.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/formatters.dart';
@@ -13,10 +12,12 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/external_links.dart';
 import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../favorites/view_models/favorites_view_model.dart';
+import '../../store/view_models/store_view_model.dart';
 import '../view_models/product_detail_view_model.dart';
 
 /// Protótipo: "Detalhes do Produto — FeiraOn" (rota `/produto/:id`).
@@ -41,7 +42,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     const appBar = AppTopBar(
       title: 'Detalhes do Produto',
       showBack: true,
-      avatarUrl: DemoImages.avatar,
     );
 
     if (detail == null) {
@@ -76,7 +76,13 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             ),
             child: Row(
               children: [
-                const Pill(label: 'Vendedor Verificado', icon: Icons.verified),
+                if (listing.categoryLabel.isNotEmpty)
+                  Flexible(
+                    child: Pill(
+                      label: listing.categoryLabel,
+                      icon: Icons.sell_outlined,
+                    ),
+                  ),
                 const Spacer(),
                 FavoriteButton(
                   isFavorite: isFavorite,
@@ -155,21 +161,24 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
                     children: [
-                      Pill(
-                        label: 'Frete / Retirada rápida',
-                        icon: Icons.local_shipping_outlined,
-                        style: AppText.labelMd,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
+                      if (detail.store != null &&
+                          detail.store!.store.offersDelivery)
+                        Pill(
+                          label: deliveryTitle(detail.store!.store),
+                          icon: Icons.local_shipping_outlined,
+                          style: AppText.labelMd,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
                         ),
-                      ),
-                      const Pill(
-                        label: 'Pronto em 45 min na loja',
-                        icon: Icons.store_outlined,
-                        background: AppColors.surfaceContainerHigh,
-                        foreground: AppColors.onSurfaceVariant,
-                      ),
+                      if (detail.store?.store.offersPickup ?? false)
+                        const Pill(
+                          label: 'Retirada na loja',
+                          icon: Icons.store_outlined,
+                          background: AppColors.surfaceContainerHigh,
+                          foreground: AppColors.onSurfaceVariant,
+                        ),
                     ],
                   ),
                   if (!product.inStock) ...[
@@ -236,7 +245,13 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         ],
       ),
       bottomNavigationBar: _BuyBar(
-        onWhatsApp: () => showComingSoon(context, 'A conversa no WhatsApp'),
+        onWhatsApp: () => openWhatsApp(
+          context,
+          detail.store?.store.whatsapp,
+          message:
+              'Olá! Tenho interesse em ${listing.name} '
+              '(${formatPrice(listing.priceCents)}), que vi no FeiraOn.',
+        ),
         onBuy: product.inStock ? () => _buyNow(listing) : null,
       ),
     );
@@ -349,11 +364,12 @@ class _Gallery extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Pill(
-                  label: 'Original da Feira',
-                  background: AppColors.primary,
-                  foreground: Colors.white,
-                ),
+                if (listing.cardBadge != null)
+                  Pill(
+                    label: listing.cardBadge!,
+                    background: AppColors.primary,
+                    foreground: Colors.white,
+                  ),
                 if (listing.discountPercent != null) ...[
                   const SizedBox(height: 4),
                   Pill(
@@ -662,8 +678,8 @@ class _SafePurchaseCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Seu pedido garantido pela plataforma. Pague online ou '
-                  'combine a retirada no balcão sem taxas extras.',
+                  'Você paga direto ao lojista, na entrega ou na retirada, '
+                  'com Pix, dinheiro ou cartão. Nada é cobrado pelo app.',
                   style: AppText.bodySm.copyWith(
                     color: AppColors.onSurfaceVariant,
                   ),

@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/form_widgets.dart';
+import '../../core/widgets/image_picking.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../view_models/profile_view_model.dart';
@@ -22,7 +23,6 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _email = TextEditingController();
-  final _photo = TextEditingController();
   bool _filled = false;
 
   @override
@@ -30,7 +30,6 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     _name.dispose();
     _phone.dispose();
     _email.dispose();
-    _photo.dispose();
     super.dispose();
   }
 
@@ -44,7 +43,6 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       _name.text = user.name;
       _phone.text = user.phone ?? '';
       _email.text = user.email;
-      _photo.text = user.photoUrl ?? '';
     }
 
     return Scaffold(
@@ -62,19 +60,53 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
               padding: const EdgeInsets.all(AppSpacing.md),
               children: [
                 Center(
-                  child: ValueListenableBuilder(
-                    valueListenable: _photo,
-                    builder: (context, value, _) => ClipOval(
-                      child: NetImage(
-                        url: value.text.trim(),
-                        width: 96,
-                        height: 96,
-                        icon: Icons.person,
-                      ),
+                  child: GestureDetector(
+                    onTap: _pickPhoto,
+                    child: Stack(
+                      children: [
+                        ClipOval(
+                          child: state.newPhoto != null
+                              ? Image.memory(
+                                  state.newPhoto!,
+                                  width: 96,
+                                  height: 96,
+                                  fit: BoxFit.cover,
+                                )
+                              : NetImage(
+                                  url: user.photoUrl,
+                                  width: 96,
+                                  height: 96,
+                                  icon: Icons.person,
+                                ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: const BoxDecoration(
+                              color: AppColors.primaryContainer,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.photo_camera_outlined,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.sm),
+                Center(
+                  child: TextButton(
+                    onPressed: _pickPhoto,
+                    child: const Text('Trocar foto'),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
                 FormSection(
                   title: 'Seus dados',
                   icon: Icons.person_outline,
@@ -89,13 +121,6 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                       hint: '(75) 99999-9999',
                       controller: _phone,
                       keyboardType: TextInputType.phone,
-                    ),
-                    AppTextField(
-                      label: 'Link da foto de perfil (opcional)',
-                      hint: 'https://...',
-                      controller: _photo,
-                      keyboardType: TextInputType.url,
-                      textCapitalization: TextCapitalization.none,
                     ),
                     AppTextField(
                       label: 'E-mail',
@@ -119,14 +144,17 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     );
   }
 
+  Future<void> _pickPhoto() async {
+    final bytes = await pickImageBytes(context, maxWidth: 400);
+    if (bytes != null) {
+      ref.read(profileEditViewModelProvider.notifier).setPhoto(bytes);
+    }
+  }
+
   Future<void> _save() async {
     final ok = await ref
         .read(profileEditViewModelProvider.notifier)
-        .save(
-          name: _name.text,
-          phone: _phone.text,
-          photoUrl: _photo.text,
-        );
+        .save(name: _name.text, phone: _phone.text);
     if (ok && mounted) {
       showAppSnack(context, 'Dados atualizados.');
       goBack(context);

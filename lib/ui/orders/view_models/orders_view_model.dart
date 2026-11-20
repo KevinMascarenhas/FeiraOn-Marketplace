@@ -5,6 +5,7 @@ import '../../../data/providers.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../../domain/models/listings.dart';
 import '../../../domain/models/order.dart';
+import '../../../domain/models/review.dart';
 import '../../../utils/app_exception.dart';
 
 /// Abas de "Meus pedidos".
@@ -30,6 +31,37 @@ class OrdersViewModel extends Notifier<OrdersTab> {
   OrdersTab build() => OrdersTab.all;
 
   void selectTab(OrdersTab tab) => state = tab;
+
+  /// Avalia a loja de um pedido entregue (uma avaliação por pedido).
+  /// Devolve a mensagem de erro, ou `null` se deu certo.
+  Future<String?> review(
+    OrderListing order, {
+    required int rating,
+    String comment = '',
+  }) async {
+    if (order.orderId.isEmpty || order.status != OrderStatus.delivered) {
+      return 'Só dá para avaliar pedidos entregues.';
+    }
+    final user = ref.read(currentUserProvider).value;
+    if (user == null) return 'Entre na sua conta para avaliar.';
+    try {
+      await ref
+          .read(reviewRepositoryProvider)
+          .submit(
+            storeId: order.storeId,
+            review: Review(
+              orderId: order.orderId,
+              customerId: user.id,
+              customerName: user.name.split(' ').first,
+              rating: rating,
+              comment: comment,
+            ),
+          );
+      return null;
+    } on AppException catch (e) {
+      return e.message;
+    }
+  }
 
   /// Cliente cancela um pedido que a loja ainda não confirmou.
   /// Devolve a mensagem de erro, ou `null` se deu certo.

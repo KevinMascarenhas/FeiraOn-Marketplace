@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../data/providers.dart';
 import '../../../domain/models/listings.dart';
 import '../../../routing/routes.dart';
 import '../../cart/view_models/cart_view_model.dart';
@@ -113,9 +114,12 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
                         'Você não tem notificações novas.',
                       ),
                     ),
-                  UserAvatar(
-                    url: avatarUrl,
-                    onTap: () => context.go(Routes.profile),
+                  // Foto do usuário logado (ícone padrão para visitantes).
+                  Consumer(
+                    builder: (context, ref, _) => UserAvatar(
+                      url: avatarUrl ?? ref.watch(currentUserPhotoProvider),
+                      onTap: () => context.go(Routes.profile),
+                    ),
                   ),
                 ],
               ),

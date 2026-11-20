@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/store.dart';
 import '../../../routing/routes.dart';
+import '../../auth/widgets/verify_email_panel.dart';
 import '../../core/widgets/empty_state.dart';
 import '../view_models/seller_view_models.dart';
 
@@ -48,7 +49,10 @@ class SellerGate extends ConsumerWidget {
               title: 'Loja não encontrada',
               message: 'Fale com o suporte do FeiraOn.',
             )
-          : builder(context, data),
+          : VerifiedEmailGate(
+              reason: 'Para gerenciar sua loja, confirme seu e-mail.',
+              child: builder(context, data),
+            ),
     );
   }
 }

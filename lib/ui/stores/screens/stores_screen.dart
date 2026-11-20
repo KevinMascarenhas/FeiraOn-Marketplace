@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../data/demo/demo_images.dart';
 import '../../../domain/models/listings.dart';
 import '../../../routing/routes.dart';
 import '../../core/theme/app_colors.dart';
@@ -28,7 +27,7 @@ class StoresScreen extends ConsumerWidget {
     final stores = ref.watch(visibleStoresProvider);
 
     return Scaffold(
-      appBar: const AppTopBar(title: 'Lojas', avatarUrl: DemoImages.avatar),
+      appBar: const AppTopBar(title: 'Lojas'),
       body: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         children: [
@@ -587,8 +586,7 @@ class _MerchantBanner extends StatelessWidget {
                   background: AppColors.tertiaryFixed,
                   foreground: AppColors.onTertiaryFixed,
                   style: AppText.labelLg.copyWith(fontWeight: FontWeight.w700),
-                  onPressed: () =>
-                      showComingSoon(context, 'O cadastro de lojas'),
+                  onPressed: () => context.push(Routes.sellerSignup),
                 ),
               ],
             ),

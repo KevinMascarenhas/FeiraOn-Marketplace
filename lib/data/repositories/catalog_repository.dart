@@ -1,7 +1,6 @@
 import '../../domain/models/listings.dart';
 import '../../domain/models/offer.dart';
 import '../../utils/text_utils.dart';
-import '../demo/demo_catalog.dart';
 
 /// Vitrine do app (produtos, lojas, polos, categorias e ofertas) no
 /// formato que as telas exibem.
@@ -11,9 +10,8 @@ import '../demo/demo_catalog.dart';
 /// mais recente — por isso as telas continuam síncronas e se atualizam
 /// sozinhas quando um lojista cadastra ou edita algo.
 ///
-/// Enquanto o Firestore estiver vazio, o app usa [CatalogRepository.demo]
-/// (dados do protótipo do Stitch). Para popular o banco com esses mesmos
-/// dados, use "Popular dados de demonstração" no Perfil (conta admin).
+/// Não há dados fixos no app: tudo vem do Firestore (para popular o banco,
+/// veja `tools/seed/README.md`).
 class CatalogRepository {
   CatalogRepository({
     List<ProductListing> products = const [],
@@ -25,7 +23,6 @@ class CatalogRepository {
     List<String>? featuredStoreIds,
     List<String>? nearbyOfferIds,
     Map<String, List<String>> storeShowcaseIds = const {},
-    this.isDemo = false,
   }) : _products = products,
        _stores = stores,
        _hubs = hubs,
@@ -37,19 +34,6 @@ class CatalogRepository {
        _storeShowcaseIds = storeShowcaseIds,
        _productById = {for (final p in products) p.id: p},
        _storeById = {for (final s in stores) s.id: s};
-
-  /// Catálogo de demonstração (protótipo do Stitch).
-  factory CatalogRepository.demo() => CatalogRepository(
-    products: DemoCatalog.products,
-    stores: DemoCatalog.stores,
-    hubs: DemoCatalog.hubs,
-    categories: DemoCatalog.categories,
-    nearbyStoreIds: DemoCatalog.nearbyStoreIds,
-    featuredStoreIds: DemoCatalog.featuredStoreIds,
-    nearbyOfferIds: DemoCatalog.nearbyOfferIds,
-    storeShowcaseIds: DemoCatalog.storeShowcaseIds,
-    isDemo: true,
-  );
 
   /// Catálogo vazio (enquanto o Firestore carrega).
   factory CatalogRepository.empty() => CatalogRepository();
@@ -65,9 +49,6 @@ class CatalogRepository {
   final Map<String, List<String>> _storeShowcaseIds;
   final Map<String, ProductListing> _productById;
   final Map<String, StoreListing> _storeById;
-
-  /// `true` quando os dados são os do protótipo (Firestore vazio).
-  final bool isDemo;
 
   bool get isEmpty => _products.isEmpty && _stores.isEmpty;
 

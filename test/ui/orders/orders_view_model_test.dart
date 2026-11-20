@@ -1,5 +1,7 @@
 import 'package:feiraon/data/repositories/catalog_repository.dart';
+import 'package:feiraon/domain/models/listings.dart';
 import 'package:feiraon/domain/models/order.dart';
+import 'package:feiraon/domain/models/store.dart';
 import 'package:feiraon/ui/orders/view_models/orders_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,11 +36,19 @@ void main() {
   );
 
   test('converte o pedido no card de "Meus pedidos"', () {
-    final listing = orderToListing(
-      order(items: 3),
-      CatalogRepository.demo(),
-      now: now,
+    final catalog = CatalogRepository(
+      stores: const [
+        StoreListing(
+          store: Store(id: 'esporte-cia', ownerId: 'u1', name: 'Esporte & Cia'),
+          initials: 'EC',
+          segment: '',
+          neighborhood: 'Centro',
+          distanceKm: 1,
+          icon: 'sports_soccer',
+        ),
+      ],
     );
+    final listing = orderToListing(order(items: 3), catalog, now: now);
 
     expect(listing.orderId, 'abc123xyz');
     expect(listing.number, '#ABC123');

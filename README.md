@@ -19,7 +19,7 @@ firebase deploy --only firestore   # regras e índices
 flutter run
 ```
 
-Com o Firestore vazio o app mostra os dados do protótipo. Para gravá-los no banco, mude o seu `role` para `admin` em `users/{uid}` no console do Firebase e use Perfil > "Popular dados de demonstração".
+O app não tem dados fixos: tudo vem do Firestore. Para popular o banco com os dados de demonstração, use uma conta `admin` e toque em Perfil > "Importar dados de demonstração" (detalhes em `tools/seed/README.md`).
 
 ## Equipe
 Kevin Mascarenhas Bastos · João Pedro Santana de Souza Vinhas · Estêvão Cunha Macedo · Pedro Henrique Oliveira Souza · João Nicolas Freitas Araujo

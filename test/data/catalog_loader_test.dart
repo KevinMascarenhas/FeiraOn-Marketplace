@@ -1,7 +1,9 @@
 import 'package:feiraon/data/catalog/catalog_loader.dart';
 import 'package:feiraon/data/catalog/listing_codec.dart';
-import 'package:feiraon/data/demo/demo_catalog.dart';
 import 'package:feiraon/data/repositories/catalog_repository.dart';
+import 'package:feiraon/domain/models/listings.dart';
+import 'package:feiraon/domain/models/product.dart';
+import 'package:feiraon/domain/models/store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -156,8 +158,29 @@ void main() {
   });
 
   group('ListingCodec', () {
-    test('produto do protótipo sobrevive à ida e volta pelo Firestore', () {
-      final original = DemoCatalog.products.first;
+    test('produto sobrevive à ida e volta pelo Firestore', () {
+      const original = ProductListing(
+        product: Product(
+          id: 'p1',
+          storeId: 's1',
+          storeName: 'Loja',
+          categoryId: 'moda',
+          name: 'Tênis Casual',
+          priceCents: 19990,
+          imageUrls: ['https://img/1.jpg'],
+          stock: 3,
+        ),
+        thumbUrl: 'https://img/thumb.jpg',
+        rating: 4.8,
+        reviewCount: 12,
+        sizes: ['38', '39'],
+        searchNote: ListingNote(
+          icon: 'bolt',
+          label: 'Pronto em 45 min',
+          tone: NoteTone.primary,
+        ),
+        specs: [ProductSpec(icon: 'layers', label: 'Couro', value: 'Sim')],
+      );
       final map = {
         ...original.product.toMap(),
         ...ListingCodec.productExtrasToMap(original),
@@ -167,13 +190,20 @@ void main() {
       expect(back.name, original.name);
       expect(back.rating, original.rating);
       expect(back.sizes, original.sizes);
-      expect(back.specs.length, original.specs.length);
-      expect(back.searchNote?.label, original.searchNote?.label);
-      expect(back.searchNote?.tone, original.searchNote?.tone);
+      expect(back.specs.length, 1);
+      expect(back.searchNote?.label, 'Pronto em 45 min');
+      expect(back.searchNote?.tone, NoteTone.primary);
     });
 
-    test('loja do protótipo sobrevive à ida e volta pelo Firestore', () {
-      final original = DemoCatalog.stores.first;
+    test('loja sobrevive à ida e volta pelo Firestore', () {
+      const original = StoreListing(
+        store: Store(id: 's1', ownerId: 'u1', name: 'Esporte & Cia'),
+        initials: 'EC',
+        segment: 'Artigos esportivos',
+        neighborhood: 'Centro',
+        distanceKm: 1.2,
+        logoBadge: 'OFICIAL',
+      );
       final map = {
         ...original.store.toMap(),
         ...ListingCodec.storeExtrasToMap(original),
@@ -184,6 +214,18 @@ void main() {
       expect(back.segment, original.segment);
       expect(back.distanceKm, original.distanceKm);
       expect(back.logoBadge, original.logoBadge);
+    });
+
+    test('média da loja vem de ratingSum / ratingCount', () {
+      final back = ListingCodec.storeFromMap('s1', {
+        'ownerId': 'u1',
+        'name': 'Loja',
+        'ratingSum': 9,
+        'ratingCount': 2,
+        'ratingAverage': 1.0,
+      });
+      expect(back.rating, 4.5);
+      expect(back.reviewCount, 2);
     });
 
     test('loja cadastrada no app (sem campos de vitrine) tem padrões', () {
@@ -213,21 +255,25 @@ void main() {
   });
 
   group('CatalogRepository', () {
-    test('catálogo demo tem dados e é marcado como demo', () {
-      final demo = CatalogRepository.demo();
-      expect(demo.isDemo, isTrue);
-      expect(demo.isEmpty, isFalse);
-      expect(demo.nearbyStores(), isNotEmpty);
+    test('catálogo vazio não tem dados fixos', () {
+      final empty = CatalogRepository.empty();
+      expect(empty.isEmpty, isTrue);
+      expect(empty.nearbyStores(), isEmpty);
+      expect(empty.categories(), isEmpty);
     });
 
     test('busca ignora acentos e maiúsculas', () {
-      final demo = CatalogRepository.demo();
-      final results = demo.searchProducts(query: 'TENIS');
-      expect(results, isNotEmpty);
-      expect(
-        results.any((p) => p.name.toLowerCase().contains('tênis')),
-        isTrue,
+      final catalog = CatalogLoader.build(
+        stores: [store('s1')],
+        products: [product('p1', 's1', 1000)],
+        offers: const [],
+        categories: [category],
+        hubs: const [],
+        now: now,
       );
+      expect(catalog.searchProducts(query: 'PRODUTO P1'), hasLength(1));
+      expect(catalog.searchProducts(query: 'hortifrúti'), hasLength(1));
+      expect(catalog.searchProducts(query: 'nada'), isEmpty);
     });
   });
 }

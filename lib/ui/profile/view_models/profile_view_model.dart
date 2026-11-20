@@ -1,6 +1,8 @@
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/demo/demo_catalog.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/app_user.dart';
 import '../../../domain/models/order.dart';
@@ -18,21 +20,33 @@ class ProfileData {
     this.role = UserRole.customer,
     this.storeId,
     this.phone,
+    this.emailVerified = false,
     this.addressCount = 0,
     this.addressSummary,
     this.ordersCount = 0,
     this.neighborhoodsCount = 0,
   });
 
+  /// Visitante (sem login).
+  const ProfileData.guest()
+    : this(
+        name: 'Visitante',
+        email: 'Entre para comprar e acompanhar pedidos',
+        photoUrl: null,
+        isGuest: true,
+        ordersInProgress: 0,
+      );
+
   final String name;
   final String email;
   final String? photoUrl;
   final String? phone;
-
-  /// Visitante (sem login): mostra o perfil de demonstração do protótipo.
   final bool isGuest;
   final int ordersInProgress;
   final UserRole role;
+
+  /// E-mail confirmado pelo link do Firebase Authentication.
+  final bool emailVerified;
 
   /// Loja do lojista (`null` para clientes).
   final String? storeId;
@@ -51,22 +65,13 @@ class ProfileData {
   bool get isAdmin => role == UserRole.admin;
 }
 
-/// Dados do cabeçalho do perfil: usuário logado ou perfil de demonstração.
+/// Dados do perfil do usuário logado (ou do visitante).
 final profileViewModelProvider = Provider.autoDispose<ProfileData>((ref) {
   final user = ref.watch(currentUserProvider).value;
+  if (user == null) return const ProfileData.guest();
+
   final orders = ref.watch(allOrdersProvider);
   final inProgress = orders.where((o) => o.inProgress).length;
-
-  if (user == null) {
-    return ProfileData(
-      name: DemoCatalog.profileName,
-      email: DemoCatalog.profileEmail,
-      photoUrl: DemoCatalog.profilePhoto,
-      isGuest: true,
-      ordersInProgress: inProgress,
-    );
-  }
-
   final addresses = ref.watch(addressesProvider).value ?? const [];
   final neighborhoods = {for (final a in addresses) a.neighborhood};
   final rawOrders = ref.watch(customerOrdersProvider).value ?? const [];
@@ -85,6 +90,7 @@ final profileViewModelProvider = Provider.autoDispose<ProfileData>((ref) {
     phone: user.phone,
     photoUrl: user.photoUrl,
     isGuest: false,
+    emailVerified: ref.watch(emailVerifiedProvider),
     ordersInProgress: inProgress,
     role: user.role,
     storeId: user.storeId,
@@ -95,7 +101,7 @@ final profileViewModelProvider = Provider.autoDispose<ProfileData>((ref) {
   );
 });
 
-/// Ações do perfil: sair, editar dados e popular o banco (admin).
+/// Ações do perfil: sair, senha e importar o seed (admin).
 class ProfileActions {
   const ProfileActions(this._ref);
 
@@ -113,10 +119,11 @@ class ProfileActions {
     }
   }
 
-  /// Grava os dados do protótipo no Firestore. Devolve a mensagem final.
-  Future<String> seedDemoData() async {
+  /// Grava no Firestore o seed de `assets/seed/seed_data.json` (só admin).
+  Future<String> importDemoData() async {
     try {
-      final count = await _ref.read(seedRepositoryProvider).seedDemoCatalog();
+      final json = await rootBundle.loadString('assets/seed/seed_data.json');
+      final count = await _ref.read(seedRepositoryProvider).importJson(json);
       return '$count documentos gravados no Firestore.';
     } on AppException catch (e) {
       return e.message;
@@ -133,61 +140,63 @@ final profileActionsProvider = Provider.autoDispose<ProfileActions>(
 // ---------------------------------------------------------------------
 
 class ProfileEditState {
-  const ProfileEditState({this.isSaving = false, this.errorMessage});
+  const ProfileEditState({
+    this.isSaving = false,
+    this.errorMessage,
+    this.newPhoto,
+  });
 
   final bool isSaving;
   final String? errorMessage;
+
+  /// Foto escolhida na galeria/câmera, enviada ao salvar.
+  final Uint8List? newPhoto;
 }
 
 class ProfileEditViewModel extends Notifier<ProfileEditState> {
   @override
   ProfileEditState build() => const ProfileEditState();
 
-  /// Devolve `true` se salvou. [photoUrl] é o link de uma imagem pública
-  /// (o projeto está no plano gratuito do Firebase, sem Storage).
-  Future<bool> save({
-    required String name,
-    String? phone,
-    String? photoUrl,
-  }) async {
+  void setPhoto(Uint8List bytes) => state = ProfileEditState(newPhoto: bytes);
+
+  /// Devolve `true` se salvou.
+  Future<bool> save({required String name, String? phone}) async {
+    final photo = state.newPhoto;
     if (name.trim().length < 2) {
-      state = const ProfileEditState(errorMessage: 'Informe seu nome.');
+      state = ProfileEditState(
+        errorMessage: 'Informe seu nome.',
+        newPhoto: photo,
+      );
       return false;
     }
     final digits = phone?.replaceAll(RegExp(r'\D'), '') ?? '';
     if (digits.isNotEmpty && (digits.length < 10 || digits.length > 11)) {
-      state = const ProfileEditState(
+      state = ProfileEditState(
         errorMessage: 'Telefone deve ter DDD + número (10 ou 11 dígitos).',
-      );
-      return false;
-    }
-    final photo = photoUrl?.trim() ?? '';
-    final uri = Uri.tryParse(photo);
-    if (photo.isNotEmpty &&
-        (uri == null || !uri.scheme.startsWith('http') || uri.host.isEmpty)) {
-      state = const ProfileEditState(
-        errorMessage: 'O link da foto precisa começar com https://',
+        newPhoto: photo,
       );
       return false;
     }
     final uid = ref.read(authStateProvider).value?.uid;
     if (uid == null) return false;
 
-    state = const ProfileEditState(isSaving: true);
+    state = ProfileEditState(isSaving: true, newPhoto: photo);
     final keepAlive = ref.keepAlive();
     try {
+      final photoUrl = photo == null
+          ? null
+          : await ref
+                .read(mediaRepositoryProvider)
+                .upload(ownerId: uid, bytes: photo);
       await ref
           .read(userRepositoryProvider)
-          .updateProfile(
-            uid,
-            name: name,
-            phone: phone,
-            photoUrl: photo.isEmpty ? null : photo,
-          );
+          .updateProfile(uid, name: name, phone: phone, photoUrl: photoUrl);
       if (ref.mounted) state = const ProfileEditState();
       return true;
     } on AppException catch (e) {
-      if (ref.mounted) state = ProfileEditState(errorMessage: e.message);
+      if (ref.mounted) {
+        state = ProfileEditState(errorMessage: e.message, newPhoto: photo);
+      }
       return false;
     } finally {
       keepAlive.close();

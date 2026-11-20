@@ -6,6 +6,7 @@ import '../../../data/providers.dart';
 import '../../../domain/models/store.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/formatters.dart';
+import '../../auth/widgets/verify_email_panel.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
@@ -31,7 +32,10 @@ class SellerSignupScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.surfacePage,
       appBar: const AppTopBar(title: 'Cadastrar minha loja', showBack: true),
-      body: const _StoreFormBody(existing: null),
+      body: const VerifiedEmailGate(
+        reason: 'Para cadastrar sua loja, confirme seu e-mail.',
+        child: _StoreFormBody(existing: null),
+      ),
     );
   }
 }

@@ -47,6 +47,6 @@ As telas leem o `CatalogRepository`, montado em tempo real pelo `CatalogLoader` 
 Firestore (`stores`, `products`, `offers`, `categories`, `hubs`). Os campos extras de vitrine
 (nota, distância, selos...) ficam nos próprios documentos e são convertidos pelo `ListingCodec`.
 
-Enquanto o Firestore está vazio, o app usa os dados do protótipo (`lib/data/demo/demo_catalog.dart`).
-Para gravar esses mesmos dados no banco, use Perfil > "Popular dados de demonstração" com uma
-conta `admin`.
+Nada é fixo no código: o banner da Home e a capa de Categorias vêm de `app_config/home`, e
+contagens, bairros e textos de entrega são calculados a partir das lojas. Com o banco vazio as
+telas mostram estados vazios. Para popular o banco, veja `tools/seed/README.md`.

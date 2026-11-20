@@ -13,9 +13,27 @@ class AuthRepository {
   final AuthService _authService;
   final FirestoreService _firestore;
 
-  Stream<User?> authStateChanges() => _authService.authStateChanges();
+  /// Sessão atual. Usa `userChanges` para também avisar quando o e-mail é
+  /// confirmado (depois de [refreshEmailVerification]).
+  Stream<User?> authStateChanges() => _authService.userChanges();
 
   String? get currentUserId => _authService.currentUser?.uid;
+
+  /// `true` quando o usuário logado já confirmou o e-mail.
+  bool get isEmailVerified => _authService.currentUser?.emailVerified ?? false;
+
+  /// Reenvia o link de confirmação para o e-mail da conta.
+  Future<void> sendEmailVerification() =>
+      _guard(_authService.sendEmailVerification);
+
+  /// Confere no Firebase se o e-mail já foi confirmado.
+  Future<bool> refreshEmailVerification() async {
+    try {
+      return await _authService.reloadUser();
+    } on FirebaseAuthException catch (e) {
+      throw AppException(_messageFor(e.code));
+    }
+  }
 
   Stream<AppUser?> watchUser(String uid) => _firestore
       .collection(FirestorePaths.users)
@@ -54,6 +72,8 @@ class AuthRepository {
       ...profile.toMap(),
       'createdAt': FieldValue.serverTimestamp(),
     });
+    // Link de confirmação do próprio Firebase Authentication.
+    await _authService.sendEmailVerification();
   });
 
   Future<void> sendPasswordReset(String email) =>
