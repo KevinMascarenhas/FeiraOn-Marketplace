@@ -26,7 +26,7 @@ flowchart LR
 
     subgraph Firebase["Firebase (Google Cloud)"]
         AUTH["Authentication<br/>e-mail e senha"]
-        FS[("Cloud Firestore<br/>users · stores · products<br/>categories · orders")]
+        FS[("Cloud Firestore<br/>users · stores · products<br/>categories · offers · orders")]
         ST[("Cloud Storage<br/>fotos de produtos e lojas")]
         RULES{{"Security Rules"}}
         FCM["Cloud Messaging<br/>(fase 2)"]

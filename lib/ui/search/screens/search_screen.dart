@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../data/demo/demo_images.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/listings.dart';
 import '../../../routing/routes.dart';
@@ -11,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/app_icons.dart';
+import '../../core/widgets/external_links.dart';
 import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
@@ -54,7 +54,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       appBar: const AppTopBar(
         title: 'Buscar',
         showBack: true,
-        avatarUrl: DemoImages.avatar,
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.xl),
@@ -143,7 +142,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              'CENTRO • KALILÂNDIA • GETÚLIO VARGAS',
+                              _neighborhoodsLabel(ref),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppText.labelSm.copyWith(
@@ -645,11 +644,25 @@ class _NoResults extends StatelessWidget {
   }
 }
 
-class _HelpCard extends StatelessWidget {
+/// Bairros com mais lojas no app (ex.: "CENTRO • KALILÂNDIA").
+String _neighborhoodsLabel(WidgetRef ref) {
+  final counts = <String, int>{};
+  for (final s in ref.watch(catalogRepositoryProvider).allStores()) {
+    counts.update(s.neighborhood, (n) => n + 1, ifAbsent: () => 1);
+  }
+  final top = counts.keys.toList()
+    ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
+  return top.isEmpty
+      ? 'FEIRA DE SANTANA'
+      : top.take(3).join(' • ').toUpperCase();
+}
+
+class _HelpCard extends ConsumerWidget {
   const _HelpCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hubs = ref.watch(catalogRepositoryProvider).hubs();
     return AppCard(
       color: AppColors.surfaceContainerLow,
       child: Row(
@@ -675,8 +688,8 @@ class _HelpCard extends StatelessWidget {
                 Text('Não encontrou o modelo?', style: AppText.headlineSm),
                 const SizedBox(height: 4),
                 Text(
-                  'Converse diretamente com os lojistas parceiros de Feira de '
-                  'Santana pelo WhatsApp e encomende seu número exato.',
+                  'Fale com o time FeiraOn pelo WhatsApp que a gente ajuda '
+                  'a achar uma loja que tenha.',
                   style: AppText.bodySm.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -691,17 +704,17 @@ class _HelpCard extends StatelessWidget {
                       icon: Icons.chat_outlined,
                       expand: false,
                       height: 36,
-                      onPressed: () =>
-                          showComingSoon(context, 'A conversa no WhatsApp'),
+                      onPressed: () => openSupport(context, ref),
                     ),
-                    PillButton(
-                      label: 'Explorar Feiraguai',
+                    if (hubs.isNotEmpty)
+                      PillButton(
+                      label: 'Explorar ${hubs.first.shortName}',
                       expand: false,
                       height: 36,
                       background: Colors.transparent,
                       foreground: AppColors.onSurfaceVariant,
                       shadow: const [],
-                      onPressed: () => context.push(Routes.hub('feiraguai')),
+                      onPressed: () => context.push(Routes.hub(hubs.first.id)),
                     ),
                   ],
                 ),

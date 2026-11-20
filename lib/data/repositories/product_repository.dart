@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/models/product.dart';
+import '../../utils/app_exception.dart';
 import '../../utils/text_utils.dart';
 import '../services/firestore_service.dart';
 
@@ -9,9 +10,11 @@ class ProductRepository {
 
   final FirestoreService _firestore;
 
-  Query<Map<String, dynamic>> get _active => _firestore
-      .collection(FirestorePaths.products)
-      .where('isActive', isEqualTo: true);
+  CollectionReference<Map<String, dynamic>> get _products =>
+      _firestore.collection(FirestorePaths.products);
+
+  Query<Map<String, dynamic>> get _active =>
+      _products.where('isActive', isEqualTo: true);
 
   /// Vitrine da Home: produtos mais recentes de todas as lojas.
   Stream<List<Product>> watchLatest({int limit = 30}) => _active
@@ -45,27 +48,72 @@ class ProductRepository {
   }
 
   Future<Product?> fetchById(String id) async {
-    final doc = await _firestore
-        .collection(FirestorePaths.products)
-        .doc(id)
-        .get();
+    final doc = await _products.doc(id).get();
     return doc.exists ? _firestore.fromDoc(doc, Product.fromMap) : null;
   }
 
-  // --- Painel do lojista (próxima etapa) ---
+  // --- Painel do lojista ---
 
-  Future<String> create(Product product) async {
-    final ref = await _firestore.collection(FirestorePaths.products).add({
+  /// Todos os produtos da loja, inclusive os pausados.
+  Stream<List<Product>> watchAllOfStore(String storeId) =>
+      _products.where('storeId', isEqualTo: storeId).snapshots().map((s) {
+        final list = _firestore.fromQuery(s, Product.fromMap);
+        list.sort(
+          (a, b) => normalizeText(a.name).compareTo(normalizeText(b.name)),
+        );
+        return list;
+      });
+
+  /// Id novo para um produto (para enviar a foto antes de gravar).
+  String newId() => _products.doc().id;
+
+  /// Cria o produto com o id de [product] (ou um id novo, se vazio).
+  /// [extras] são campos de vitrine opcionais (ex.: `sizes`).
+  Future<String> create(
+    Product product, {
+    Map<String, dynamic> extras = const {},
+  }) => _guard(() async {
+    final ref = product.id.isEmpty
+        ? _products.doc()
+        : _products.doc(product.id);
+    await ref.set({
       ...product.toMap(),
+      ...extras,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
     return ref.id;
-  }
+  });
 
-  Future<void> update(Product product) =>
-      _firestore.collection(FirestorePaths.products).doc(product.id).update({
-        ...product.toMap()..remove('createdAt'),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+  Future<void> update(
+    Product product, {
+    Map<String, dynamic> extras = const {},
+  }) => _guard(
+    () => _products.doc(product.id).update({
+      ...product.toMap()..remove('createdAt'),
+      ...extras,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }),
+  );
+
+  /// Pausa ou reativa o produto na vitrine.
+  Future<void> setActive(String productId, bool isActive) => _guard(
+    () => _products.doc(productId).update({
+      'isActive': isActive,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }),
+  );
+
+  Future<void> delete(String productId) =>
+      _guard(() => _products.doc(productId).delete());
+
+  Future<T> _guard<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on FirebaseException {
+      throw const AppException(
+        'Não foi possível salvar o produto. Verifique sua conexão.',
+      );
+    }
+  }
 }

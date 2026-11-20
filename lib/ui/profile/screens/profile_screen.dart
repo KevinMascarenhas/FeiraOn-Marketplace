@@ -6,6 +6,8 @@ import '../../../routing/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
+import '../../auth/widgets/verify_email_panel.dart';
+import '../../core/widgets/external_links.dart';
 import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
@@ -45,8 +47,20 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          const Padding(padding: AppSpacing.horizontal, child: _Stats()),
+          if (!profile.isGuest && !profile.emailVerified) ...[
+            const SizedBox(height: AppSpacing.md),
+            const Padding(
+              padding: AppSpacing.horizontal,
+              child: VerifyEmailPanel(compact: true),
+            ),
+          ],
+          if (!profile.isGuest) ...[
+            const SizedBox(height: AppSpacing.md),
+            Padding(
+              padding: AppSpacing.horizontal,
+              child: _Stats(profile: profile),
+            ),
+          ],
           const SizedBox(height: 20),
           Padding(
             padding: AppSpacing.horizontal,
@@ -69,11 +83,13 @@ class ProfileScreen extends ConsumerWidget {
                   title: 'Meus pedidos',
                   subtitle: profile.ordersInProgress == 0
                       ? 'Nenhum pedido em andamento'
-                      : '${profile.ordersInProgress} pedido em entrega no Centro',
+                      : profile.ordersInProgress == 1
+                      ? '1 pedido em andamento'
+                      : '${profile.ordersInProgress} pedidos em andamento',
                   trailing: profile.ordersInProgress == 0
                       ? null
                       : const Pill(
-                          label: 'Em trânsito',
+                          label: 'Em andamento',
                           padding: EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 2,
@@ -106,29 +122,51 @@ class ProfileScreen extends ConsumerWidget {
                 _MenuItem(
                   icon: Icons.map_outlined,
                   title: 'Meus endereços',
-                  subtitle: 'Santa Mônica, SIM, Kalilândia',
-                  trailing: Text(
-                    '3 salvos',
-                    style: AppText.labelSm.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  subtitle: profile.isGuest
+                      ? 'Entre para salvar seus endereços'
+                      : profile.addressSummary ?? 'Nenhum endereço salvo',
+                  trailing: profile.isGuest
+                      ? null
+                      : Text(
+                          profile.addressCount == 1
+                              ? '1 salvo'
+                              : '${profile.addressCount} salvos',
+                          style: AppText.labelSm.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                  onTap: () => _openOrLogin(context, profile, Routes.addresses),
+                ),
+                _MenuItem(
+                  icon: Icons.storefront_outlined,
+                  iconColor: AppColors.tertiary,
+                  title: profile.isSeller
+                      ? 'Painel do vendedor'
+                      : 'Quero vender no FeiraOn',
+                  subtitle: profile.isSeller
+                      ? 'Pedidos, produtos e ofertas da sua loja'
+                      : 'Cadastre sua loja ou barraca',
+                  trailing: profile.isSeller
+                      ? const Pill(
+                          label: 'Lojista',
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                        )
+                      : null,
+                  onTap: () => _openOrLogin(
+                    context,
+                    profile,
+                    profile.isSeller ? Routes.seller : Routes.sellerSignup,
                   ),
-                  onTap: () => showComingSoon(context, 'A gestão de endereços'),
                 ),
                 _MenuItem(
                   icon: Icons.notifications_active_outlined,
                   iconColor: AppColors.tertiary,
                   title: 'Notificações',
                   subtitle: 'Alertas de promoções do comércio feirense',
-                  trailing: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: const BoxDecoration(
-                      color: AppColors.statusAlert,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
                   onTap: () =>
                       showComingSoon(context, 'A central de notificações'),
                 ),
@@ -137,24 +175,35 @@ class ProfileScreen extends ConsumerWidget {
                   iconColor: AppColors.onSurfaceVariant,
                   title: 'Configurações da conta',
                   subtitle: 'Segurança, senha e privacidade',
-                  onTap: () => showComingSoon(context, 'As configurações'),
+                  onTap: () => profile.isGuest
+                      ? context.push(Routes.login)
+                      : _openSettings(context, ref, profile),
                 ),
                 _MenuItem(
                   icon: Icons.support_agent,
                   title: 'Ajuda & Suporte local',
                   subtitle: 'Fale direto com o time FeiraOn',
-                  trailing: const Pill(
-                    label: 'Online',
-                    dot: true,
-                    background: Colors.transparent,
-                    foreground: AppColors.primaryContainer,
-                    padding: EdgeInsets.zero,
-                  ),
-                  onTap: () => showComingSoon(context, 'O suporte'),
+                  onTap: () => openSupport(context, ref),
                 ),
               ],
             ),
           ),
+          if (profile.isAdmin) ...[
+            const SizedBox(height: 12),
+            Padding(
+              padding: AppSpacing.horizontal,
+              child: _MenuItem(
+                icon: Icons.cloud_upload_outlined,
+                title: 'Importar dados de demonstração',
+                subtitle: 'Grava no Firestore o seed de assets/seed',
+                trailing: const Pill(
+                  label: 'Admin',
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                ),
+                onTap: () => _seed(context, ref),
+              ),
+            ),
+          ],
           const SizedBox(height: 20),
           const Padding(padding: AppSpacing.horizontal, child: _CityBanner()),
           const SizedBox(height: 12),
@@ -174,6 +223,62 @@ class ProfileScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// Telas que exigem conta: visitante vai para o login antes.
+  void _openOrLogin(BuildContext context, ProfileData profile, String route) {
+    if (profile.isGuest) {
+      context.push(
+        Uri(path: Routes.login, queryParameters: {'from': route}).toString(),
+      );
+    } else {
+      context.push(route);
+    }
+  }
+
+  Future<void> _openSettings(
+    BuildContext context,
+    WidgetRef ref,
+    ProfileData profile,
+  ) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: const Text('Editar dados pessoais'),
+              onTap: () => Navigator.pop(sheetContext, 'edit'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.lock_reset),
+              title: const Text('Trocar senha'),
+              subtitle: Text('Enviamos um link para ${profile.email}'),
+              onTap: () => Navigator.pop(sheetContext, 'password'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted) return;
+    switch (action) {
+      case 'edit':
+        context.push(Routes.profileEdit);
+      case 'password':
+        final message = await ref
+            .read(profileActionsProvider)
+            .sendPasswordReset(profile.email);
+        if (context.mounted) showAppSnack(context, message);
+    }
+  }
+
+  Future<void> _seed(BuildContext context, WidgetRef ref) async {
+    showAppSnack(context, 'Gravando dados de demonstração...');
+    final message = await ref.read(profileActionsProvider).importDemoData();
+    if (context.mounted) showAppSnack(context, message);
   }
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
@@ -283,7 +388,8 @@ class _UserCard extends StatelessWidget {
                   icon: Icons.person,
                 ),
               ),
-              Positioned(
+              if (profile.emailVerified)
+                Positioned(
                 right: -2,
                 bottom: -2,
                 child: Container(
@@ -322,12 +428,11 @@ class _UserCard extends StatelessWidget {
                     color: AppColors.textSecondary,
                   ),
                 ),
-                if (profile.isGuest) ...[
+                if (!profile.isGuest && profile.emailVerified) ...[
                   const SizedBox(height: 6),
                   const Pill(
-                    label: 'Perfil de demonstração',
-                    background: AppColors.tertiaryFixed,
-                    foreground: AppColors.onTertiaryFixed,
+                    label: 'E-mail confirmado',
+                    icon: Icons.verified_outlined,
                   ),
                 ],
               ],
@@ -337,7 +442,9 @@ class _UserCard extends StatelessWidget {
             tooltip: 'Editar dados pessoais',
             icon: const Icon(Icons.edit_outlined, size: 18),
             color: AppColors.textSecondary,
-            onPressed: () => showComingSoon(context, 'A edição do perfil'),
+            onPressed: () => profile.isGuest
+                ? context.push(Routes.login)
+                : context.push(Routes.profileEdit),
           ),
         ],
       ),
@@ -346,14 +453,16 @@ class _UserCard extends StatelessWidget {
 }
 
 class _Stats extends StatelessWidget {
-  const _Stats();
+  const _Stats({required this.profile});
+
+  final ProfileData profile;
 
   @override
   Widget build(BuildContext context) {
-    const stats = [
-      ('12', 'Compras no Mês', AppColors.primary),
-      ('R\$ 148', 'Economizados', AppColors.primary),
-      ('5', 'Bairros Apoiados', AppColors.tertiary),
+    final stats = [
+      ('${profile.ordersCount}', 'Compras', AppColors.primary),
+      ('${profile.ordersInProgress}', 'Em andamento', AppColors.primary),
+      ('${profile.neighborhoodsCount}', 'Bairros Apoiados', AppColors.tertiary),
     ];
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),

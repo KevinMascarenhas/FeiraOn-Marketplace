@@ -58,24 +58,11 @@ final storesViewModelProvider =
       StoresViewModel.new,
     );
 
-/// Chips de segmento (ordem do protótipo).
-const storeFilterCategoryIds = [
-  'moda',
-  'eletronicos',
-  'alimentacao',
-  'beleza',
-  'casa',
-  'servicos',
-  'esportes',
-];
-
+/// Chips de segmento: as categorias do banco, na ordem definida.
 final storeFilterCategoriesProvider =
-    Provider.autoDispose<List<CategorySummary>>((ref) {
-      final catalog = ref.watch(catalogRepositoryProvider);
-      return [
-        for (final id in storeFilterCategoryIds) ?catalog.categoryById(id),
-      ];
-    });
+    Provider.autoDispose<List<CategorySummary>>(
+      (ref) => ref.watch(catalogRepositoryProvider).categories(),
+    );
 
 final commercialHubsProvider = Provider.autoDispose<List<CommercialHub>>(
   (ref) => ref.watch(catalogRepositoryProvider).hubs(),

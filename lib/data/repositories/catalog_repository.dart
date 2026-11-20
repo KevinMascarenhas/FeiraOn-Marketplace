@@ -1,42 +1,91 @@
 import '../../domain/models/listings.dart';
+import '../../domain/models/offer.dart';
 import '../../utils/text_utils.dart';
-import '../demo/demo_catalog.dart';
 
-/// Vitrine do app (produtos, lojas, polos, categorias e pedidos) no
+/// Vitrine do app (produtos, lojas, polos, categorias e ofertas) no
 /// formato que as telas exibem.
 ///
-/// Por enquanto lê os dados de demonstração copiados do protótipo
-/// (`DemoCatalog`). Para usar o Firestore, mantenha estes métodos e troque
-/// a implementação por consultas aos repositórios de produtos e lojas.
+/// É uma "foto" imutável do catálogo. O `CatalogLoader` monta uma nova a
+/// cada mudança no Firestore e o `catalogRepositoryProvider` entrega a
+/// mais recente — por isso as telas continuam síncronas e se atualizam
+/// sozinhas quando um lojista cadastra ou edita algo.
+///
+/// Não há dados fixos no app: tudo vem do Firestore (para popular o banco,
+/// veja `tools/seed/README.md`).
 class CatalogRepository {
-  const CatalogRepository();
+  CatalogRepository({
+    List<ProductListing> products = const [],
+    List<StoreListing> stores = const [],
+    List<CommercialHub> hubs = const [],
+    List<CategorySummary> categories = const [],
+    List<Offer> offers = const [],
+    List<String>? nearbyStoreIds,
+    List<String>? featuredStoreIds,
+    List<String>? nearbyOfferIds,
+    Map<String, List<String>> storeShowcaseIds = const {},
+  }) : _products = products,
+       _stores = stores,
+       _hubs = hubs,
+       _categories = categories,
+       _offers = offers,
+       _nearbyStoreIds = nearbyStoreIds,
+       _featuredStoreIds = featuredStoreIds,
+       _nearbyOfferIds = nearbyOfferIds,
+       _storeShowcaseIds = storeShowcaseIds,
+       _productById = {for (final p in products) p.id: p},
+       _storeById = {for (final s in stores) s.id: s};
+
+  /// Catálogo vazio (enquanto o Firestore carrega).
+  factory CatalogRepository.empty() => CatalogRepository();
+
+  final List<ProductListing> _products;
+  final List<StoreListing> _stores;
+  final List<CommercialHub> _hubs;
+  final List<CategorySummary> _categories;
+  final List<Offer> _offers;
+  final List<String>? _nearbyStoreIds;
+  final List<String>? _featuredStoreIds;
+  final List<String>? _nearbyOfferIds;
+  final Map<String, List<String>> _storeShowcaseIds;
+  final Map<String, ProductListing> _productById;
+  final Map<String, StoreListing> _storeById;
+
+  bool get isEmpty => _products.isEmpty && _stores.isEmpty;
 
   // --- Produtos ---
-  List<ProductListing> allProducts() => DemoCatalog.products;
+  List<ProductListing> allProducts() => _products;
 
-  ProductListing? productById(String id) =>
-      _firstWhereOrNull(DemoCatalog.products, (p) => p.id == id);
+  ProductListing? productById(String id) => _productById[id];
 
   List<ProductListing> productsByIds(Iterable<String> ids) =>
       ids.map(productById).whereType<ProductListing>().toList();
 
-  List<ProductListing> nearbyOffers() =>
-      productsByIds(DemoCatalog.nearbyOfferIds);
-
-  /// Produtos da loja, com a vitrine do protótipo primeiro.
-  List<ProductListing> productsOfStore(String storeId) {
-    final showcase = DemoCatalog.storeShowcaseIds[storeId];
-    if (showcase != null) return productsByIds(showcase);
-    return DemoCatalog.products.where((p) => p.storeId == storeId).toList();
+  /// "Ofertas perto de você": produtos com desconto, das lojas mais
+  /// próximas primeiro.
+  List<ProductListing> nearbyOffers({int limit = 10}) {
+    final fixed = _nearbyOfferIds;
+    if (fixed != null) return productsByIds(fixed);
+    final discounted = _products.where((p) => p.hasDiscount).toList()
+      ..sort(
+        (a, b) => _distanceOf(a.storeId).compareTo(_distanceOf(b.storeId)),
+      );
+    return discounted.take(limit).toList();
   }
 
-  /// Busca por nome, loja ou bairro (sem acento e sem diferenciar
-  /// maiúsculas), com filtro opcional de categoria.
+  /// Produtos da loja, com a vitrine definida primeiro.
+  List<ProductListing> productsOfStore(String storeId) {
+    final showcase = _storeShowcaseIds[storeId];
+    if (showcase != null) return productsByIds(showcase);
+    return _products.where((p) => p.storeId == storeId).toList();
+  }
+
+  /// Busca por nome, loja, bairro ou categoria (sem acento e sem
+  /// diferenciar maiúsculas), com filtro opcional de categoria.
   List<ProductListing> searchProducts({String query = '', String? categoryId}) {
     final terms = normalizeText(
       query,
     ).split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
-    return DemoCatalog.products.where((listing) {
+    return _products.where((listing) {
       if (categoryId != null && listing.product.categoryId != categoryId) {
         return false;
       }
@@ -44,49 +93,71 @@ class CatalogRepository {
       final store = storeById(listing.storeId);
       final haystack = normalizeText(
         '${listing.name} ${listing.product.storeName} '
-        '${store?.neighborhood ?? ''} ${listing.categoryLabel}',
+        '${store?.neighborhood ?? ''} ${listing.categoryLabel} '
+        '${categoryById(listing.product.categoryId)?.name ?? ''}',
       );
       return terms.every(haystack.contains);
     }).toList();
   }
 
-  // --- Lojas ---
-  List<StoreListing> allStores() => DemoCatalog.stores;
+  // --- Ofertas ---
 
-  StoreListing? storeById(String id) =>
-      _firstWhereOrNull(DemoCatalog.stores, (s) => s.id == id);
+  /// Ofertas válidas agora (ativas e dentro do prazo).
+  List<Offer> activeOffers() {
+    final now = DateTime.now();
+    return _offers.where((o) => o.isValidAt(now)).toList();
+  }
+
+  // --- Lojas ---
+  List<StoreListing> allStores() => _stores;
+
+  StoreListing? storeById(String id) => _storeById[id];
 
   List<StoreListing> storesByIds(Iterable<String> ids) =>
       ids.map(storeById).whereType<StoreListing>().toList();
 
-  List<StoreListing> nearbyStores() => storesByIds(DemoCatalog.nearbyStoreIds);
+  /// "Lojas próximas" (Home): as de menor distância conhecida.
+  List<StoreListing> nearbyStores({int limit = 3}) {
+    final fixed = _nearbyStoreIds;
+    if (fixed != null) return storesByIds(fixed);
+    final sorted = [..._stores]
+      ..sort((a, b) => _distanceKey(a).compareTo(_distanceKey(b)));
+    return sorted.take(limit).toList();
+  }
 
-  List<StoreListing> featuredStores() =>
-      storesByIds(DemoCatalog.featuredStoreIds);
+  /// "Lojas em destaque" (aba Lojas): todas as lojas visíveis.
+  List<StoreListing> featuredStores() {
+    final fixed = _featuredStoreIds;
+    if (fixed != null) return storesByIds(fixed);
+    return _stores;
+  }
 
   // --- Polos comerciais ---
-  List<CommercialHub> hubs() => DemoCatalog.hubs;
+  List<CommercialHub> hubs() => _hubs;
 
-  CommercialHub? hubById(String id) =>
-      _firstWhereOrNull(DemoCatalog.hubs, (h) => h.id == id);
-
-  // --- Categorias ---
-  List<CategorySummary> categories() => DemoCatalog.categories;
-
-  CategorySummary? categoryById(String id) =>
-      _firstWhereOrNull(DemoCatalog.categories, (c) => c.id == id);
-
-  // --- Pedidos e favoritos do usuário de demonstração ---
-  List<OrderListing> orders() => DemoCatalog.orders;
-
-  Set<String> initialFavoriteProductIds() => DemoCatalog.favoriteProductIds;
-
-  Set<String> initialFavoriteStoreIds() => DemoCatalog.favoriteStoreIds;
-
-  static T? _firstWhereOrNull<T>(List<T> items, bool Function(T) test) {
-    for (final item in items) {
-      if (test(item)) return item;
+  CommercialHub? hubById(String id) {
+    for (final hub in _hubs) {
+      if (hub.id == id) return hub;
     }
     return null;
   }
+
+  // --- Categorias ---
+  List<CategorySummary> categories() => _categories;
+
+  CategorySummary? categoryById(String id) {
+    for (final category in _categories) {
+      if (category.id == id) return category;
+    }
+    return null;
+  }
+
+  double _distanceOf(String storeId) {
+    final store = storeById(storeId);
+    return store == null ? double.infinity : _distanceKey(store);
+  }
+
+  /// Lojas sem distância conhecida (0) vão para o fim da lista.
+  static double _distanceKey(StoreListing s) =>
+      s.distanceKm <= 0 ? double.infinity : s.distanceKm;
 }

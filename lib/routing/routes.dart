@@ -25,13 +25,42 @@ abstract final class Routes {
   static String searchCategory(String categoryId) =>
       Uri(path: search, queryParameters: {'categoria': categoryId}).toString();
 
+  // Perfil (exigem login)
+  static const profileEdit = '/perfil/editar';
+  static const addresses = '/perfil/enderecos';
+  static const addressNew = '/perfil/enderecos/novo';
+
+  /// Edição: o endereço vai em `extra`.
+  static const addressEdit = '/perfil/enderecos/editar';
+
+  // Área do lojista (exigem login; as telas checam se o usuário é lojista)
+  static const seller = '/vendedor';
+  static const sellerSignup = '/vendedor/cadastro';
+  static const sellerStore = '/vendedor/loja';
+  static const sellerProducts = '/vendedor/produtos';
+  static const sellerProductNew = '/vendedor/produtos/novo';
+  static const sellerProductPattern = '/vendedor/produtos/:id';
+  static const sellerOrders = '/vendedor/pedidos';
+  static const sellerOffers = '/vendedor/ofertas';
+  static const sellerOfferNew = '/vendedor/ofertas/nova';
+  static const sellerOfferPattern = '/vendedor/ofertas/:id';
+
+  static String sellerProduct(String id) => '/vendedor/produtos/$id';
+  static String sellerOffer(String id) => '/vendedor/ofertas/$id';
+
+  /// Nova oferta já com o produto escolhido.
+  static String sellerOfferForProduct(String productId) => Uri(
+    path: sellerOfferNew,
+    queryParameters: {'produto': productId},
+  ).toString();
+
   /// Rotas que exigem login. O resto do app é aberto a visitantes:
-  /// o login só é pedido quando o usuário vai finalizar a compra.
+  /// o login só é pedido quando o usuário vai finalizar a compra, editar
+  /// o perfil ou usar a área do lojista.
   ///
-  /// `/pedidos` está liberada enquanto a tela mostra os pedidos de
-  /// demonstração. Quando ela passar a ler os pedidos do Firestore,
-  /// volte a incluí-la aqui.
-  static const protected = [checkout];
+  /// `/pedidos` (aba) fica aberta: para visitantes a tela mostra um
+  /// convite para entrar, em vez de redirecionar ao trocar de aba.
+  static const protected = [checkout, '/perfil/', seller];
 
   static bool requiresAuth(String location) =>
       protected.any((path) => location.startsWith(path));

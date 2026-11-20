@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
+import '../domain/models/address.dart';
 import '../ui/auth/screens/login_screen.dart';
 import '../ui/cart/screens/cart_screen.dart';
 import '../ui/categories/screens/categories_screen.dart';
@@ -14,8 +15,16 @@ import '../ui/favorites/screens/favorites_screen.dart';
 import '../ui/home/screens/home_screen.dart';
 import '../ui/orders/screens/orders_screen.dart';
 import '../ui/product/screens/product_detail_screen.dart';
+import '../ui/profile/screens/addresses_screen.dart';
+import '../ui/profile/screens/profile_edit_screen.dart';
 import '../ui/profile/screens/profile_screen.dart';
 import '../ui/search/screens/search_screen.dart';
+import '../ui/seller/screens/product_form_screen.dart';
+import '../ui/seller/screens/seller_dashboard_screen.dart';
+import '../ui/seller/screens/seller_offers_screen.dart';
+import '../ui/seller/screens/seller_orders_screen.dart';
+import '../ui/seller/screens/seller_products_screen.dart';
+import '../ui/seller/screens/store_form_screen.dart';
 import '../ui/store/screens/store_screen.dart';
 import '../ui/stores/screens/hub_screen.dart';
 import '../ui/stores/screens/stores_screen.dart';
@@ -119,6 +128,69 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.checkout,
         builder: (context, state) => const CheckoutScreen(),
+      ),
+      // Perfil
+      GoRoute(
+        path: Routes.profileEdit,
+        builder: (context, state) => const ProfileEditScreen(),
+      ),
+      GoRoute(
+        path: Routes.addresses,
+        builder: (context, state) => const AddressesScreen(),
+      ),
+      GoRoute(
+        path: Routes.addressNew,
+        builder: (context, state) => const AddressFormScreen(),
+      ),
+      GoRoute(
+        path: Routes.addressEdit,
+        builder: (context, state) => AddressFormScreen(
+          address: state.extra is Address ? state.extra as Address : null,
+        ),
+      ),
+      // Área do lojista ("novo"/"nova" antes de ":id")
+      GoRoute(
+        path: Routes.seller,
+        builder: (context, state) => const SellerDashboardScreen(),
+      ),
+      GoRoute(
+        path: Routes.sellerSignup,
+        builder: (context, state) => const SellerSignupScreen(),
+      ),
+      GoRoute(
+        path: Routes.sellerStore,
+        builder: (context, state) => const StoreSettingsScreen(),
+      ),
+      GoRoute(
+        path: Routes.sellerProducts,
+        builder: (context, state) => const SellerProductsScreen(),
+      ),
+      GoRoute(
+        path: Routes.sellerProductNew,
+        builder: (context, state) => const ProductFormScreen(),
+      ),
+      GoRoute(
+        path: Routes.sellerProductPattern,
+        builder: (context, state) =>
+            ProductFormScreen(productId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: Routes.sellerOrders,
+        builder: (context, state) => const SellerOrdersScreen(),
+      ),
+      GoRoute(
+        path: Routes.sellerOffers,
+        builder: (context, state) => const SellerOffersScreen(),
+      ),
+      GoRoute(
+        path: Routes.sellerOfferNew,
+        builder: (context, state) =>
+            OfferFormScreen(productId: state.uri.queryParameters['produto']),
+      ),
+      GoRoute(
+        path: Routes.sellerOfferPattern,
+        builder: (context, state) =>
+            OfferFormScreen(offerId: state.pathParameters['id']),
       ),
     ],
   );

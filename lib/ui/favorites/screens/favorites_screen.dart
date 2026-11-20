@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../data/demo/demo_images.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/listings.dart';
 import '../../../routing/routes.dart';
@@ -33,7 +32,6 @@ class FavoritesScreen extends ConsumerWidget {
       appBar: const AppTopBar(
         title: 'Favoritos',
         eyebrow: 'Feira de Santana - BA',
-        avatarUrl: DemoImages.avatar,
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.lg),
@@ -599,11 +597,21 @@ class _StoreCard extends ConsumerWidget {
                         color: AppColors.outlineVariant,
                       ),
                     ),
-                    const Icon(Icons.circle, size: 8, color: AppColors.primary),
+                    Icon(
+                      Icons.circle,
+                      size: 8,
+                      color: store.store.isOpen
+                          ? AppColors.primary
+                          : AppColors.error,
+                    ),
                     const SizedBox(width: 4),
                     Text(
-                      'Aberto agora',
-                      style: AppText.labelMd.copyWith(color: AppColors.primary),
+                      store.store.isOpen ? 'Aberto agora' : 'Fechado',
+                      style: AppText.labelMd.copyWith(
+                        color: store.store.isOpen
+                            ? AppColors.primary
+                            : AppColors.error,
+                      ),
                     ),
                   ],
                 ),

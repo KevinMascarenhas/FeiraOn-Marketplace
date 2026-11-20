@@ -1,0 +1,235 @@
+rules_version = '2';
+
+// Regras do Cloud Firestore do FeiraOn (resumo em docs/entidades-e-dados.md, seção 6).
+// Publicar: firebase deploy --only firestore:rules,firestore:indexes
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // E-mail confirmado pelo link do Firebase Authentication.
+    function verified() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function userPath(userId) {
+      return /databases/$(database)/documents/users/$(userId);
+    }
+
+    function storePath(storeId) {
+      return /databases/$(database)/documents/stores/$(storeId);
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(userPath(uid()))
+        && get(userPath(uid())).data.role == 'admin';
+    }
+
+    function ownsStore(storeId) {
+      return signedIn()
+        && exists(storePath(storeId))
+        && get(storePath(storeId)).data.ownerId == uid();
+    }
+
+    // Usado no cadastro de loja: a loja é criada no mesmo batch.
+    function ownsStoreAfter(storeId) {
+      return signedIn()
+        && existsAfter(storePath(storeId))
+        && getAfter(storePath(storeId)).data.ownerId == uid();
+    }
+
+    function reviewPath(storeId, orderId) {
+      return /databases/$(database)/documents/stores/$(storeId)/reviews/$(orderId);
+    }
+
+    function orderPath(orderId) {
+      return /databases/$(database)/documents/orders/$(orderId);
+    }
+
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // ------------------------------------------------------------------
+    // Usuários: cada um lê e edita só o próprio perfil. O papel só muda
+    // de cliente para lojista, junto com a criação da própria loja.
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow read: if signedIn() && (uid() == userId || isAdmin());
+      allow create: if signedIn()
+        && uid() == userId
+        && request.resource.data.role == 'customer';
+      allow update: if isAdmin() || (
+        signedIn() && uid() == userId && (
+          !changed().hasAny(['role', 'storeId', 'email'])
+          || (
+            changed().hasOnly(['role', 'storeId'])
+            && resource.data.role == 'customer'
+            && request.resource.data.role == 'seller'
+            && ownsStoreAfter(request.resource.data.storeId)
+          )
+        )
+      );
+
+      match /addresses/{addressId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+
+      match /favorites/{favoriteId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Catálogo administrado pelo FeiraOn
+    // ------------------------------------------------------------------
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /hubs/{hubId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Conteúdo da Home e de Categorias (banner, capa, WhatsApp do suporte).
+    match /app_config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Fotos enviadas pelo app (base64), já que o plano Spark não tem Storage.
+    match /media/{mediaId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.ownerId == uid()
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 1000000;
+      allow delete: if isAdmin() || (signedIn() && resource.data.ownerId == uid());
+      allow update: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Lojas: o dono edita a própria loja (sem mexer em nota e moderação).
+    // ------------------------------------------------------------------
+    match /stores/{storeId} {
+      allow read: if true;
+      allow create: if isAdmin() || (
+        verified()
+        && request.resource.data.ownerId == uid()
+        && request.resource.data.ratingCount == 0
+      );
+      allow update: if isAdmin()
+        || (
+          signedIn()
+          && resource.data.ownerId == uid()
+          && request.resource.data.ownerId == uid()
+          && !changed().hasAny(['ratingAverage', 'ratingCount', 'ratingSum',
+                                'lastReviewId', 'isActive', 'isFeatured'])
+        )
+        || reviewAdded(storeId);
+      allow delete: if isAdmin();
+
+      // Avaliações: uma por pedido entregue, feita por quem comprou.
+      match /reviews/{orderId} {
+        allow read: if true;
+        allow create: if isAdmin() || (
+          verified()
+          && request.resource.data.customerId == uid()
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && exists(orderPath(orderId))
+          && get(orderPath(orderId)).data.customerId == uid()
+          && get(orderPath(orderId)).data.storeId == storeId
+          && get(orderPath(orderId)).data.status == 'delivered'
+          && getAfter(storePath(storeId)).data.lastReviewId == orderId
+        );
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // O cliente só pode somar a própria avaliação nova no resumo da loja.
+    function reviewAdded(storeId) {
+      let reviewId = request.resource.data.lastReviewId;
+      let review = getAfter(reviewPath(storeId, reviewId)).data;
+      return signedIn()
+        && changed().hasOnly(['ratingSum', 'ratingCount', 'lastReviewId'])
+        && !exists(reviewPath(storeId, reviewId))
+        && existsAfter(reviewPath(storeId, reviewId))
+        && review.customerId == uid()
+        && request.resource.data.ratingCount == resource.data.get('ratingCount', 0) + 1
+        && request.resource.data.ratingSum == resource.data.get('ratingSum', 0) + review.rating;
+    }
+
+    // ------------------------------------------------------------------
+    // Produtos e ofertas: só o dono da loja.
+    // ------------------------------------------------------------------
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAdmin() || (
+        verified()
+        && ownsStore(request.resource.data.storeId)
+        && request.resource.data.priceCents > 0
+      );
+      allow update: if isAdmin() || (
+        ownsStore(resource.data.storeId)
+        && request.resource.data.storeId == resource.data.storeId
+        && request.resource.data.priceCents > 0
+      );
+      allow delete: if isAdmin() || ownsStore(resource.data.storeId);
+    }
+
+    match /offers/{offerId} {
+      allow read: if true;
+      allow create: if isAdmin() || (
+        verified()
+        && ownsStore(request.resource.data.storeId)
+        && request.resource.data.offerPriceCents < request.resource.data.originalPriceCents
+      );
+      allow update: if isAdmin() || (
+        ownsStore(resource.data.storeId)
+        && request.resource.data.storeId == resource.data.storeId
+        && request.resource.data.offerPriceCents < request.resource.data.originalPriceCents
+      );
+      allow delete: if isAdmin() || ownsStore(resource.data.storeId);
+    }
+
+    // ------------------------------------------------------------------
+    // Pedidos: o cliente cria e pode cancelar enquanto pendente; a loja
+    // atualiza o status. Ninguém altera itens ou valores depois.
+    // ------------------------------------------------------------------
+    match /orders/{orderId} {
+      allow read: if signedIn() && (
+        resource.data.customerId == uid()
+        || ownsStore(resource.data.storeId)
+        || isAdmin()
+      );
+      allow create: if verified()
+        && request.resource.data.customerId == uid()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.items.size() > 0;
+      allow update: if signedIn()
+        && changed().hasOnly(['status', 'updatedAt'])
+        && (
+          ownsStore(resource.data.storeId)
+          || (
+            resource.data.customerId == uid()
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'canceled'
+          )
+          || isAdmin()
+        );
+      allow delete: if false;
+    }
+  }
+}

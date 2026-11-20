@@ -64,9 +64,54 @@ class Store {
     minOrderCents: (map['minOrderCents'] as num?)?.toInt() ?? 0,
     isOpen: map['isOpen'] as bool? ?? true,
     isActive: map['isActive'] as bool? ?? true,
-    ratingAverage: (map['ratingAverage'] as num?)?.toDouble() ?? 0,
+    ratingAverage: _average(map),
     ratingCount: (map['ratingCount'] as num?)?.toInt() ?? 0,
     createdAt: map['createdAt'] as DateTime?,
+  );
+
+  /// A média vem de `ratingSum / ratingCount` (somados a cada avaliação);
+  /// `ratingAverage` fica para documentos antigos.
+  static double _average(Map<String, dynamic> map) {
+    final count = (map['ratingCount'] as num?)?.toInt() ?? 0;
+    final sum = map['ratingSum'] as num?;
+    if (sum != null && count > 0) return sum / count;
+    return (map['ratingAverage'] as num?)?.toDouble() ?? 0;
+  }
+
+  Store copyWith({
+    String? id,
+    String? name,
+    String? description,
+    String? logoUrl,
+    String? bannerUrl,
+    String? whatsapp,
+    Address? address,
+    List<String>? categoryIds,
+    bool? offersDelivery,
+    bool? offersPickup,
+    int? deliveryFeeCents,
+    int? minOrderCents,
+    bool? isOpen,
+    bool? isActive,
+  }) => Store(
+    id: id ?? this.id,
+    ownerId: ownerId,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    logoUrl: logoUrl ?? this.logoUrl,
+    bannerUrl: bannerUrl ?? this.bannerUrl,
+    whatsapp: whatsapp ?? this.whatsapp,
+    address: address ?? this.address,
+    categoryIds: categoryIds ?? this.categoryIds,
+    offersDelivery: offersDelivery ?? this.offersDelivery,
+    offersPickup: offersPickup ?? this.offersPickup,
+    deliveryFeeCents: deliveryFeeCents ?? this.deliveryFeeCents,
+    minOrderCents: minOrderCents ?? this.minOrderCents,
+    isOpen: isOpen ?? this.isOpen,
+    isActive: isActive ?? this.isActive,
+    ratingAverage: ratingAverage,
+    ratingCount: ratingCount,
+    createdAt: createdAt,
   );
 
   Map<String, dynamic> toMap() => {

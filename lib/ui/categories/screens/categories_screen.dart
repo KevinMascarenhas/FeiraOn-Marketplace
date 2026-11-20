@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../data/demo/demo_images.dart';
+import '../../../data/providers.dart';
+import '../../../domain/models/app_config.dart';
 import '../../../domain/models/listings.dart';
 import '../../../routing/routes.dart';
 import '../../core/theme/app_colors.dart';
@@ -27,12 +28,16 @@ class CategoriesScreen extends ConsumerWidget {
     return Scaffold(
       appBar: const AppTopBar(
         title: 'Categorias',
-        avatarUrl: DemoImages.avatar,
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         children: [
-          _Header(onSearch: viewModel.search),
+          _Header(
+            onSearch: viewModel.search,
+            cover: ref.watch(homeConfigProvider).value?.categoriesCover ??
+                const BannerContent(),
+            storeCount: ref.watch(catalogRepositoryProvider).allStores().length,
+          ),
           const SizedBox(height: AppSpacing.md),
           HorizontalList(
             children: [
@@ -48,13 +53,7 @@ class CategoriesScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          SectionHeader(
-            title: 'Departamentos',
-            trailing: Text(
-              'Atualizado hoje',
-              style: AppText.labelSm.copyWith(color: AppColors.primary),
-            ),
-          ),
+          const SectionHeader(title: 'Departamentos'),
           const SizedBox(height: 12),
           Padding(
             padding: AppSpacing.horizontal,
@@ -74,7 +73,13 @@ class CategoriesScreen extends ConsumerWidget {
                   ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          const Padding(padding: AppSpacing.horizontal, child: _HubBanner()),
+          if (ref.watch(catalogRepositoryProvider).hubs().isNotEmpty)
+            Padding(
+              padding: AppSpacing.horizontal,
+              child: _HubBanner(
+                hub: ref.watch(catalogRepositoryProvider).hubs().first,
+              ),
+            ),
         ],
       ),
     );
@@ -82,7 +87,15 @@ class CategoriesScreen extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onSearch});
+  const _Header({
+    required this.onSearch,
+    required this.cover,
+    required this.storeCount,
+  });
+
+  /// Imagem e selo do topo (`app_config/home.categoriesCover`).
+  final BannerContent cover;
+  final int storeCount;
 
   final ValueChanged<String> onSearch;
 
@@ -99,10 +112,10 @@ class _Header extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(bottom: bottom),
         child: Stack(
           children: [
-            const Positioned.fill(
+            Positioned.fill(
               child: Opacity(
                 opacity: 0.25,
-                child: NetImage(url: DemoImages.categoriesCover),
+                child: NetImage(url: cover.imageUrl),
               ),
             ),
             Positioned.fill(
@@ -140,14 +153,17 @@ class _Header extends StatelessWidget {
                       const SizedBox(width: AppSpacing.xs),
                       Expanded(
                         child: Text(
-                          'FEIRA DE SANTANA COMERCIO',
+                          cover.badge ?? 'FEIRA DE SANTANA',
                           style: AppText.labelSm.copyWith(
                             color: AppColors.tertiaryFixed,
                           ),
                         ),
                       ),
-                      Pill(
-                        label: '+420 Lojas Locais',
+                      if (storeCount > 0)
+                        Pill(
+                        label: storeCount == 1
+                            ? '1 loja local'
+                            : '$storeCount lojas locais',
                         background: AppColors.secondaryContainer.withValues(
                           alpha: 0.3,
                         ),
@@ -276,7 +292,9 @@ class _EmptySearch extends StatelessWidget {
 }
 
 class _HubBanner extends StatelessWidget {
-  const _HubBanner();
+  const _HubBanner({required this.hub});
+
+  final CommercialHub hub;
 
   @override
   Widget build(BuildContext context) {
@@ -302,14 +320,14 @@ class _HubBanner extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Feiraguai & Centro',
+                  hub.shortName,
                   style: AppText.headlineSm.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
-                  'Explore bancas, galerias e lojas tradicionais cadastradas.',
+                  hub.area.isEmpty ? hub.segment : hub.area,
                   style: AppText.bodySm.copyWith(
                     color: AppColors.surfaceContainerHighest.withValues(
                       alpha: 0.9,
@@ -328,7 +346,7 @@ class _HubBanner extends StatelessWidget {
             background: AppColors.tertiaryFixed,
             foreground: AppColors.onTertiaryFixed,
             style: AppText.labelMd.copyWith(fontWeight: FontWeight.w700),
-            onPressed: () => context.push(Routes.hub('feiraguai')),
+            onPressed: () => context.push(Routes.hub(hub.id)),
           ),
         ],
       ),

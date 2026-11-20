@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// Regras do Cloud Storage do FeiraOn.
+// Publicar: firebase deploy --only storage
+// (na primeira vez o Firebase pede permissão para o Storage ler o
+// Firestore — necessária para conferir o dono da loja.)
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isImage(maxBytes) {
+      return request.resource.size < maxBytes
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Logo, capa e fotos dos produtos: só o dono da loja envia.
+    match /stores/{storeId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && firestore.get(/databases/(default)/documents/stores/$(storeId)).data.ownerId == request.auth.uid
+        && isImage(5 * 1024 * 1024);
+    }
+
+    // Foto de perfil.
+    match /users/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && request.auth.uid == userId
+        && isImage(2 * 1024 * 1024);
+    }
+  }
+}

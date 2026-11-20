@@ -18,6 +18,8 @@ erDiagram
     USER ||--o{ ORDER : "faz (cliente)"
     STORE ||--o{ PRODUCT : "vende"
     STORE ||--o{ ORDER : "recebe"
+    STORE ||--o{ OFFER : "publica"
+    PRODUCT ||--o{ OFFER : "em promoção"
     CATEGORY ||--o{ PRODUCT : "classifica"
     ORDER ||--|{ ORDER_ITEM : "contém (embutido)"
     PRODUCT ||--o{ ORDER_ITEM : "referenciado por"
@@ -60,6 +62,14 @@ erDiagram
         string deliveryType
         int totalCents
     }
+    OFFER {
+        string id PK
+        string storeId FK
+        string productId FK
+        int originalPriceCents
+        int offerPriceCents
+        timestamp endsAt
+    }
     ORDER_ITEM {
         string productId FK
         string name
@@ -75,10 +85,15 @@ erDiagram
 ```
 users/{uid}
  ├── addresses/{addressId}      (subcoleção)
- └── favorites/{productId}      (subcoleção)
+ └── favorites/{kind}_{refId}   (subcoleção)
 stores/{storeId}
+ └── reviews/{orderId}         (subcoleção)
 products/{productId}
 categories/{categoryId}
+hubs/{hubId}
+offers/{offerId}
+media/{mediaId}
+app_config/home
 orders/{orderId}
 ```
 
@@ -97,7 +112,7 @@ O id do documento é o mesmo `uid` do Firebase Authentication. O documento só e
 | `name` | string | sim | Nome completo |
 | `email` | string | sim | E-mail de login |
 | `phone` | string | não | WhatsApp para contato sobre o pedido |
-| `photoUrl` | string | não | Avatar (Firebase Storage) |
+| `photoUrl` | string | não | Avatar: `media:<id>` (foto enviada pelo app) ou link https |
 | `role` | string | sim | `customer` (padrão), `seller` ou `admin` |
 | `storeId` | string | não | Loja que o lojista administra |
 | `createdAt` | timestamp | sim | Data de cadastro (servidor) |
@@ -125,7 +140,7 @@ Também é **embutido** (cópia) em `stores.address` e `orders.address`.
 | `ownerId` | string | sim | `uid` do lojista dono |
 | `name` | string | sim | Nome da loja/barraca |
 | `description` | string | não | Sobre a loja |
-| `logoUrl` / `bannerUrl` | string | não | Imagens (Storage) |
+| `logoUrl` / `bannerUrl` | string | não | Imagens (`media:<id>` ou link https) |
 | `whatsapp` | string | não | Contato |
 | `address` | map (Address) | não | Localização da loja/barraca |
 | `categoryIds` | array\<string\> | sim | Categorias em que atua |
@@ -170,7 +185,32 @@ Mantidas pela administração. Ex.: Hortifruti, Carnes e Peixes, Laticínios, Gr
 
 **Busca:** o Firestore não tem busca textual. Ao salvar, o app gera todos os prefixos (≥ 2 letras, sem acento) de cada palavra do nome: "Queijo Coalho" → `qu, que, quei, queij, queijo, co, coa…`. A busca usa `arrayContains`. Se precisarmos de busca mais avançada no futuro: Algolia/Typesense via extensão do Firebase.
 
-### 3.6 Carrinho — *somente no app* · `CartItem`
+### 3.6 Oferta — `offers/{offerId}` · `Offer`
+Promoção com prazo de validade publicada pelo lojista para um produto. Aparece na tela "Ofertas da cidade". Fica na raiz para listar as ofertas de todas as lojas numa única query.
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `storeId` / `storeName` | string | sim | Loja (nome desnormalizado) |
+| `productId` | string | sim | Produto em oferta |
+| `productName` | string | sim | Desnormalizado para o card |
+| `imageUrl` | string | não | Foto principal do produto |
+| `title` | string | sim | Ex.: "Queima de estoque", "Leve 3 pague 2" |
+| `description` | string | não | Detalhes/condições |
+| `originalPriceCents` | int | sim | Preço normal |
+| `offerPriceCents` | int | sim | Preço da oferta (menor que o original) |
+| `categoryId` | string | sim | Para filtrar ofertas por categoria |
+| `startsAt` | timestamp | sim | Início da validade |
+| `endsAt` | timestamp | sim | Fim da validade |
+| `isActive` | bool | sim | O lojista pode pausar a oferta |
+| `createdAt` | timestamp | sim | |
+
+**Regras de negócio:**
+- A oferta só aparece no app se `isActive == true` e `endsAt` ainda não passou.
+- Ao adicionar ao carrinho um produto com oferta válida, vale o `offerPriceCents`. Esse preço é o que vai para o `unitPriceCents` do item do pedido.
+- Um produto tem no máximo uma oferta ativa por vez.
+- O percentual de desconto é calculado na tela: `1 - offerPriceCents / originalPriceCents`.
+
+### 3.7 Carrinho — *somente no app* · `CartItem`
 Não é salvo no Firestore. Fica no estado do Riverpod (`CartViewModel`), o que permite montar o carrinho **sem login**. O carrinho pode ter produtos de várias lojas.
 
 | Campo | Tipo | Descrição |
@@ -178,7 +218,7 @@ Não é salvo no Firestore. Fica no estado do Riverpod (`CartViewModel`), o que 
 | `product` | Product | Produto |
 | `quantity` | int | Limitada ao `stock` |
 
-### 3.7 Pedido — `orders/{orderId}` · `Order`
+### 3.8 Pedido — `orders/{orderId}` · `Order`
 **Um pedido é sempre de uma única loja.** No checkout, o carrinho é agrupado por loja e gera um pedido por loja (gravados juntos em um *batch* atômico).
 
 | Campo | Tipo | Obrigatório | Descrição |
@@ -224,11 +264,25 @@ stateDiagram-v2
     canceled --> [*]
 ```
 
-### 3.8 Favorito — `users/{uid}/favorites/{productId}` *(fase 2)*
-Documento com `productId`, `storeId` e `createdAt`.
+### 3.9 Favorito — `users/{uid}/favorites/{kind}_{refId}`
+Documento com `kind` (`product`, `store` ou `hub`), `refId` (id do item), `productId` (só para produtos) e `createdAt`. O id do documento junta os dois (ex.: `product_air-force-1`), então favoritar de novo não duplica.
 
-### 3.9 Avaliação — `stores/{storeId}/reviews/{orderId}` *(fase 2)*
-`customerId`, `rating` (1–5), `comment`, `createdAt`. Usar o id do pedido como id garante uma avaliação por pedido.
+### 3.9.1 Polo comercial — `hubs/{hubId}`
+Polos como Feiraguai e Boulevard, mantidos pela administração. Campos de exibição: `name`, `shortName`, `area`, `address`, `coverUrl`, `segment`, `segmentIcon`, `description`, `rating`, `badge`, `openLabel`, `departments` (lista de `{label, icon}`), `offerProductIds`, `storeIds` e `sortOrder`. Se `storeIds` estiver vazio, o app usa as lojas com `hubId` igual ao do polo.
+
+### 3.9.2 Campos de vitrine
+Lojas e produtos podem ter campos extras usados só para exibir os cards do protótipo (todos opcionais, convertidos pelo `ListingCodec`):
+- **Loja:** `segment`, `initials`, `neighborhood`, `distanceKm`, `openLabel`, `tag`, `logoBadge`, `icon`, `coverUrl`, `about`, `hubId`, `boxLocation`, `isFeatured`, `sortOrder`.
+- **Produto:** `thumbUrl`, `rating`, `reviewCount`, `categoryLabel`, `shortInfo`, `cardBadge`, `searchNote`, `boxNote`, `favoriteNote`, `sizes`, `defaultSize`, `specs`, `sortOrder`.
+
+### 3.10 Avaliação — `stores/{storeId}/reviews/{orderId}`
+`customerId`, `customerName`, `rating` (1–5), `comment`, `createdAt`. O id é o do pedido: uma avaliação por pedido, e só de pedidos `delivered` do próprio cliente. No mesmo batch a loja recebe `ratingSum += rating`, `ratingCount += 1` e `lastReviewId`; as regras conferem a soma. A nota exibida é `ratingSum / ratingCount`.
+
+### 3.11 Fotos — `media/{mediaId}`
+`ownerId`, `contentType`, `data` (base64 da imagem já reduzida pelo app, até ~700 KB) e `createdAt`. Existe porque o plano Spark não inclui o Cloud Storage. Produtos e perfis guardam o endereço `media:<id>`.
+
+### 3.12 Conteúdo do app — `app_config/home`
+`heroBanner` (`badge`, `title`, `subtitle`, `imageUrl`), `categoriesCover` (`badge`, `imageUrl`) e `supportWhatsapp`. Editado pelo admin no console; substitui os textos e imagens que eram fixos no código.
 
 ---
 
@@ -255,6 +309,8 @@ Documento com `productId`, `storeId` e `createdAt`.
 | `products` | `isActive` ↑, `storeId` ↑, `name` ↑ | Página da loja |
 | `stores` | `isActive` ↑, `name` ↑ | Lista de lojas |
 | `categories` | `isActive` ↑, `sortOrder` ↑ | Chips de categoria |
+| `offers` | `isActive` ↑, `endsAt` ↑ | Ofertas da cidade |
+| `offers` | `storeId` ↑, `endsAt` ↓ | Ofertas da loja (painel do lojista) |
 | `orders` | `customerId` ↑, `createdAt` ↓ | Meus pedidos |
 | `orders` | `storeId` ↑, `createdAt` ↓ | Painel do lojista |
 
@@ -264,10 +320,13 @@ Documento com `productId`, `storeId` e `createdAt`.
 
 ## 6. Regras de segurança (resumo)
 
+Implementadas em `firestore.rules` e `storage.rules` (raiz do projeto).
+
 | Coleção | Leitura | Escrita |
 |---|---|---|
-| `users/{uid}` (+ subcoleções) | só o próprio usuário | só o próprio usuário (não pode alterar o próprio `role`) |
-| `categories` | pública | só `admin` |
-| `stores` | pública | só o dono (`ownerId`) ou `admin` |
+| `users/{uid}` (+ subcoleções) | só o próprio usuário | só o próprio usuário (o `role` só muda de `customer` para `seller`, junto com a criação da própria loja) |
+| `categories` / `hubs` | pública | só `admin` |
+| `stores` | pública | só o dono (`ownerId`) ou `admin`; o dono não altera nota nem `isActive` |
 | `products` | pública | só o dono da loja (`storeId`) |
+| `offers` | pública | só o dono da loja (`storeId`); `offerPriceCents < originalPriceCents` |
 | `orders` | cliente do pedido ou dono da loja | criar: cliente logado (`customerId == auth.uid`, status `pending`); atualizar status: dono da loja; cancelar: cliente enquanto `pending` |

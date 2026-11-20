@@ -7,9 +7,14 @@ abstract final class FirestorePaths {
   static const products = 'products';
   static const categories = 'categories';
   static const orders = 'orders';
+  static const offers = 'offers';
+  static const hubs = 'hubs';
+  static const appConfig = 'app_config';
+  static const media = 'media';
 
   static String addresses(String uid) => '$users/$uid/addresses';
   static String favorites(String uid) => '$users/$uid/favorites';
+  static String reviews(String storeId) => '$stores/$storeId/reviews';
 }
 
 /// Acesso ao Cloud Firestore + conversão de tipos do Firebase.
