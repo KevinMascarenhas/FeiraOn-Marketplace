@@ -2,7 +2,7 @@
 
 Marketplace do comércio local de Feira de Santana (BA) — app Flutter.
 
-**Stack:** Flutter · MVVM · Riverpod · go_router · Firebase (Auth, Firestore, Storage)
+**Stack:** Flutter · MVVM · Riverpod · go_router · Firebase (Auth e Firestore)
 
 ## Documentação
 - [Arquitetura e stack](docs/arquitetura.md): decisões, estrutura de pastas, convenções Git, como rodar
@@ -15,8 +15,11 @@ flutter create . --project-name feiraon --org br.com.feiraon --platforms android
 flutter pub get
 dart pub global activate flutterfire_cli
 flutterfire configure
+firebase deploy --only firestore   # regras e índices
 flutter run
 ```
+
+Com o Firestore vazio o app mostra os dados do protótipo. Para gravá-los no banco, mude o seu `role` para `admin` em `users/{uid}` no console do Firebase e use Perfil > "Popular dados de demonstração".
 
 ## Equipe
 Kevin Mascarenhas Bastos · João Pedro Santana de Souza Vinhas · Estêvão Cunha Macedo · Pedro Henrique Oliveira Souza · João Nicolas Freitas Araujo

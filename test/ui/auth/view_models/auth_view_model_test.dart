@@ -89,9 +89,7 @@ void main() {
   setUp(() {
     fakeAuthRepository = FakeAuthRepository();
     container = ProviderContainer(
-      overrides: [
-        authRepositoryProvider.overrideWithValue(fakeAuthRepository),
-      ],
+      overrides: [authRepositoryProvider.overrideWithValue(fakeAuthRepository)],
     );
     // Mantém o provider autoDispose ativo durante cada teste.
     container.listen(authViewModelProvider, (_, _) {});
@@ -125,18 +123,24 @@ void main() {
   });
 
   group('AuthViewModel - Validação local', () {
-    test('signIn rejeita e-mail vazio ou inválido sem chamar repositório', () async {
-      final vm = container.read(authViewModelProvider.notifier);
+    test(
+      'signIn rejeita e-mail vazio ou inválido sem chamar repositório',
+      () async {
+        final vm = container.read(authViewModelProvider.notifier);
 
-      final result = await vm.signIn(email: 'email-invalido', password: '123456');
+        final result = await vm.signIn(
+          email: 'email-invalido',
+          password: '123456',
+        );
 
-      expect(result, isFalse);
-      expect(
-        container.read(authViewModelProvider).errorMessage,
-        'Informe um e-mail válido.',
-      );
-      expect(fakeAuthRepository.signInCalls, 0);
-    });
+        expect(result, isFalse);
+        expect(
+          container.read(authViewModelProvider).errorMessage,
+          'Informe um e-mail válido.',
+        );
+        expect(fakeAuthRepository.signInCalls, 0);
+      },
+    );
 
     test('signIn rejeita senha com menos de 6 caracteres', () async {
       final vm = container.read(authViewModelProvider.notifier);
@@ -205,73 +209,82 @@ void main() {
   });
 
   group('AuthViewModel - Sucesso e Loading', () {
-    test('signIn ativa isLoading durante a chamada e conclui com sucesso', () async {
-      fakeAuthRepository.pendingAction = Completer<void>();
-      final vm = container.read(authViewModelProvider.notifier);
+    test(
+      'signIn ativa isLoading durante a chamada e conclui com sucesso',
+      () async {
+        fakeAuthRepository.pendingAction = Completer<void>();
+        final vm = container.read(authViewModelProvider.notifier);
 
-      final future = vm.signIn(
-        email: '  cliente@feiraon.com  ',
-        password: '123456',
-      );
+        final future = vm.signIn(
+          email: '  cliente@feiraon.com  ',
+          password: '123456',
+        );
 
-      expect(container.read(authViewModelProvider).isLoading, isTrue);
+        expect(container.read(authViewModelProvider).isLoading, isTrue);
 
-      fakeAuthRepository.pendingAction!.complete();
-      final result = await future;
+        fakeAuthRepository.pendingAction!.complete();
+        final result = await future;
 
-      expect(result, isTrue);
-      final state = container.read(authViewModelProvider);
-      expect(state.isLoading, isFalse);
-      expect(state.errorMessage, isNull);
-      expect(fakeAuthRepository.lastSignInEmail, 'cliente@feiraon.com');
-      expect(fakeAuthRepository.lastSignInPassword, '123456');
-    });
+        expect(result, isTrue);
+        final state = container.read(authViewModelProvider);
+        expect(state.isLoading, isFalse);
+        expect(state.errorMessage, isNull);
+        expect(fakeAuthRepository.lastSignInEmail, 'cliente@feiraon.com');
+        expect(fakeAuthRepository.lastSignInPassword, '123456');
+      },
+    );
 
-    test('signUp cria conta com WhatsApp opcional preenchido ou vazio', () async {
-      final vm = container.read(authViewModelProvider.notifier);
+    test(
+      'signUp cria conta com WhatsApp opcional preenchido ou vazio',
+      () async {
+        final vm = container.read(authViewModelProvider.notifier);
 
-      final resultWithPhone = await vm.signUp(
-        name: '  João Feirense ',
-        email: ' joao@feiraon.com ',
-        whatsapp: ' (75) 99999-0000 ',
-        password: '123456',
-        confirmPassword: '123456',
-      );
+        final resultWithPhone = await vm.signUp(
+          name: '  João Feirense ',
+          email: ' joao@feiraon.com ',
+          whatsapp: ' (75) 99999-0000 ',
+          password: '123456',
+          confirmPassword: '123456',
+        );
 
-      expect(resultWithPhone, isTrue);
-      expect(fakeAuthRepository.lastSignUpName, 'João Feirense');
-      expect(fakeAuthRepository.lastSignUpEmail, 'joao@feiraon.com');
-      expect(fakeAuthRepository.lastSignUpPhone, '(75) 99999-0000');
+        expect(resultWithPhone, isTrue);
+        expect(fakeAuthRepository.lastSignUpName, 'João Feirense');
+        expect(fakeAuthRepository.lastSignUpEmail, 'joao@feiraon.com');
+        expect(fakeAuthRepository.lastSignUpPhone, '(75) 99999-0000');
 
-      final resultWithoutPhone = await vm.signUp(
-        name: 'Ana',
-        email: 'ana@feiraon.com',
-        whatsapp: '   ',
-        password: '123456',
-        confirmPassword: '123456',
-      );
+        final resultWithoutPhone = await vm.signUp(
+          name: 'Ana',
+          email: 'ana@feiraon.com',
+          whatsapp: '   ',
+          password: '123456',
+          confirmPassword: '123456',
+        );
 
-      expect(resultWithoutPhone, isTrue);
-      expect(fakeAuthRepository.lastSignUpPhone, isNull);
-    });
+        expect(resultWithoutPhone, isTrue);
+        expect(fakeAuthRepository.lastSignUpPhone, isNull);
+      },
+    );
 
-    test('sendPasswordReset envia e-mail e define infoMessage de confirmação', () async {
-      final vm = container.read(authViewModelProvider.notifier);
+    test(
+      'sendPasswordReset envia e-mail e define infoMessage de confirmação',
+      () async {
+        final vm = container.read(authViewModelProvider.notifier);
 
-      final result = await vm.sendPasswordReset(
-        email: ' cliente@feiraon.com ',
-      );
+        final result = await vm.sendPasswordReset(
+          email: ' cliente@feiraon.com ',
+        );
 
-      expect(result, isTrue);
-      final state = container.read(authViewModelProvider);
-      expect(state.isLoading, isFalse);
-      expect(state.errorMessage, isNull);
-      expect(
-        state.infoMessage,
-        'E-mail de redefinição de senha enviado com sucesso.',
-      );
-      expect(fakeAuthRepository.lastResetEmail, 'cliente@feiraon.com');
-    });
+        expect(result, isTrue);
+        final state = container.read(authViewModelProvider);
+        expect(state.isLoading, isFalse);
+        expect(state.errorMessage, isNull);
+        expect(
+          state.infoMessage,
+          'E-mail de redefinição de senha enviado com sucesso.',
+        );
+        expect(fakeAuthRepository.lastResetEmail, 'cliente@feiraon.com');
+      },
+    );
   });
 
   group('AuthViewModel - Erros (AppException)', () {
@@ -326,4 +339,3 @@ void main() {
     });
   });
 }
-

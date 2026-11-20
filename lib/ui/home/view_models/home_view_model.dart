@@ -29,8 +29,12 @@ final homeViewModelProvider = Provider.autoDispose<HomeData>((ref) {
     'alimentacao',
     'ferramentas',
   ];
+  final shortcuts = [for (final id in shortcutIds) ?catalog.categoryById(id)];
   return HomeData(
-    categories: [for (final id in shortcutIds) ?catalog.categoryById(id)],
+    // Categorias criadas no Firestore com outros ids: usa as primeiras.
+    categories: shortcuts.length >= 4
+        ? shortcuts
+        : catalog.categories().take(shortcutIds.length).toList(),
     offers: catalog.nearbyOffers(),
     stores: catalog.nearbyStores(),
   );

@@ -69,6 +69,42 @@ class Store {
     createdAt: map['createdAt'] as DateTime?,
   );
 
+  Store copyWith({
+    String? id,
+    String? name,
+    String? description,
+    String? logoUrl,
+    String? bannerUrl,
+    String? whatsapp,
+    Address? address,
+    List<String>? categoryIds,
+    bool? offersDelivery,
+    bool? offersPickup,
+    int? deliveryFeeCents,
+    int? minOrderCents,
+    bool? isOpen,
+    bool? isActive,
+  }) => Store(
+    id: id ?? this.id,
+    ownerId: ownerId,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    logoUrl: logoUrl ?? this.logoUrl,
+    bannerUrl: bannerUrl ?? this.bannerUrl,
+    whatsapp: whatsapp ?? this.whatsapp,
+    address: address ?? this.address,
+    categoryIds: categoryIds ?? this.categoryIds,
+    offersDelivery: offersDelivery ?? this.offersDelivery,
+    offersPickup: offersPickup ?? this.offersPickup,
+    deliveryFeeCents: deliveryFeeCents ?? this.deliveryFeeCents,
+    minOrderCents: minOrderCents ?? this.minOrderCents,
+    isOpen: isOpen ?? this.isOpen,
+    isActive: isActive ?? this.isActive,
+    ratingAverage: ratingAverage,
+    ratingCount: ratingCount,
+    createdAt: createdAt,
+  );
+
   Map<String, dynamic> toMap() => {
     'ownerId': ownerId,
     'name': name,

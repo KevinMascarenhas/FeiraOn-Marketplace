@@ -75,6 +75,34 @@ class Product {
     updatedAt: map['updatedAt'] as DateTime?,
   );
 
+  Product copyWith({
+    String? id,
+    String? storeId,
+    String? storeName,
+    String? categoryId,
+    String? name,
+    String? description,
+    int? priceCents,
+    List<String>? imageUrls,
+    ProductUnit? unit,
+    int? stock,
+    bool? isActive,
+  }) => Product(
+    id: id ?? this.id,
+    storeId: storeId ?? this.storeId,
+    storeName: storeName ?? this.storeName,
+    categoryId: categoryId ?? this.categoryId,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    priceCents: priceCents ?? this.priceCents,
+    imageUrls: imageUrls ?? this.imageUrls,
+    unit: unit ?? this.unit,
+    stock: stock ?? this.stock,
+    isActive: isActive ?? this.isActive,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+  );
+
   Map<String, dynamic> toMap() => {
     'storeId': storeId,
     'storeName': storeName,

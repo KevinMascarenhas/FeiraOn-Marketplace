@@ -48,9 +48,18 @@ class OrderRepository {
       .snapshots()
       .map((s) => _firestore.fromQuery(s, model.Order.fromMap));
 
-  Future<void> updateStatus(String orderId, model.OrderStatus status) =>
-      _orders.doc(orderId).update({
+  /// Lojista avança o pedido; cliente só pode cancelar enquanto `pending`
+  /// (a regra fica no `firestore.rules`).
+  Future<void> updateStatus(String orderId, model.OrderStatus status) async {
+    try {
+      await _orders.doc(orderId).update({
         'status': status.name,
         'updatedAt': FieldValue.serverTimestamp(),
       });
+    } on FirebaseException {
+      throw const AppException(
+        'Não foi possível atualizar o pedido. Verifique sua conexão.',
+      );
+    }
+  }
 }

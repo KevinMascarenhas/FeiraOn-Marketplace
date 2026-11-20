@@ -7,6 +7,8 @@ abstract final class FirestorePaths {
   static const products = 'products';
   static const categories = 'categories';
   static const orders = 'orders';
+  static const offers = 'offers';
+  static const hubs = 'hubs';
 
   static String addresses(String uid) => '$users/$uid/addresses';
   static String favorites(String uid) => '$users/$uid/favorites';

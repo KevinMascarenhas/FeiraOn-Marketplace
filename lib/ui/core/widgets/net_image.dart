@@ -33,7 +33,7 @@ class NetImage extends StatelessWidget {
       ),
     );
 
-    final Widget image = url == null
+    final Widget image = (url == null || url!.isEmpty)
         ? placeholder
         : CachedNetworkImage(
             imageUrl: url!,

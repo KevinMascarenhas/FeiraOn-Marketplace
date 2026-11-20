@@ -21,10 +21,18 @@ As telas Flutter reproduzem o layout, as cores (tokens do design system em
 | Página da Loja | `/loja/:id` | `ui/store/screens/store_screen.dart` | `store_view_model.dart` |
 | Detalhes do Polo | `/polo/:id` | `ui/stores/screens/hub_screen.dart` | `hub_view_model.dart` |
 | Carrinho (sem protótipo) | `/carrinho` | `ui/cart/screens/cart_screen.dart` | `cart_view_model.dart` |
-| Login / Cadastro | `/login` | `ui/auth/screens/login_screen.dart` | — (a implementar) |
-| Checkout | `/checkout` | `ui/checkout/screens/checkout_screen.dart` | — (a implementar) |
+| Login / Cadastro | `/login` | `ui/auth/screens/login_screen.dart` | `auth_view_model.dart` |
+| Checkout (sem protótipo) | `/checkout` | `ui/checkout/screens/checkout_screen.dart` | `checkout_view_model.dart` |
+| Editar perfil (sem protótipo) | `/perfil/editar` | `ui/profile/screens/profile_edit_screen.dart` | `profile_view_model.dart` |
+| Meus endereços (sem protótipo) | `/perfil/enderecos`, `/perfil/enderecos/novo`, `/perfil/enderecos/editar` | `ui/profile/screens/addresses_screen.dart` | `addresses_view_model.dart` |
+| Painel do Vendedor | `/vendedor` | `ui/seller/screens/seller_dashboard_screen.dart` | `seller_view_models.dart` |
+| Cadastrar loja / Dados da loja | `/vendedor/cadastro`, `/vendedor/loja` | `ui/seller/screens/store_form_screen.dart` | `seller_view_models.dart` |
+| Meus Produtos | `/vendedor/produtos` | `ui/seller/screens/seller_products_screen.dart` | `seller_view_models.dart` |
+| Adicionar / Editar Produto | `/vendedor/produtos/novo`, `/vendedor/produtos/:id` | `ui/seller/screens/product_form_screen.dart` | `seller_view_models.dart` |
+| Pedidos recebidos (sem protótipo) | `/vendedor/pedidos` | `ui/seller/screens/seller_orders_screen.dart` | `seller_view_models.dart` |
+| Ofertas da loja (sem protótipo) | `/vendedor/ofertas`, `/vendedor/ofertas/nova`, `/vendedor/ofertas/:id` | `ui/seller/screens/seller_offers_screen.dart` | `seller_view_models.dart` |
 
-Ainda sem tela no app: Painel do Vendedor, Meus Produtos e Adicionar Produto (área do lojista).
+As telas da área do lojista e do checkout seguem o design system (`ui_kit.dart` e `form_widgets.dart`), mas foram feitas sem protótipo do Stitch.
 
 ## Componentes compartilhados
 
@@ -35,7 +43,10 @@ fica em `app_shell.dart` e a marca em `feiraon_logo.dart`.
 
 ## Dados das telas
 
-Enquanto o Firestore está vazio, as telas leem os dados do protótipo
-(`lib/data/demo/demo_catalog.dart`) pelo `CatalogRepository`. As fotos são as do Stitch
-(`demo_images.dart`) e são carregadas pela internet. Para usar dados reais, troque a
-implementação do `CatalogRepository`; as Views e ViewModels não mudam.
+As telas leem o `CatalogRepository`, montado em tempo real pelo `CatalogLoader` a partir do
+Firestore (`stores`, `products`, `offers`, `categories`, `hubs`). Os campos extras de vitrine
+(nota, distância, selos...) ficam nos próprios documentos e são convertidos pelo `ListingCodec`.
+
+Enquanto o Firestore está vazio, o app usa os dados do protótipo (`lib/data/demo/demo_catalog.dart`).
+Para gravar esses mesmos dados no banco, use Perfil > "Popular dados de demonstração" com uma
+conta `admin`.

@@ -174,12 +174,16 @@ class StoreListing {
   String get name => store.name;
 
   /// "1,2 km" ou "800m".
-  String get distanceLabel => distanceKm < 1
+  /// Vazio quando a distância não é conhecida (loja cadastrada pelo app).
+  String get distanceLabel => distanceKm <= 0
+      ? ''
+      : distanceKm < 1
       ? '${(distanceKm * 1000).round()}m'
       : '${distanceKm.toStringAsFixed(1).replaceAll('.', ',')} km';
 
-  /// "Centro • 1,2 km".
-  String get locationLabel => '$neighborhood • $distanceLabel';
+  /// "Centro • 1,2 km" (ou só "Centro" sem distância).
+  String get locationLabel =>
+      distanceLabel.isEmpty ? neighborhood : '$neighborhood • $distanceLabel';
 }
 
 /// Departamento de um polo comercial (chip com ícone).
@@ -267,6 +271,7 @@ class CategorySummary {
 /// Pedido como aparece em "Meus pedidos".
 class OrderListing {
   const OrderListing({
+    this.orderId = '',
     required this.number,
     required this.storeId,
     required this.storeName,
@@ -282,7 +287,14 @@ class OrderListing {
     required this.dateLabel,
     required this.statusNote,
     this.paymentConfirmed = false,
+    this.isPickup = false,
   });
+
+  /// Retirada na loja (true) ou entrega (false).
+  final bool isPickup;
+
+  /// Id do documento em `orders` (vazio nos pedidos de demonstração).
+  final String orderId;
 
   /// "#001234".
   final String number;

@@ -186,10 +186,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     if (!isSignIn) ...[
                       const SizedBox(height: AppSpacing.md),
-                      const _FieldLabel(
-                        label: 'WhatsApp',
-                        optional: true,
-                      ),
+                      const _FieldLabel(label: 'WhatsApp', optional: true),
                       const SizedBox(height: AppSpacing.xs),
                       TextField(
                         key: const Key('auth_whatsapp_field'),

@@ -21,7 +21,7 @@ Trabalho em grupo da disciplina de Desenvolvimento Mobile (faculdade).
 | Arquitetura | MVVM |
 | Estado / injeção de dependências | Riverpod (`flutter_riverpod` ^3), sem geração de código |
 | Navegação | go_router |
-| Back-end | Firebase: Authentication (e-mail e senha), Cloud Firestore, Cloud Storage |
+| Back-end | Firebase: Authentication (e-mail e senha) e Cloud Firestore (região `southamerica-east1`). Sem Cloud Storage: o projeto está no plano gratuito Spark |
 | UI | Material 3, Google Fonts (Plus Jakarta Sans), `cached_network_image` |
 | Formatação | `intl` (moeda R$ e datas em pt-BR) |
 
@@ -45,6 +45,8 @@ lib/
 ├── firebase_options.dart     # gerado pelo `flutterfire configure` (não editar à mão)
 ├── domain/models/            # MODEL: entidades puras em Dart (sem import do Firebase)
 ├── data/
+│   ├── catalog/              # CatalogLoader (Firestore -> vitrine) e ListingCodec
+│   ├── demo/                 # dados do protótipo (usados com o Firestore vazio e no seed)
 │   ├── services/             # wrappers finos dos SDKs Firebase
 │   ├── repositories/         # acesso a dados por entidade → retorna models
 │   └── providers.dart        # injeção de dependências (Riverpod)
@@ -63,8 +65,7 @@ test/                         # espelha a estrutura de lib/
 docs/                         # documentação
 ```
 
-Funcionalidades em `lib/ui/`: `auth`, `home`, `categories`, `stores` (lojas e polos), `store`, `product`, `search`, `favorites`, `cart`, `checkout`, `orders`, `profile`.
-Ainda não existem pastas para: área do lojista (`seller`) e ofertas (`offers`).
+Funcionalidades em `lib/ui/`: `auth`, `home`, `categories`, `stores` (lojas e polos), `store`, `product`, `search`, `favorites`, `cart`, `checkout`, `orders`, `profile` e `seller` (área do lojista: painel, produtos, pedidos, ofertas e dados da loja).
 
 ## Regras de arquitetura (MVVM)
 
@@ -84,7 +85,10 @@ Fluxo de dependência: **View → ViewModel → Repository → Service → Fireb
 
 ## Regras de negócio importantes
 
-- **Login opcional:** o visitante navega, busca e monta o carrinho sem conta. O login só é exigido nas rotas de `Routes.protected` (hoje só `/checkout`; `/pedidos` volta a ser protegida quando a tela ler os pedidos do Firestore). O `redirect` do go_router manda para `/login?from=<rota>` e volta depois do login.
+- **Login opcional:** o visitante navega, busca, favorita e monta o carrinho sem conta. O login só é exigido nas rotas de `Routes.protected` (`/checkout`, `/perfil/...` e `/vendedor/...`). O `redirect` do go_router manda para `/login?from=<rota>` e volta depois do login. A aba `/pedidos` fica aberta e mostra um convite para entrar.
+- **Catálogo:** as telas leem o `CatalogRepository`, uma "foto" do catálogo que o `CatalogLoader` monta em tempo real a partir de `stores`, `products`, `offers`, `categories` e `hubs`. Com o Firestore vazio, o app mostra os dados do protótipo (`DemoCatalog`). Busca e filtros rodam no app em cima dessa foto.
+- **Favoritos:** visitante guarda na memória; logado grava em `users/{uid}/favorites/{kind}_{id}` (`kind` = `product`, `store` ou `hub`). Ao entrar, os favoritos do visitante vão para a conta.
+- **Virar lojista:** "Quero vender no FeiraOn" (Perfil) cria a loja e muda o `role` para `seller` num único batch. As regras só deixam o `role` mudar assim.
 - **Carrinho** fica só no estado do app (Riverpod), não no Firestore.
 - **Um pedido por loja:** no checkout o carrinho é agrupado por loja e gera N pedidos gravados num batch atômico.
 - **Preços em centavos (`int`)**: R$ 12,50 = `1250`. Nunca use `double` para dinheiro. Para exibir, use `formatPrice()` de `utils/formatters.dart`.
@@ -122,35 +126,35 @@ flutter run
 - Commits no padrão **Conventional Commits em português**: `feat:`, `fix:`, `docs:`, `refactor:`, `style:`, `test:`, `chore:`.
 - Um PR por card do Trello, com o link do card na descrição e pelo menos 1 aprovação.
 
-## Estado atual (out/2026)
+## Estado atual (nov/2026)
 
 **Pronto:**
-- Arquitetura, stack e documentação
-- Estrutura de pastas MVVM
-- Models de todas as entidades, exceto `Offer` (modelada só no doc)
-- Services e repositórios: auth, stores, products, categories, orders
-- Providers de injeção de dependências
-- Router com 6 abas (`StatefulShellRoute`) e guarda de login
-- Tema e componentes iguais ao protótipo do Stitch (tokens em `lib/ui/core/theme/`, componentes em `lib/ui/core/widgets/ui_kit.dart`)
-- Telas recriadas a partir do Stitch: Home, Categorias, Lojas, Detalhes do Polo, Página da Loja, Detalhes do Produto, Busca, Favoritos, Meus Pedidos e Perfil (ver `docs/screens.md`)
-- `CartViewModel` e `FavoritesViewModel` (globais)
-- Firebase configurado pelo `flutterfire configure` (projeto `feira-on-project`)
+- Arquitetura, stack, documentação e estrutura MVVM
+- Telas do cliente recriadas do Stitch (ver `docs/screens.md`)
+- Login, cadastro e recuperação de senha (com testes)
+- Catálogo lido do Firestore em tempo real (`CatalogLoader`), com fallback para os dados do protótipo
+- Checkout completo: entrega ou retirada, endereço, forma de pagamento, um pedido por loja, taxa e pedido mínimo de cada loja
+- Meus pedidos do Firestore, com cancelamento (enquanto pendente) e acompanhamento do status
+- Área do lojista: cadastro da loja, painel, produtos (fotos por link de imagem pública), pedidos recebidos com mudança de status, ofertas e dados da loja
+- Ofertas (`offers`): preço riscado nos cards, preço da oferta no carrinho e "Ofertas perto de você"
+- Favoritos salvos no Firestore
+- Perfil: editar dados e foto (por link), endereços, trocar senha, atalho para a área do lojista
+- `firestore.rules` e `firestore.indexes.json` publicados no console (nov/2026). `storage.rules` fica pronto para quando o projeto for para o plano Blaze
+- Seed: "Popular dados de demonstração" no Perfil (só para `role: admin`)
+- Testes de ViewModels e regras de negócio em `test/`
 
-**Dados de demonstração:** as telas leem `lib/data/demo/demo_catalog.dart` via `CatalogRepository`. Trocar para o Firestore é o próximo passo.
+**Para popular o Firestore:** crie sua conta no app, mude o seu `role` para `admin` em `users/{uid}` no console do Firebase e toque em Perfil > "Popular dados de demonstração".
 
-**Placeholders ("Em construção"):** login e checkout.
-
-**Ainda não existe:**
-- Model, repositório e telas de ofertas
-- Área do lojista (o Stitch tem Painel do Vendedor, Meus Produtos e Adicionar Produto)
-- Persistência de favoritos no Firestore
-- `firestore.rules` e `firestore.indexes.json`
-- Testes
+**Ainda não existe (fase 2):**
+- Notificações push e Cloud Functions (estoque automático)
+- Avaliações de loja gravadas no Firestore (o formulário existe, mas não salva)
+- Chat com o lojista / abrir o WhatsApp (precisa do pacote `url_launcher`)
 - Pasta `ios/`
 
 **Atenção:**
-- O código foi escrito sem rodar o Flutter. Rode `flutter analyze` antes de construir em cima.
-- As telas do Stitch também foram escritas sem rodar o Flutter: rode `dart format .` e `flutter analyze` e corrija o que aparecer.
+- O código da área do lojista, checkout, perfil e catálogo foi escrito sem rodar o Flutter. Rode `flutter pub get`, `dart format .`, `flutter analyze` e `flutter test` e corrija o que aparecer.
+- Depois de mudar as regras, publique com `firebase deploy --only firestore` (ou cole o arquivo em Firestore > Regras no console).
+- **Fotos:** o Cloud Storage exige o plano Blaze (com cartão). Enquanto o projeto estiver no Spark, produtos e perfil usam links de imagens públicas. Para voltar ao upload: ativar o Blaze, criar o Storage, publicar `storage.rules` e usar `StorageService` (os métodos de upload ainda existem nos repositórios).
 - Fotos do protótipo vêm da internet (`demo_images.dart`); sem conexão aparece o placeholder.
 
 ## Backlog (Trello: "App Feira Marketplace - Kanban")

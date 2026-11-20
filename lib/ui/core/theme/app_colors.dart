@@ -49,6 +49,7 @@ abstract final class AppColors {
   // Feedback
   static const statusAlert = Color(0xFFEF4444); // descontos, favoritos
   static const error = Color(0xFFBA1A1A);
+  static const errorContainer = Color(0xFFFFDAD6); // fundo de erro/cancelado
 
   // Nomes antigos, mantidos para as telas que ainda não foram migradas.
   static const green = primary;

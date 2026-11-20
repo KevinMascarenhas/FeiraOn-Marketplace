@@ -183,10 +183,7 @@ class _HeroBanner extends StatelessWidget {
                     icon: Icons.storefront,
                     background: AppColors.tertiaryFixed,
                     foreground: AppColors.onTertiaryFixed,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 2,
-                    ),
+                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(

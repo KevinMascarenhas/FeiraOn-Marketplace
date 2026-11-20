@@ -74,10 +74,7 @@ class AuthViewModel extends Notifier<AuthState> {
     return null;
   }
 
-  Future<bool> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> signIn({required String email, required String password}) async {
     final emailError = _validateEmail(email);
     if (emailError != null) {
       state = state.copyWith(errorMessage: emailError, infoMessage: null);
@@ -168,8 +165,9 @@ class AuthViewModel extends Notifier<AuthState> {
     try {
       final repo = ref.read(authRepositoryProvider);
       final rawPhone = (phone ?? whatsapp)?.trim();
-      final cleanPhone =
-          (rawPhone != null && rawPhone.isNotEmpty) ? rawPhone : null;
+      final cleanPhone = (rawPhone != null && rawPhone.isNotEmpty)
+          ? rawPhone
+          : null;
 
       await repo.signUp(
         name: name.trim(),

@@ -2,9 +2,41 @@ import 'package:intl/intl.dart';
 
 final NumberFormat _brl = NumberFormat.currency(locale: 'pt_BR', symbol: r'R$');
 final DateFormat _dateTime = DateFormat('dd/MM/yyyy HH:mm', 'pt_BR');
+final DateFormat _date = DateFormat('dd/MM/yyyy', 'pt_BR');
 
 /// Preços são guardados em centavos (int) para evitar erro de ponto flutuante.
 /// Ex.: 1250 -> "R$ 12,50".
 String formatPrice(int cents) => _brl.format(cents / 100);
 
 String formatDateTime(DateTime date) => _dateTime.format(date);
+
+String formatDate(DateTime date) => _date.format(date);
+
+/// Converte o texto digitado em centavos: "12,50", "12.50", "R$ 1.234,5"
+/// e "12" são aceitos. Devolve `null` se não for um valor válido.
+int? parseCents(String input) {
+  final text = input.replaceAll(RegExp(r'[^0-9,.]'), '');
+  if (text.isEmpty) return null;
+  final comma = text.lastIndexOf(',');
+  final dot = text.lastIndexOf('.');
+  final decimalAt = comma > dot ? comma : dot;
+  String whole;
+  String fraction;
+  // Separador decimal = último separador seguido de 1 ou 2 dígitos.
+  if (decimalAt >= 0 && text.length - decimalAt - 1 <= 2) {
+    whole = text.substring(0, decimalAt).replaceAll(RegExp(r'[,.]'), '');
+    fraction = text.substring(decimalAt + 1).padRight(2, '0');
+  } else {
+    whole = text.replaceAll(RegExp(r'[,.]'), '');
+    fraction = '00';
+  }
+  if (whole.isEmpty) whole = '0';
+  final value = int.tryParse(whole);
+  final cents = int.tryParse(fraction);
+  if (value == null || cents == null) return null;
+  return value * 100 + cents;
+}
+
+/// Centavos no formato do campo de texto: 1250 -> "12,50".
+String centsToInput(int cents) =>
+    '${cents ~/ 100},${(cents % 100).toString().padLeft(2, '0')}';

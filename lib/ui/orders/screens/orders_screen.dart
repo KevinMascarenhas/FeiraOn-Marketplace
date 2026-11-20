@@ -27,6 +27,8 @@ class OrdersScreen extends ConsumerWidget {
     final tab = ref.watch(ordersViewModelProvider);
     final counts = ref.watch(ordersCountProvider);
     final orders = ref.watch(visibleOrdersProvider);
+    final isGuest = ref.watch(authStateProvider.select((s) => s.value == null));
+    final loading = ref.watch(customerOrdersProvider).isLoading;
 
     return Scaffold(
       appBar: const AppTopBar(title: 'Pedidos', avatarUrl: DemoImages.avatar),
@@ -63,7 +65,14 @@ class OrdersScreen extends ConsumerWidget {
             padding: AppSpacing.horizontal,
             child: Column(
               children: [
-                if (orders.isEmpty)
+                if (isGuest)
+                  const _GuestOrders()
+                else if (loading && orders.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(AppSpacing.xl),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (orders.isEmpty)
                   const _EmptyOrders()
                 else
                   for (var i = 0; i < orders.length; i++) ...[
@@ -375,12 +384,20 @@ class _OrderCard extends ConsumerWidget {
             children: active
                 ? [
                     Expanded(
-                      child: PillButton(
-                        label: 'Acompanhar',
-                        icon: Icons.near_me_outlined,
-                        onPressed: () =>
-                            showComingSoon(context, 'O rastreio em tempo real'),
-                      ),
+                      child: order.status == OrderStatus.pending
+                          ? PillButton(
+                              label: 'Cancelar',
+                              icon: Icons.close,
+                              background: AppColors.errorContainer,
+                              foreground: AppColors.error,
+                              shadow: const [],
+                              onPressed: () => _cancel(context, ref),
+                            )
+                          : PillButton(
+                              label: 'Acompanhar',
+                              icon: Icons.near_me_outlined,
+                              onPressed: () => _openTracking(context),
+                            ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
@@ -426,6 +443,44 @@ class _OrderCard extends ConsumerWidget {
     );
   }
 
+  Future<void> _cancel(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancelar pedido?'),
+        content: Text(
+          'O pedido ${order.number} da ${order.storeName} será cancelado.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Voltar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Cancelar pedido'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final error = await ref
+        .read(ordersViewModelProvider.notifier)
+        .cancel(order);
+    if (context.mounted) {
+      showAppSnack(context, error ?? 'Pedido cancelado.');
+    }
+  }
+
+  void _openTracking(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => _TrackingSheet(order: order),
+    );
+  }
+
   void _buyAgain(BuildContext context, WidgetRef ref) {
     final listing = ref
         .read(catalogRepositoryProvider)
@@ -467,7 +522,7 @@ class _StatusBadge extends StatelessWidget {
       OrderStatus.canceled => const Pill(
         label: 'Cancelado',
         icon: Icons.cancel_outlined,
-        background: Color(0xFFFFDAD6),
+        background: AppColors.errorContainer,
         foreground: AppColors.error,
       ),
       OrderStatus.outForDelivery => const Pill(label: 'A caminho', dot: true),
@@ -552,6 +607,112 @@ class _ReviewSheetState extends State<_ReviewSheet> {
             height: 48,
             style: AppText.labelLg,
             onPressed: _stars == 0 ? null : () => Navigator.pop(context, true),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Linha do tempo do pedido (status atual destacado).
+class _TrackingSheet extends StatelessWidget {
+  const _TrackingSheet({required this.order});
+
+  final OrderListing order;
+
+  @override
+  Widget build(BuildContext context) {
+    final pickup = order.isPickup;
+    final steps = [
+      OrderStatus.pending,
+      OrderStatus.confirmed,
+      OrderStatus.preparing,
+      pickup ? OrderStatus.readyForPickup : OrderStatus.outForDelivery,
+      OrderStatus.delivered,
+    ];
+    final current = steps.indexOf(order.status);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Pedido ${order.number}', style: AppText.headlineSm),
+            Text(
+              order.storeName,
+              style: AppText.bodyMd.copyWith(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            for (var i = 0; i < steps.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      i <= current
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      color: i <= current
+                          ? AppColors.primaryContainer
+                          : AppColors.outlineVariant,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      steps[i].label,
+                      style: i == current
+                          ? AppText.labelLg.copyWith(color: AppColors.primary)
+                          : AppText.bodyMd.copyWith(
+                              color: i < current
+                                  ? AppColors.onSurface
+                                  : AppColors.textSecondary,
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Visitante: pedidos só aparecem depois do login.
+class _GuestOrders extends StatelessWidget {
+  const _GuestOrders();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      radius: AppSpacing.radiusLg,
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.receipt_long_outlined,
+            size: 48,
+            color: AppColors.primaryContainer,
+          ),
+          const SizedBox(height: 12),
+          Text('Entre para ver seus pedidos', style: AppText.headlineSm),
+          const SizedBox(height: 4),
+          Text(
+            'Seus pedidos ficam salvos na sua conta e você acompanha o '
+            'status em tempo real.',
+            textAlign: TextAlign.center,
+            style: AppText.bodyMd.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          PillButton(
+            label: 'Entrar ou criar conta',
+            icon: Icons.login,
+            onPressed: () => context.push(
+              Uri(
+                path: Routes.login,
+                queryParameters: {'from': Routes.orders},
+              ).toString(),
+            ),
           ),
         ],
       ),
