@@ -22,8 +22,18 @@ abstract final class Routes {
   static String hub(String id) => '/polo/$id';
 
   /// Busca já filtrada por categoria: `/buscar?categoria=moda`.
-  static String searchCategory(String categoryId) =>
-      Uri(path: search, queryParameters: {'categoria': categoryId}).toString();
+  /// Com [stores] abre direto na aba "Lojas" (`&aba=lojas`).
+  static String searchCategory(String categoryId, {bool stores = false}) =>
+      Uri(
+        path: search,
+        queryParameters: {'categoria': categoryId, if (stores) 'aba': 'lojas'},
+      ).toString();
+
+  /// Avaliações de um produto ou loja: `/avaliacoes/produto/air-force-1`.
+  /// [targetSlug] é `ReviewTarget.slug` ("produto" ou "loja").
+  static const reviewsPattern = '/avaliacoes/:tipo/:id';
+  static String reviews(String targetSlug, String id) =>
+      '/avaliacoes/$targetSlug/$id';
 
   // Perfil (exigem login)
   static const profileEdit = '/perfil/editar';

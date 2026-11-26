@@ -15,14 +15,26 @@ import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../favorites/view_models/favorites_view_model.dart';
+import '../../stores/screens/stores_screen.dart' show StoreCard;
 import '../view_models/search_view_model.dart';
+import '../widgets/search_filters_sheet.dart';
 
 /// Protótipo: "Busca e Resultados — FeiraOn" (rota `/buscar`).
+///
+/// Busca produtos e lojas ao mesmo tempo, com abas "Produtos" e "Lojas".
 class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({this.initialQuery = '', this.categoryId, super.key});
+  const SearchScreen({
+    this.initialQuery = '',
+    this.categoryId,
+    this.showStores = false,
+    super.key,
+  });
 
   final String initialQuery;
   final String? categoryId;
+
+  /// Abre direto na aba "Lojas" (`/buscar?aba=lojas`).
+  final bool showStores;
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -32,6 +44,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   late final SearchArgs _args = (
     query: widget.initialQuery,
     categoryId: widget.categoryId,
+    showStores: widget.showStores,
   );
   late final _controller = TextEditingController(text: widget.initialQuery);
 
@@ -45,16 +58,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(searchViewModelProvider(_args));
     final viewModel = ref.read(searchViewModelProvider(_args).notifier);
-    final results = ref.watch(searchResultsProvider(_args));
+    final products = ref.watch(searchResultsProvider(_args));
+    final stores = ref.watch(storeResultsProvider(_args));
+    final filters = state.filters;
+    final onStores = state.tab == SearchTab.stores;
     final category = state.categoryId == null
         ? null
         : ref.watch(catalogRepositoryProvider).categoryById(state.categoryId!);
 
     return Scaffold(
-      appBar: const AppTopBar(
-        title: 'Buscar',
-        showBack: true,
-      ),
+      appBar: const AppTopBar(title: 'Buscar', showBack: true),
       body: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.xl),
         children: [
@@ -78,13 +91,27 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               },
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.margin,
+              0,
+              AppSpacing.margin,
+              AppSpacing.sm,
+            ),
+            child: _TabSwitcher(
+              selected: state.tab,
+              productCount: products.length,
+              storeCount: stores.length,
+              onSelect: viewModel.selectTab,
+            ),
+          ),
           HorizontalList(
             children: [
               _FilterButton(
                 label: 'Filtros',
                 icon: Icons.tune,
-                showDot: state.hasFilters,
-                onTap: () => _openCategoryPicker(viewModel, state.categoryId),
+                activeCount: filters.activeCount,
+                onTap: () => _openFilters(viewModel, state),
               ),
               if (category != null)
                 FilterChipButton(
@@ -101,21 +128,33 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   onTap: () => _openCategoryPicker(viewModel, null),
                 ),
               FilterChipButton(
-                label: 'Até R\$ 250',
-                selected: state.underMaxPrice,
-                onTap: viewModel.toggleMaxPrice,
+                label: '4+',
+                icon: Icons.star_rounded,
+                selected: filters.minRating == SearchFilters.quickMinRating,
+                onTap: viewModel.toggleTopRated,
               ),
+              if (!onStores)
+                FilterChipButton(
+                  label: 'Até R\$ 250',
+                  selected:
+                      filters.maxPriceCents == SearchFilters.quickMaxPriceCents,
+                  onTap: viewModel.toggleMaxPrice,
+                ),
               FilterChipButton(
                 label: '< 5km',
                 icon: Icons.near_me_outlined,
-                selected: state.nearOnly,
+                selected:
+                    filters.maxDistanceKm == SearchFilters.quickMaxDistanceKm,
                 onTap: viewModel.toggleNearOnly,
               ),
               FilterChipButton(
-                label: state.sort.label,
+                label: (onStores && !state.sort.forStores)
+                    ? SearchSort.relevance.label
+                    : state.sort.label,
                 selected: false,
+                icon: Icons.swap_vert,
                 trailingIcon: Icons.keyboard_arrow_down,
-                onTap: viewModel.cycleSort,
+                onTap: () => _openSortPicker(viewModel, state),
               ),
             ],
           ),
@@ -142,7 +181,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              _neighborhoodsLabel(ref),
+                              filters.districts.isEmpty
+                                  ? _neighborhoodsLabel(ref)
+                                  : filters.districts.join(' • ').toUpperCase(),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppText.labelSm.copyWith(
@@ -153,57 +194,96 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         ],
                       ),
                       Text(
-                        _resultsLabel(results.length),
+                        onStores
+                            ? _storesLabel(stores.length)
+                            : _productsLabel(products.length),
                         style: AppText.headlineSm,
                       ),
                     ],
                   ),
                 ),
-                _ViewToggle(
-                  icon: Icons.view_agenda_outlined,
-                  selected: !state.grid,
-                  tooltip: 'Ver em lista',
-                  onTap: () => viewModel.setGrid(false),
-                ),
-                const SizedBox(width: 4),
-                _ViewToggle(
-                  icon: Icons.grid_view,
-                  selected: state.grid,
-                  tooltip: 'Ver em grade',
-                  onTap: () => viewModel.setGrid(true),
-                ),
+                if (!onStores) ...[
+                  _ViewToggle(
+                    icon: Icons.view_agenda_outlined,
+                    selected: !state.grid,
+                    tooltip: 'Ver em lista',
+                    onTap: () => viewModel.setGrid(false),
+                  ),
+                  const SizedBox(width: 4),
+                  _ViewToggle(
+                    icon: Icons.grid_view,
+                    selected: state.grid,
+                    tooltip: 'Ver em grade',
+                    onTap: () => viewModel.setGrid(true),
+                  ),
+                ],
               ],
             ),
           ),
-          Padding(
-            padding: AppSpacing.horizontal,
-            child: results.isEmpty
-                ? _NoResults(
-                    onClear: state.hasFilters ? viewModel.clearFilters : null,
-                  )
-                : state.grid
-                ? GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: results.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          mainAxisExtent: 236,
-                        ),
-                    itemBuilder: (_, i) => _GridCard(listing: results[i]),
-                  )
-                : Column(
-                    children: [
-                      for (var i = 0; i < results.length; i++) ...[
-                        if (i > 0) const SizedBox(height: AppSpacing.md),
-                        _ResultCard(listing: results[i]),
+          if (onStores)
+            Padding(
+              padding: AppSpacing.horizontal,
+              child: stores.isEmpty
+                  ? _NoResults(
+                      title: 'Nenhuma loja encontrada',
+                      message: filters.isEmpty
+                          ? 'Tente outro nome, segmento ou bairro.'
+                          : 'Tente outro termo ou tire alguns filtros.',
+                      onClear: state.hasFilters ? viewModel.clearFilters : null,
+                      switchLabel: products.isEmpty
+                          ? null
+                          : 'Ver ${_productsLabel(products.length).toLowerCase()}',
+                      onSwitch: () => viewModel.selectTab(SearchTab.products),
+                    )
+                  : Column(
+                      children: [
+                        for (var i = 0; i < stores.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 14),
+                          StoreCard(store: stores[i]),
+                        ],
                       ],
-                    ],
-                  ),
-          ),
+                    ),
+            )
+          else ...[
+            if (stores.isNotEmpty) ...[
+              _StoresStrip(
+                stores: stores,
+                onSeeAll: () => viewModel.selectTab(SearchTab.stores),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            Padding(
+              padding: AppSpacing.horizontal,
+              child: products.isEmpty
+                  ? _NoResults(
+                      title: 'Nenhum produto encontrado',
+                      message: 'Tente outro termo ou tire alguns filtros.',
+                      onClear: state.hasFilters ? viewModel.clearFilters : null,
+                    )
+                  : state.grid
+                  ? GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: products.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            mainAxisExtent: 236,
+                          ),
+                      itemBuilder: (_, i) => _GridCard(listing: products[i]),
+                    )
+                  : Column(
+                      children: [
+                        for (var i = 0; i < products.length; i++) ...[
+                          if (i > 0) const SizedBox(height: AppSpacing.md),
+                          _ResultCard(listing: products[i]),
+                        ],
+                      ],
+                    ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           const Padding(padding: AppSpacing.horizontal, child: _HelpCard()),
         ],
@@ -211,11 +291,53 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  String _resultsLabel(int count) => switch (count) {
+  String _productsLabel(int count) => switch (count) {
     0 => 'Nenhum produto encontrado',
     1 => '1 produto encontrado',
     _ => '$count produtos encontrados',
   };
+
+  String _storesLabel(int count) => switch (count) {
+    0 => 'Nenhuma loja encontrada',
+    1 => '1 loja encontrada',
+    _ => '$count lojas encontradas',
+  };
+
+  Future<void> _openFilters(SearchViewModel viewModel, SearchState state) async {
+    final result = await showSearchFiltersSheet(context, state: state);
+    if (result == null) return; // fechou sem aplicar
+    viewModel.apply(result.filters, result.sort);
+  }
+
+  Future<void> _openSortPicker(
+    SearchViewModel viewModel,
+    SearchState state,
+  ) async {
+    final picked = await showModalBottomSheet<SearchSort>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Ordenar por', style: AppText.headlineSm),
+            ),
+            for (final sort in SearchSort.optionsFor(state.tab))
+              ListTile(
+                title: Text(sort.label),
+                trailing: state.sort == sort
+                    ? const Icon(Icons.check, color: AppColors.primary)
+                    : null,
+                onTap: () => Navigator.pop(context, sort),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null) viewModel.setSort(picked);
+  }
 
   Future<void> _openCategoryPicker(
     SearchViewModel viewModel,
@@ -225,6 +347,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final picked = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -243,6 +366,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ListTile(
                 leading: Icon(appIcon(category.icon)),
                 title: Text(category.name),
+                subtitle: Text(category.storeCountLabel),
                 trailing: current == category.id
                     ? const Icon(Icons.check, color: AppColors.primary)
                     : null,
@@ -257,17 +381,195 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 }
 
+/// Abas "Produtos (n)" | "Lojas (n)".
+class _TabSwitcher extends StatelessWidget {
+  const _TabSwitcher({
+    required this.selected,
+    required this.productCount,
+    required this.storeCount,
+    required this.onSelect,
+  });
+
+  final SearchTab selected;
+  final int productCount;
+  final int storeCount;
+  final ValueChanged<SearchTab> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tab(SearchTab tab, String label, IconData icon, int count) {
+      final isSelected = selected == tab;
+      return Expanded(
+        child: Material(
+          color: isSelected ? AppColors.surfaceCard : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+          elevation: isSelected ? 1 : 0,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            onTap: () => onSelect(tab),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 18,
+                    color: isSelected ? AppColors.primary : AppColors.outline,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$label ($count)',
+                    style: AppText.labelLg.copyWith(
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      ),
+      child: Row(
+        children: [
+          tab(
+            SearchTab.products,
+            'Produtos',
+            Icons.shopping_bag_outlined,
+            productCount,
+          ),
+          const SizedBox(width: 4),
+          tab(SearchTab.stores, 'Lojas', Icons.storefront_outlined, storeCount),
+        ],
+      ),
+    );
+  }
+}
+
+/// Faixa "Lojas encontradas" no topo da aba de produtos.
+class _StoresStrip extends StatelessWidget {
+  const _StoresStrip({required this.stores, required this.onSeeAll});
+
+  final List<StoreListing> stores;
+  final VoidCallback onSeeAll;
+
+  static const _max = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = stores.take(_max).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: AppSpacing.horizontal,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  stores.length == 1
+                      ? '1 loja encontrada'
+                      : '${stores.length} lojas encontradas',
+                  style: AppText.labelLg,
+                ),
+              ),
+              TextButton(onPressed: onSeeAll, child: const Text('Ver lojas')),
+            ],
+          ),
+        ),
+        HorizontalList(
+          spacing: 12,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.margin,
+            0,
+            AppSpacing.margin,
+            6,
+          ),
+          children: [for (final store in visible) _MiniStoreCard(store: store)],
+        ),
+      ],
+    );
+  }
+}
+
+class _MiniStoreCard extends StatelessWidget {
+  const _MiniStoreCard({required this.store});
+
+  final StoreListing store;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 224,
+      child: AppCard(
+        padding: const EdgeInsets.all(10),
+        onTap: () => context.push(Routes.store(store.id)),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: store.store.logoUrl == null
+                  ? InitialsAvatar(initials: store.initials)
+                  : NetImage(
+                      url: store.store.logoUrl,
+                      radius: AppSpacing.radiusSm,
+                      icon: Icons.storefront,
+                    ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    store.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.labelLg,
+                  ),
+                  RatingLabel(rating: store.rating, count: store.reviewCount),
+                  Text(
+                    store.locationLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.bodySm.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _FilterButton extends StatelessWidget {
   const _FilterButton({
     required this.label,
     required this.icon,
-    required this.showDot,
+    required this.activeCount,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
-  final bool showDot;
+
+  /// Quantos filtros estão ligados (0 = sem selo).
+  final int activeCount;
   final VoidCallback onTap;
 
   @override
@@ -282,14 +584,19 @@ class _FilterButton extends StatelessWidget {
           Icon(icon, size: 18, color: AppColors.primary),
           const SizedBox(width: 6),
           Text(label, style: AppText.labelMd),
-          if (showDot) ...[
+          if (activeCount > 0) ...[
             const SizedBox(width: 6),
             Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
+              constraints: const BoxConstraints(minWidth: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
                 color: AppColors.primaryContainer,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '$activeCount',
+                textAlign: TextAlign.center,
+                style: AppText.labelSm.copyWith(color: Colors.white),
               ),
             ),
           ],
@@ -611,9 +918,21 @@ class _GridCard extends ConsumerWidget {
 }
 
 class _NoResults extends StatelessWidget {
-  const _NoResults({this.onClear});
+  const _NoResults({
+    required this.title,
+    required this.message,
+    this.onClear,
+    this.switchLabel,
+    this.onSwitch,
+  });
 
+  final String title;
+  final String message;
   final VoidCallback? onClear;
+
+  /// Ex.: "Ver 3 produtos encontrados" (resultado na outra aba).
+  final String? switchLabel;
+  final VoidCallback? onSwitch;
 
   @override
   Widget build(BuildContext context) {
@@ -623,19 +942,36 @@ class _NoResults extends StatelessWidget {
         children: [
           const Icon(Icons.search_off, size: 48, color: AppColors.outline),
           const SizedBox(height: AppSpacing.sm),
-          Text('Nada por aqui', style: AppText.headlineSm),
+          Text(title, style: AppText.headlineSm, textAlign: TextAlign.center),
           const SizedBox(height: 4),
           Text(
-            'Tente outro termo ou tire alguns filtros.',
+            message,
             textAlign: TextAlign.center,
             style: AppText.bodyMd.copyWith(color: AppColors.textSecondary),
           ),
-          if (onClear != null) ...[
+          if (onClear != null || switchLabel != null) ...[
             const SizedBox(height: AppSpacing.md),
-            PillButton(
-              label: 'Limpar filtros',
-              expand: false,
-              onPressed: onClear,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                if (onClear != null)
+                  PillButton(
+                    label: 'Limpar filtros',
+                    expand: false,
+                    onPressed: onClear,
+                  ),
+                if (switchLabel != null)
+                  PillButton(
+                    label: switchLabel!,
+                    expand: false,
+                    background: AppColors.surfaceContainer,
+                    foreground: AppColors.primary,
+                    shadow: const [],
+                    onPressed: onSwitch,
+                  ),
+              ],
             ),
           ],
         ],

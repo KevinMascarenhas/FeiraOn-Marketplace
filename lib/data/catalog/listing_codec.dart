@@ -35,8 +35,8 @@ abstract final class ListingCodec {
       product: product,
       thumbUrl: map['thumbUrl'] as String? ?? product.mainImage ?? '',
       oldPriceCents: oldPrice,
-      rating: (map['rating'] as num?)?.toDouble() ?? 0,
-      reviewCount: (map['reviewCount'] as num?)?.toInt() ?? 0,
+      rating: productRating(map),
+      reviewCount: productReviewCount(map),
       categoryLabel: map['categoryLabel'] as String? ?? categoryLabel,
       shortInfo: map['shortInfo'] as String?,
       cardBadge:
@@ -57,6 +57,23 @@ abstract final class ListingCodec {
       ],
     );
   }
+
+  /// Nota do produto: `ratingSum / ratingCount`, somados a cada avaliação
+  /// (`products/{id}/reviews`). `rating`/`reviewCount` só valem para
+  /// documentos antigos, sem nenhuma avaliação real.
+  static double productRating(Map<String, dynamic> map) {
+    final count = (map['ratingCount'] as num?)?.toInt();
+    if (count != null) {
+      final sum = (map['ratingSum'] as num?)?.toDouble() ?? 0;
+      return count > 0 ? sum / count : 0;
+    }
+    return (map['rating'] as num?)?.toDouble() ?? 0;
+  }
+
+  static int productReviewCount(Map<String, dynamic> map) =>
+      (map['ratingCount'] as num?)?.toInt() ??
+      (map['reviewCount'] as num?)?.toInt() ??
+      0;
 
   /// Campos de vitrine do produto (o seed junta com `Product.toMap()`).
   static Map<String, dynamic> productExtrasToMap(ProductListing listing) => {

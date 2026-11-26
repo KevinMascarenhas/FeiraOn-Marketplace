@@ -17,7 +17,7 @@ import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../favorites/view_models/favorites_view_model.dart';
-import '../../orders/view_models/orders_view_model.dart';
+import '../../reviews/widgets/review_section.dart';
 import '../view_models/store_view_model.dart';
 
 /// Protótipo: "Página da Loja — FeiraOn" (rota `/loja/:id`).
@@ -167,7 +167,11 @@ class StoreScreen extends ConsumerWidget {
             child: switch (page.tab) {
               StoreTab.products => _ProductsTab(products: detail.products),
               StoreTab.about => _AboutTab(store: store),
-              StoreTab.reviews => _ReviewsTab(store: store),
+              StoreTab.reviews => ReviewSection(
+                subject: (target: ReviewTarget.store, id: store.id),
+                title: 'Avaliações da loja',
+                preview: 5,
+              ),
             },
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -666,184 +670,6 @@ class _Feature extends StatelessWidget {
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReviewsTab extends ConsumerWidget {
-  const _ReviewsTab({required this.store});
-
-  final StoreListing store;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final reviews = ref.watch(storeReviewsProvider(store.id));
-    final list = reviews.value ?? const <Review>[];
-    final summary = ReviewSummary.of(list);
-    // Média e total vêm da loja (somam todas as avaliações); as barras e a
-    // lista usam as avaliações mais recentes carregadas.
-    final average = store.reviewCount > 0 ? store.rating : summary.average;
-    final total = store.reviewCount > 0 ? store.reviewCount : summary.count;
-    final full = average.floor();
-    final half = average - full >= 0.5;
-
-    if (reviews.isLoading && list.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(AppSpacing.lg),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (total == 0) {
-      return const EmptyState(
-        icon: Icons.star_outline_rounded,
-        title: 'Ainda sem avaliações',
-        message:
-            'Quem compra nesta loja pode avaliar o pedido em "Pedidos" '
-            'depois da entrega.',
-      );
-    }
-
-    return AppCard(
-      radius: AppSpacing.radiusLg,
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Column(
-                children: [
-                  Text(average.toStringAsFixed(1), style: AppText.displayLg),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < 5; i++)
-                        Icon(
-                          i < full
-                              ? Icons.star_rounded
-                              : (i == full && half
-                                    ? Icons.star_half_rounded
-                                    : Icons.star_outline_rounded),
-                          size: 16,
-                          color: AppColors.tertiaryFixedDim,
-                        ),
-                    ],
-                  ),
-                  Text(
-                    total == 1 ? '1 opinião' : '$total opiniões',
-                    style: AppText.bodySm.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 12),
-              Container(width: 1, height: 88, color: AppColors.borderSubtle),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  children: [
-                    for (var stars = 5; stars >= 1; stars--)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 28,
-                              child: Text(
-                                '$stars★',
-                                style: AppText.bodySm.copyWith(
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(999),
-                                child: LinearProgressIndicator(
-                                  value: summary.count == 0
-                                      ? 0
-                                      : summary.byStars[stars]! / summary.count,
-                                  minHeight: 8,
-                                  color: AppColors.primary,
-                                  backgroundColor: AppColors.surfaceContainer,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            SizedBox(
-                              width: 20,
-                              child: Text(
-                                '${summary.byStars[stars]}',
-                                textAlign: TextAlign.end,
-                                style: AppText.bodySm.copyWith(
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: 24, color: AppColors.borderSubtle),
-          for (final review in list.take(10)) ...[
-            _ReviewTile(review: review),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _ReviewTile extends StatelessWidget {
-  const _ReviewTile({required this.review});
-
-  final Review review;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(review.customerName, style: AppText.labelMd),
-              ),
-              for (var i = 0; i < review.rating; i++)
-                const Icon(
-                  Icons.star_rounded,
-                  size: 14,
-                  color: AppColors.tertiaryFixedDim,
-                ),
-              const SizedBox(width: 6),
-              Text(
-                relativeDateLabel(review.createdAt),
-                style: AppText.bodySm.copyWith(color: AppColors.textSecondary),
-              ),
-            ],
-          ),
-          if (review.comment.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              '"${review.comment}"',
-              style: AppText.bodySm.copyWith(
-                color: AppColors.onSurfaceVariant,
-              ),
-            ),
-          ],
         ],
       ),
     );

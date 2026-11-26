@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../data/providers.dart';
 import '../../../domain/models/listings.dart';
 import '../../../routing/routes.dart';
 import '../../core/theme/app_colors.dart';
@@ -523,11 +524,14 @@ class StoreCard extends ConsumerWidget {
   }
 }
 
-class _MerchantBanner extends StatelessWidget {
+class _MerchantBanner extends ConsumerWidget {
   const _MerchantBanner();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Quem já tem loja vai direto para o painel do lojista.
+    final user = ref.watch(currentUserProvider).value;
+    final hasStore = user != null && user.isSeller && user.storeId != null;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -563,7 +567,9 @@ class _MerchantBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'É lojista em Feira de Santana?',
+                  hasStore
+                      ? 'Sua loja está no FeiraOn'
+                      : 'É lojista em Feira de Santana?',
                   style: AppText.headlineSm.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
@@ -571,22 +577,31 @@ class _MerchantBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Cadastre sua loja no FeiraOn e venda para milhares de '
-                  'clientes em toda a cidade sem complicação.',
+                  hasStore
+                      ? 'Gerencie produtos, pedidos e ofertas no painel do '
+                            'lojista.'
+                      : 'Cadastre sua loja no FeiraOn e venda para milhares de '
+                            'clientes em toda a cidade sem complicação.',
                   style: AppText.bodyMd.copyWith(
                     color: Colors.white.withValues(alpha: 0.85),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 PillButton(
-                  label: 'Cadastrar minha loja',
-                  icon: Icons.add_business_outlined,
+                  label: hasStore ? 'Ir para minha loja' : 'Cadastrar minha loja',
+                  icon: hasStore
+                      ? Icons.dashboard_outlined
+                      : Icons.add_business_outlined,
                   height: 48,
                   radius: AppSpacing.radiusMd,
                   background: AppColors.tertiaryFixed,
                   foreground: AppColors.onTertiaryFixed,
                   style: AppText.labelLg.copyWith(fontWeight: FontWeight.w700),
-                  onPressed: () => context.push(Routes.sellerSignup),
+                  // Visitante: o router pede login antes (rota protegida) e
+                  // volta para o cadastro depois de entrar.
+                  onPressed: () => context.push(
+                    hasStore ? Routes.seller : Routes.sellerSignup,
+                  ),
                 ),
               ],
             ),

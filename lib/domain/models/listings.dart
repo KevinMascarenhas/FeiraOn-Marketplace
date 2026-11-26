@@ -184,6 +184,14 @@ class StoreListing {
   /// "Centro • 1,2 km" (ou só "Centro" sem distância).
   String get locationLabel =>
       distanceLabel.isEmpty ? neighborhood : '$neighborhood • $distanceLabel';
+
+  /// Bairro "limpo" para o filtro de localização (sem o ponto de
+  /// referência: "Centro • Praça da Bandeira" -> "Centro").
+  String get district {
+    final fromAddress = store.address?.neighborhood.trim() ?? '';
+    if (fromAddress.isNotEmpty) return fromAddress;
+    return neighborhood.split('•').first.trim();
+  }
 }
 
 /// Departamento de um polo comercial (chip com ícone).
@@ -266,6 +274,13 @@ class CategorySummary {
   final bool isPopular;
   final bool fastDelivery;
   final bool hasDeals;
+
+  /// "1 loja" / "12 lojas" / "Nenhuma loja ainda".
+  String get storeCountLabel => switch (storeCount) {
+    0 => 'Nenhuma loja ainda',
+    1 => '1 loja',
+    _ => '$storeCount lojas',
+  };
 }
 
 /// Pedido como aparece em "Meus pedidos".

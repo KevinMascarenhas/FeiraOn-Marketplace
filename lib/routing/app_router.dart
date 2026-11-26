@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
 import '../domain/models/address.dart';
+import '../domain/models/review.dart';
 import '../ui/auth/screens/login_screen.dart';
 import '../ui/cart/screens/cart_screen.dart';
 import '../ui/categories/screens/categories_screen.dart';
@@ -18,6 +19,7 @@ import '../ui/product/screens/product_detail_screen.dart';
 import '../ui/profile/screens/addresses_screen.dart';
 import '../ui/profile/screens/profile_edit_screen.dart';
 import '../ui/profile/screens/profile_screen.dart';
+import '../ui/reviews/screens/reviews_screen.dart';
 import '../ui/search/screens/search_screen.dart';
 import '../ui/seller/screens/product_form_screen.dart';
 import '../ui/seller/screens/seller_dashboard_screen.dart';
@@ -99,6 +101,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => SearchScreen(
           initialQuery: state.uri.queryParameters['q'] ?? '',
           categoryId: state.uri.queryParameters['categoria'],
+          showStores: state.uri.queryParameters['aba'] == 'lojas',
+        ),
+      ),
+      GoRoute(
+        path: Routes.reviewsPattern,
+        builder: (context, state) => ReviewsScreen(
+          target: ReviewTarget.fromSlug(state.pathParameters['tipo']),
+          targetId: state.pathParameters['id']!,
         ),
       ),
       GoRoute(

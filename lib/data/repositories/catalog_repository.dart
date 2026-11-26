@@ -100,6 +100,10 @@ class CatalogRepository {
     }).toList();
   }
 
+  /// Maior preço do catálogo (limite da barra de preço dos filtros).
+  int maxProductPriceCents() =>
+      _products.fold(0, (max, p) => p.priceCents > max ? p.priceCents : max);
+
   // --- Ofertas ---
 
   /// Ofertas válidas agora (ativas e dentro do prazo).
@@ -115,6 +119,42 @@ class CatalogRepository {
 
   List<StoreListing> storesByIds(Iterable<String> ids) =>
       ids.map(storeById).whereType<StoreListing>().toList();
+
+  /// Busca de lojas por nome, segmento, bairro, descrição ou categoria
+  /// (sem acento e sem diferenciar maiúsculas), com filtro opcional de
+  /// categoria.
+  List<StoreListing> searchStores({String query = '', String? categoryId}) {
+    final terms = normalizeText(
+      query,
+    ).split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+    return _stores.where((listing) {
+      if (categoryId != null &&
+          !listing.store.categoryIds.contains(categoryId)) {
+        return false;
+      }
+      if (terms.isEmpty) return true;
+      final categories = listing.store.categoryIds
+          .map(categoryById)
+          .whereType<CategorySummary>()
+          .map((c) => c.name)
+          .join(' ');
+      final haystack = normalizeText(
+        '${listing.name} ${listing.segment} ${listing.neighborhood} '
+        '${listing.store.description} ${listing.landmark ?? ''} $categories',
+      );
+      return terms.every(haystack.contains);
+    }).toList();
+  }
+
+  /// Bairros com lojas, em ordem alfabética (filtro de localização).
+  List<String> districts() {
+    final names = {
+      for (final s in _stores)
+        if (s.district.isNotEmpty) s.district,
+    }.toList()
+      ..sort((a, b) => normalizeText(a).compareTo(normalizeText(b)));
+    return names;
+  }
 
   /// "Lojas próximas" (Home): as de menor distância conhecida.
   List<StoreListing> nearbyStores({int limit = 3}) {

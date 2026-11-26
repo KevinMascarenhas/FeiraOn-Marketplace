@@ -49,6 +49,14 @@ service cloud.firestore {
       return /databases/$(database)/documents/stores/$(storeId)/reviews/$(orderId);
     }
 
+    function productPath(productId) {
+      return /databases/$(database)/documents/products/$(productId);
+    }
+
+    function productReviewPath(productId, orderId) {
+      return /databases/$(database)/documents/products/$(productId)/reviews/$(orderId);
+    }
+
     function orderPath(orderId) {
       return /databases/$(database)/documents/orders/$(orderId);
     }
@@ -176,17 +184,59 @@ service cloud.firestore {
     // ------------------------------------------------------------------
     match /products/{productId} {
       allow read: if true;
+      // O lojista não cria nem mexe na nota do produto: ela só muda
+      // quando um cliente avalia (productReviewAdded).
       allow create: if isAdmin() || (
         verified()
         && ownsStore(request.resource.data.storeId)
         && request.resource.data.priceCents > 0
+        && !request.resource.data.keys().hasAny(['ratingSum', 'ratingCount',
+                                                 'lastReviewId', 'rating',
+                                                 'reviewCount'])
       );
-      allow update: if isAdmin() || (
-        ownsStore(resource.data.storeId)
-        && request.resource.data.storeId == resource.data.storeId
-        && request.resource.data.priceCents > 0
-      );
+      allow update: if isAdmin()
+        || (
+          ownsStore(resource.data.storeId)
+          && request.resource.data.storeId == resource.data.storeId
+          && request.resource.data.priceCents > 0
+          && !changed().hasAny(['ratingSum', 'ratingCount', 'lastReviewId',
+                                'rating', 'reviewCount'])
+        )
+        || productReviewAdded(productId);
       allow delete: if isAdmin() || ownsStore(resource.data.storeId);
+
+      // Avaliações do produto: uma por pedido entregue da loja do produto,
+      // feita por quem comprou.
+      match /reviews/{orderId} {
+        allow read: if true;
+        allow create: if isAdmin() || (
+          verified()
+          && request.resource.data.customerId == uid()
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && exists(orderPath(orderId))
+          && get(orderPath(orderId)).data.customerId == uid()
+          && get(orderPath(orderId)).data.storeId == get(productPath(productId)).data.storeId
+          && get(orderPath(orderId)).data.status == 'delivered'
+          && getAfter(productPath(productId)).data.lastReviewId == orderId
+        );
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // O cliente só pode somar a própria avaliação nova no resumo do produto.
+    function productReviewAdded(productId) {
+      let reviewId = request.resource.data.lastReviewId;
+      let review = getAfter(productReviewPath(productId, reviewId)).data;
+      return signedIn()
+        && changed().hasOnly(['ratingSum', 'ratingCount', 'lastReviewId'])
+        && !exists(productReviewPath(productId, reviewId))
+        && existsAfter(productReviewPath(productId, reviewId))
+        && review.customerId == uid()
+        && request.resource.data.ratingCount == resource.data.get('ratingCount', 0) + 1
+        && request.resource.data.ratingSum == resource.data.get('ratingSum', 0) + review.rating;
     }
 
     match /offers/{offerId} {

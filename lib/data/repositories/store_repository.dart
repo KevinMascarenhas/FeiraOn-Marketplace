@@ -47,7 +47,11 @@ class StoreRepository {
     required String uid,
     required Store store,
     required String segment,
-  }) => _guard(() async {
+  }) => _guard(
+    permissionMessage:
+        'O cadastro foi recusado. Confirme seu e-mail (link enviado no '
+        'cadastro) e veja se sua conta já não tem uma loja.',
+    () async {
     final ref = _stores.doc();
     final batch = _firestore.db.batch();
     batch.set(ref, {
@@ -66,7 +70,8 @@ class StoreRepository {
     });
     await batch.commit();
     return ref.id;
-  });
+  },
+  );
 
   /// Atualiza os dados da loja (painel do lojista).
   Future<void> update(Store store, {String? segment}) => _guard(
@@ -92,12 +97,21 @@ class StoreRepository {
     }),
   );
 
-  Future<T> _guard<T>(Future<T> Function() action) async {
+  Future<T> _guard<T>(
+    Future<T> Function() action, {
+    String permissionMessage =
+        'Você não tem permissão para alterar esta loja.',
+  }) async {
     try {
       return await action();
-    } on FirebaseException {
-      throw const AppException(
-        'Não foi possível salvar os dados da loja. Verifique sua conexão.',
+    } on FirebaseException catch (e) {
+      // Antes toda falha virava "verifique sua conexão", o que escondia
+      // recusas das regras do Firestore (e-mail não confirmado etc.).
+      throw AppException(
+        e.code == 'permission-denied'
+            ? permissionMessage
+            : 'Não foi possível salvar os dados da loja. Verifique sua '
+                  'conexão.',
       );
     }
   }
