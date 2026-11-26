@@ -238,6 +238,22 @@ class StoreFormViewModel extends Notifier<SaveState> {
       final repository = ref.read(storeRepositoryProvider);
       final store = storeFromForm(form, base: existing, ownerId: uid);
       if (existing == null) {
+        // As regras do Firestore leem "e-mail confirmado" do token de
+        // login, que pode estar desatualizado (ex.: confirmou o e-mail e
+        // reabriu o app). Atualiza antes de criar a loja.
+        final verified = await ref
+            .read(authRepositoryProvider)
+            .refreshEmailVerification();
+        if (!verified) {
+          if (ref.mounted) {
+            state = const SaveState(
+              errorMessage:
+                  'Confirme seu e-mail pelo link que enviamos antes de '
+                  'cadastrar a loja.',
+            );
+          }
+          return false;
+        }
         await repository.createForOwner(
           uid: uid,
           store: store,

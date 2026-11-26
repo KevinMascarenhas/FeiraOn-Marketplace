@@ -1,6 +1,30 @@
-/// Avaliação de uma loja — `stores/{storeId}/reviews/{orderId}`.
+/// O que está sendo avaliado.
+enum ReviewTarget {
+  product('produto'),
+  store('loja');
+
+  const ReviewTarget(this.slug);
+
+  /// Usado na rota `/avaliacoes/:tipo/:id` (ex.: "produto").
+  final String slug;
+
+  static ReviewTarget? fromSlug(String? value) {
+    for (final target in values) {
+      if (target.slug == value) return target;
+    }
+    return null;
+  }
+}
+
+/// Produto ou loja avaliado (chave das listas e dos ViewModels).
+typedef ReviewSubject = ({ReviewTarget target, String id});
+
+/// Avaliação de uma loja (`stores/{storeId}/reviews/{orderId}`) ou de um
+/// produto (`products/{productId}/reviews/{orderId}`).
 ///
-/// O id é o do pedido avaliado: cada pedido entregue vale uma avaliação.
+/// O id é o do pedido avaliado: cada pedido entregue vale uma avaliação
+/// da loja e uma de cada produto dele. Por isso toda avaliação é de quem
+/// comprou de verdade (as regras do Firestore conferem o pedido).
 class Review {
   const Review({
     required this.orderId,
@@ -19,6 +43,20 @@ class Review {
   final int rating;
   final String comment;
   final DateTime? createdAt;
+
+  bool get hasComment => comment.trim().isNotEmpty;
+
+  /// Iniciais do autor para o avatar (ex.: "Marcos Silva" -> "MS").
+  String get authorInitials {
+    final parts = customerName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
 
   factory Review.fromMap(String id, Map<String, dynamic> map) => Review(
     orderId: id,
@@ -49,6 +87,11 @@ class ReviewSummary {
   final Map<int, int> byStars;
 
   int get count => byStars.values.fold(0, (a, b) => a + b);
+
+  int countFor(int stars) => byStars[stars] ?? 0;
+
+  /// Fração (0 a 1) das avaliações com essa nota, para as barras.
+  double shareOf(int stars) => count == 0 ? 0 : countFor(stars) / count;
 
   factory ReviewSummary.of(List<Review> reviews) {
     final byStars = {for (var s = 1; s <= 5; s++) s: 0};

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../domain/models/listings.dart';
+import '../../../domain/models/review.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/formatters.dart';
 import '../../cart/view_models/cart_view_model.dart';
@@ -17,6 +18,7 @@ import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../favorites/view_models/favorites_view_model.dart';
+import '../../reviews/widgets/review_section.dart';
 import '../../store/view_models/store_view_model.dart';
 import '../view_models/product_detail_view_model.dart';
 
@@ -132,6 +134,26 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     ),
                   const SizedBox(height: 2),
                   Text(product.name, style: AppText.headlineLg),
+                  const SizedBox(height: 4),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                    onTap: () => context.push(
+                      Routes.reviews(ReviewTarget.product.slug, listing.id),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: RatingLabel(
+                        rating: listing.rating,
+                        count: listing.reviewCount,
+                        countSuffix: listing.reviewCount == 1
+                            ? ' avaliação'
+                            : ' avaliações',
+                        style: AppText.labelMd.copyWith(
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.sm),
                   Wrap(
                     crossAxisAlignment: WrapCrossAlignment.end,
@@ -235,6 +257,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   ],
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Padding(
+            padding: AppSpacing.horizontal,
+            child: ReviewSection(
+              subject: (target: ReviewTarget.product, id: listing.id),
+              title: 'Avaliações do produto',
             ),
           ),
           const SizedBox(height: AppSpacing.md),

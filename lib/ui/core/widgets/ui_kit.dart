@@ -611,6 +611,7 @@ class HorizontalList extends StatelessWidget {
 }
 
 /// Estrela + nota (+ quantidade de avaliações).
+/// Com `count: 0` mostra "Sem avaliações".
 class RatingLabel extends StatelessWidget {
   const RatingLabel({
     required this.rating,
@@ -632,6 +633,23 @@ class RatingLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = style ?? AppText.labelSm.copyWith(color: AppColors.onSurface);
+    // Loja/produto ainda sem nenhuma avaliação.
+    if (count == 0) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.star_outline_rounded, size: 15, color: starColor),
+          const SizedBox(width: 2),
+          Text(
+            'Sem avaliações',
+            style: base.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

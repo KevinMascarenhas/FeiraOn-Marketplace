@@ -142,11 +142,15 @@ flutter run
 - Favoritos salvos no Firestore
 - Perfil: editar dados e foto, endereços, trocar senha, atalho para a área do lojista
 - Verificação de e-mail (link do Firebase Auth) exigida para comprar e vender
-- Avaliações de loja gravadas no Firestore, com resumo por estrelas na página da loja
+- Avaliações de lojas **e produtos** (`stores/{id}/reviews`, `products/{id}/reviews`), uma por pedido entregue: seção na página do produto e na aba da loja, tela `/avaliacoes/:tipo/:id` com filtro por estrelas, e botão "Avaliar" para quem tem pedido entregue ainda sem avaliação. A nota exibida é sempre `ratingSum / ratingCount`
+- Busca de produtos **e lojas** (abas "Produtos" e "Lojas" em `/buscar`); categorias abrem a busca na aba "Lojas" (`?aba=lojas`)
+- Folha "Filtros" da busca: ordenação (inclusive "mais avaliados"), categoria, faixa de preço, nota mínima, quantidade de avaliações, distância, bairro, loja aberta/entrega/retirada, desconto/estoque. Lógica em funções puras (`SearchFilters`, `filterProducts`, `filterStores`) em `search_view_model.dart`
 - WhatsApp da loja, do suporte e mapa abrem fora do app (`url_launcher`)
 - `firestore.rules` e `firestore.indexes.json` publicados no console (nov/2026). `storage.rules` fica pronto para quando o projeto for para o plano Blaze
 - Seed em `assets/seed/seed_data.json`: Perfil > "Importar dados de demonstração" (só `role: admin`) ou `tools/seed/seed.py` (ver `tools/seed/README.md`)
 - Testes de ViewModels e regras de negócio em `test/`
+
+**Depois de atualizar o código das avaliações (nov/2026):** publique as regras novas (`firebase deploy --only firestore:rules`) e importe de novo os dados de demonstração. O seed antigo tinha notas inventadas ("4,8 (124)") sem avaliações por trás; o novo traz avaliações de verdade e os totais batem com elas.
 
 **Para popular o Firestore:** com uma conta `admin` (campo `role` em `users/{uid}`), toque em Perfil > "Importar dados de demonstração". O suporte usa o WhatsApp de `app_config/home.supportWhatsapp` (edite no console).
 

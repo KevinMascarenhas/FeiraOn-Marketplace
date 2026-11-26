@@ -40,3 +40,28 @@ int? parseCents(String input) {
 /// Centavos no formato do campo de texto: 1250 -> "12,50".
 String centsToInput(int cents) =>
     '${cents ~/ 100},${(cents % 100).toString().padLeft(2, '0')}';
+
+/// Data relativa curta: "Hoje", "Ontem", "Há 3 dias", "Há 2 semanas",
+/// "Há 5 meses" ou "12/03/2025" (mais de um ano). `null` = "Agora há pouco"
+/// (o horário do servidor ainda não chegou).
+String formatRelativeDate(DateTime? date, {DateTime? now}) {
+  if (date == null) return 'Agora há pouco';
+  final today = now ?? DateTime.now();
+  final days = DateTime(
+    today.year,
+    today.month,
+    today.day,
+  ).difference(DateTime(date.year, date.month, date.day)).inDays;
+  if (days <= 0) return 'Hoje';
+  if (days == 1) return 'Ontem';
+  if (days < 7) return 'Há $days dias';
+  if (days < 30) {
+    final weeks = days ~/ 7;
+    return weeks == 1 ? 'Há 1 semana' : 'Há $weeks semanas';
+  }
+  if (days < 365) {
+    final months = days ~/ 30;
+    return months == 1 ? 'Há 1 mês' : 'Há $months meses';
+  }
+  return formatDate(date);
+}

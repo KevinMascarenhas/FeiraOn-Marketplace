@@ -16,10 +16,11 @@ As telas Flutter reproduzem o layout, as cores (tokens do design system em
 | Favoritos | `/favoritos` (aba) | `ui/favorites/screens/favorites_screen.dart` | `favorites_view_model.dart` |
 | Meus Pedidos | `/pedidos` (aba) | `ui/orders/screens/orders_screen.dart` | `orders_view_model.dart` |
 | Perfil | `/perfil` (aba) | `ui/profile/screens/profile_screen.dart` | `profile_view_model.dart` |
-| Busca e Resultados | `/buscar?q=&categoria=` | `ui/search/screens/search_screen.dart` | `search_view_model.dart` |
+| Busca e Resultados (abas Produtos / Lojas + folha "Filtros") | `/buscar?q=&categoria=&aba=lojas` | `ui/search/screens/search_screen.dart` (+ `widgets/search_filters_sheet.dart`) | `search_view_model.dart` |
 | Detalhes do Produto | `/produto/:id` | `ui/product/screens/product_detail_screen.dart` | `product_detail_view_model.dart` |
 | Página da Loja | `/loja/:id` | `ui/store/screens/store_screen.dart` | `store_view_model.dart` |
 | Detalhes do Polo | `/polo/:id` | `ui/stores/screens/hub_screen.dart` | `hub_view_model.dart` |
+| Avaliações (sem protótipo) | `/avaliacoes/:tipo/:id` (`tipo` = `produto` ou `loja`) | `ui/reviews/screens/reviews_screen.dart` | `reviews_view_model.dart` |
 | Carrinho (sem protótipo) | `/carrinho` | `ui/cart/screens/cart_screen.dart` | `cart_view_model.dart` |
 | Login / Cadastro | `/login` | `ui/auth/screens/login_screen.dart` | `auth_view_model.dart` |
 | Checkout (sem protótipo) | `/checkout` | `ui/checkout/screens/checkout_screen.dart` | `checkout_view_model.dart` |

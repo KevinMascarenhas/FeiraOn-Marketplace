@@ -87,8 +87,9 @@ users/{uid}
  ├── addresses/{addressId}      (subcoleção)
  └── favorites/{kind}_{refId}   (subcoleção)
 stores/{storeId}
- └── reviews/{orderId}         (subcoleção)
+ └── reviews/{orderId}         (subcoleção — avaliações da loja)
 products/{productId}
+ └── reviews/{orderId}         (subcoleção — avaliações do produto)
 categories/{categoryId}
 hubs/{hubId}
 offers/{offerId}
@@ -150,7 +151,7 @@ Também é **embutido** (cópia) em `stores.address` e `orders.address`.
 | `minOrderCents` | int | sim | Pedido mínimo (0 = sem mínimo) |
 | `isOpen` | bool | sim | Aberta agora (o lojista liga/desliga) |
 | `isActive` | bool | sim | Aprovada e visível no app |
-| `ratingAverage` / `ratingCount` | number / int | sim | Avaliações (fase 2) |
+| `ratingSum` / `ratingCount` | number / int | sim | Soma e total das avaliações (ver 3.10). `ratingAverage` só em documentos antigos |
 | `createdAt` | timestamp | sim | |
 
 ### 3.4 Categoria — `categories/{categoryId}` · `ProductCategory`
@@ -273,10 +274,15 @@ Polos como Feiraguai e Boulevard, mantidos pela administração. Campos de exibi
 ### 3.9.2 Campos de vitrine
 Lojas e produtos podem ter campos extras usados só para exibir os cards do protótipo (todos opcionais, convertidos pelo `ListingCodec`):
 - **Loja:** `segment`, `initials`, `neighborhood`, `distanceKm`, `openLabel`, `tag`, `logoBadge`, `icon`, `coverUrl`, `about`, `hubId`, `boxLocation`, `isFeatured`, `sortOrder`.
-- **Produto:** `thumbUrl`, `rating`, `reviewCount`, `categoryLabel`, `shortInfo`, `cardBadge`, `searchNote`, `boxNote`, `favoriteNote`, `sizes`, `defaultSize`, `specs`, `sortOrder`.
+- **Produto:** `thumbUrl`, `ratingSum`/`ratingCount` (somados pelas avaliações; `rating`/`reviewCount` só em documentos antigos), `categoryLabel`, `shortInfo`, `cardBadge`, `searchNote`, `boxNote`, `favoriteNote`, `sizes`, `defaultSize`, `specs`, `sortOrder`.
 
-### 3.10 Avaliação — `stores/{storeId}/reviews/{orderId}`
-`customerId`, `customerName`, `rating` (1–5), `comment`, `createdAt`. O id é o do pedido: uma avaliação por pedido, e só de pedidos `delivered` do próprio cliente. No mesmo batch a loja recebe `ratingSum += rating`, `ratingCount += 1` e `lastReviewId`; as regras conferem a soma. A nota exibida é `ratingSum / ratingCount`.
+### 3.10 Avaliação — `stores/{storeId}/reviews/{orderId}` e `products/{productId}/reviews/{orderId}` · `Review`
+`customerId`, `customerName`, `rating` (1–5), `comment` (até 500 caracteres), `createdAt`. O id é o do pedido: uma avaliação por pedido (da loja e de cada produto dele), e só de pedidos `delivered` do próprio cliente. No mesmo batch o documento avaliado (loja ou produto) recebe `ratingSum += rating`, `ratingCount += 1` e `lastReviewId`; as regras conferem a soma. A nota exibida é `ratingSum / ratingCount`, em todo o app.
+
+- O lojista não cria nem altera `ratingSum`, `ratingCount`, `lastReviewId`, `rating` ou `reviewCount` dos próprios produtos (regras).
+- A avaliação de produto confere que o pedido é da loja do produto. As regras não conseguem conferir se o produto estava nos itens do pedido; o app só oferece "Avaliar" para produtos que estavam no pedido entregue.
+- Avaliações não são editadas depois de enviadas (`update: false`).
+- O seed (`assets/seed/seed_data.json`) traz avaliações de demonstração para todas as lojas e produtos, com `ratingSum`/`ratingCount` batendo com elas.
 
 ### 3.11 Fotos — `media/{mediaId}`
 `ownerId`, `contentType`, `data` (base64 da imagem já reduzida pelo app, até ~700 KB) e `createdAt`. Existe porque o plano Spark não inclui o Cloud Storage. Produtos e perfis guardam o endereço `media:<id>`.

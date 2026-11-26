@@ -15,6 +15,8 @@ abstract final class FirestorePaths {
   static String addresses(String uid) => '$users/$uid/addresses';
   static String favorites(String uid) => '$users/$uid/favorites';
   static String reviews(String storeId) => '$stores/$storeId/reviews';
+  static String productReviews(String productId) =>
+      '$products/$productId/reviews';
 }
 
 /// Acesso ao Cloud Firestore + conversão de tipos do Firebase.

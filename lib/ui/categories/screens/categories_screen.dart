@@ -223,7 +223,10 @@ class _CategoryCard extends StatelessWidget {
     return AppCard(
       radius: AppSpacing.radiusLg,
       padding: const EdgeInsets.all(12),
-      onTap: () => context.push(Routes.searchCategory(category.id)),
+      // A categoria mostra lojas e produtos; abre na aba "Lojas", que é o
+      // que o card anuncia ("12 lojas").
+      onTap: () =>
+          context.push(Routes.searchCategory(category.id, stores: true)),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -245,7 +248,9 @@ class _CategoryCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            '${category.storeCount} lojas',
+            category.storeCountLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: AppText.labelSm.copyWith(color: AppColors.textSecondary),
           ),
         ],
