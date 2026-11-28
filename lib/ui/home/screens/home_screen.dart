@@ -296,7 +296,7 @@ class _ShortcutTile extends StatelessWidget {
       ),
       NoteTone.highlight => (
         AppColors.tertiaryFixed.withValues(alpha: 0.6),
-        AppColors.tertiary,
+        AppColors.onTertiaryFixed,
       ),
       null => (AppColors.surfaceContainer, AppColors.onSurfaceVariant),
       _ => (AppColors.surfaceContainerHigh, AppColors.primaryContainer),

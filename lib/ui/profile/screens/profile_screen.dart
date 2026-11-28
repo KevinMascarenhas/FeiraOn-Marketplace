@@ -1,18 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../routing/routes.dart';
+import '../../auth/widgets/verify_email_panel.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
-import '../../auth/widgets/verify_email_panel.dart';
 import '../../core/widgets/external_links.dart';
 import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../favorites/view_models/favorites_view_model.dart';
 import '../view_models/profile_view_model.dart';
+import '../widgets/sign_out_flow.dart';
 
 /// Protótipo: "Perfil — FeiraOn".
 class ProfileScreen extends ConsumerWidget {
@@ -208,17 +211,27 @@ class ProfileScreen extends ConsumerWidget {
           const Padding(padding: AppSpacing.horizontal, child: _CityBanner()),
           const SizedBox(height: 12),
           Center(
-            child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: AppColors.error),
-              icon: const Icon(Icons.logout, size: 18),
-              label: Text(
-                profile.isGuest ? 'Entrar na conta' : 'Sair da Conta',
-                style: AppText.labelMd,
-              ),
-              onPressed: () => profile.isGuest
-                  ? context.push(Routes.login)
-                  : _signOut(context, ref),
-            ),
+            child: profile.isGuest
+                ? OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                    ),
+                    icon: const Icon(Icons.login, size: 18),
+                    label: const Text('Entrar na conta'),
+                    onPressed: () => context.push(Routes.login),
+                  )
+                // Ação destrutiva: borda vermelha + ícone, com confirmação.
+                : OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.error,
+                      side: const BorderSide(color: AppColors.error),
+                      minimumSize: const Size(0, 44),
+                    ),
+                    icon: const Icon(Icons.logout, size: 18),
+                    label: const Text('Sair da conta'),
+                    onPressed: () =>
+                        runSignOutFlow(context, ref, userName: profile.name),
+                  ),
           ),
         ],
       ),
@@ -266,7 +279,7 @@ class ProfileScreen extends ConsumerWidget {
     if (!context.mounted) return;
     switch (action) {
       case 'edit':
-        context.push(Routes.profileEdit);
+        unawaited(context.push(Routes.profileEdit));
       case 'password':
         final message = await ref
             .read(profileActionsProvider)
@@ -279,11 +292,6 @@ class ProfileScreen extends ConsumerWidget {
     showAppSnack(context, 'Gravando dados de demonstração...');
     final message = await ref.read(profileActionsProvider).importDemoData();
     if (context.mounted) showAppSnack(context, message);
-  }
-
-  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
-    await ref.read(profileActionsProvider).signOut();
-    if (context.mounted) showAppSnack(context, 'Você saiu da sua conta.');
   }
 }
 

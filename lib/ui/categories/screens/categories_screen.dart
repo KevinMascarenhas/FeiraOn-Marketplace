@@ -216,7 +216,7 @@ class _CategoryCard extends StatelessWidget {
       ),
       NoteTone.highlight => (
         AppColors.tertiaryFixed.withValues(alpha: 0.3),
-        AppColors.tertiary,
+        AppColors.onTertiaryFixed,
       ),
       _ => (AppColors.surfaceContainer, AppColors.onSurfaceVariant),
     };
