@@ -70,9 +70,11 @@ class Store {
   );
 
   /// A média vem de `ratingSum / ratingCount` (somados a cada avaliação);
-  /// `ratingAverage` fica para documentos antigos.
+  /// `ratingAverage` fica para documentos antigos. Sem avaliações, a nota
+  /// é 0 (nada de média sem avaliação por trás).
   static double _average(Map<String, dynamic> map) {
     final count = (map['ratingCount'] as num?)?.toInt() ?? 0;
+    if (count == 0) return 0;
     final sum = map['ratingSum'] as num?;
     if (sum != null && count > 0) return sum / count;
     return (map['ratingAverage'] as num?)?.toDouble() ?? 0;

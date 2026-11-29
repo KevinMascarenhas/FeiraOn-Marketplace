@@ -260,13 +260,11 @@ class _CategoryShortcuts extends StatelessWidget {
           _ShortcutTile(
             label: category.name,
             icon: appIcon(category.icon),
-            tone: category.tone,
             onTap: () => context.push(Routes.searchCategory(category.id)),
           ),
         _ShortcutTile(
           label: 'Mais',
           icon: Icons.grid_view,
-          tone: null,
           onTap: () => context.go(Routes.categories),
         ),
       ],
@@ -278,29 +276,15 @@ class _ShortcutTile extends StatelessWidget {
   const _ShortcutTile({
     required this.label,
     required this.icon,
-    required this.tone,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
-  final NoteTone? tone;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final (Color bg, Color fg) = switch (tone) {
-      NoteTone.primary => (
-        AppColors.secondaryContainer.withValues(alpha: 0.6),
-        AppColors.primary,
-      ),
-      NoteTone.highlight => (
-        AppColors.tertiaryFixed.withValues(alpha: 0.6),
-        AppColors.onTertiaryFixed,
-      ),
-      null => (AppColors.surfaceContainer, AppColors.onSurfaceVariant),
-      _ => (AppColors.surfaceContainerHigh, AppColors.primaryContainer),
-    };
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
@@ -311,12 +295,13 @@ class _ShortcutTile extends StatelessWidget {
             Container(
               width: 56,
               height: 56,
+              // Todas as categorias em verde, na identidade da marca.
               decoration: BoxDecoration(
-                color: bg,
+                color: AppColors.flagGreen,
                 borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                 boxShadow: AppShadows.sm,
               ),
-              child: Icon(icon, size: 26, color: fg),
+              child: Icon(icon, size: 26, color: AppColors.onPrimary),
             ),
             const SizedBox(height: 6),
             Text(
@@ -495,28 +480,48 @@ class OfferCard extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      RatingLabel(
-                        rating: listing.rating,
-                        style: AppText.bodySm.copyWith(
-                          color: AppColors.onSurfaceVariant,
-                        ),
+                  // Com avaliações: nota e local na mesma linha. Sem
+                  // avaliações, o aviso ocupa a largura e o local vem abaixo.
+                  if (listing.reviewCount == 0) ...[
+                    RatingLabel(
+                      rating: listing.rating,
+                      count: 0,
+                      emptyLabel: RatingLabel.noProductReviews,
+                      style: AppText.bodySm,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      store?.locationLabel ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.bodySm.copyWith(
+                        color: AppColors.textSecondary,
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          store?.locationLabel ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
+                    ),
+                  ] else
+                    Row(
+                      children: [
+                        RatingLabel(
+                          rating: listing.rating,
+                          count: listing.reviewCount,
                           style: AppText.bodySm.copyWith(
-                            color: AppColors.textSecondary,
+                            color: AppColors.onSurfaceVariant,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            store?.locationLabel ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: AppText.bodySm.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),

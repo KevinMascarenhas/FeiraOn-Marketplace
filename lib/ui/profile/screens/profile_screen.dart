@@ -10,7 +10,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/external_links.dart';
-import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../favorites/view_models/favorites_view_model.dart';
@@ -169,9 +168,8 @@ class ProfileScreen extends ConsumerWidget {
                   icon: Icons.notifications_active_outlined,
                   iconColor: AppColors.tertiary,
                   title: 'Notificações',
-                  subtitle: 'Alertas de promoções do comércio feirense',
-                  onTap: () =>
-                      showComingSoon(context, 'A central de notificações'),
+                  subtitle: 'Avisos dos seus pedidos e da sua loja',
+                  onTap: () => context.push(Routes.notifications),
                 ),
                 _MenuItem(
                   icon: Icons.settings_outlined,

@@ -158,7 +158,13 @@ class _EmptyReviews extends StatelessWidget {
             color: AppColors.tertiaryFixedDim,
           ),
           const SizedBox(height: 6),
-          Text('Ainda sem avaliações', style: AppText.labelLg),
+          Text(
+            isStore
+                ? 'Ainda sem avaliações'
+                : 'Esse produto ainda não possui avaliações',
+            textAlign: TextAlign.center,
+            style: AppText.labelLg,
+          ),
           const SizedBox(height: 2),
           Text(
             isStore

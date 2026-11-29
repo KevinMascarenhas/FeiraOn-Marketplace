@@ -74,6 +74,32 @@ def to_value(v):
     raise TypeError(type(v))
 
 
+def clear_reviews(root, paths):
+    """Apaga as avaliações já gravadas das lojas e produtos do seed.
+
+    O seed não traz avaliações (notas zeradas); sem isso, avaliações antigas
+    continuariam aparecendo com a nota zerada.
+    """
+    deletes = []
+    for path in paths:
+        parts = path.split('/')
+        if len(parts) != 2 or parts[0] not in ('stores', 'products'):
+            continue
+        page = ''
+        while True:
+            url = f'{BASE}/{root}/{path}/reviews?pageSize=300'
+            if page:
+                url += f'&pageToken={page}'
+            res = request('GET', url)
+            deletes += [{'delete': d['name']} for d in res.get('documents', [])]
+            page = res.get('nextPageToken')
+            if not page:
+                break
+    for i in range(0, len(deletes), 400):
+        request('POST', f'{BASE}/{root}:commit', {'writes': deletes[i:i + 400]})
+    return len(deletes)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--project', required=True)
@@ -89,6 +115,8 @@ def main():
     root = f'projects/{args.project}/databases/(default)/documents'
     docs = json.load(open(args.data, encoding='utf-8'))
 
+    removed = clear_reviews(root, docs.keys())
+    print(f'{removed} avaliações antigas apagadas.')
     writes = [
         {'update': {'name': f'{root}/{path}',
                     'fields': {k: to_value(v) for k, v in data.items()}}}

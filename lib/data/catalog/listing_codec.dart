@@ -60,13 +60,16 @@ abstract final class ListingCodec {
 
   /// Nota do produto: `ratingSum / ratingCount`, somados a cada avaliação
   /// (`products/{id}/reviews`). `rating`/`reviewCount` só valem para
-  /// documentos antigos, sem nenhuma avaliação real.
+  /// documentos antigos; uma nota sem nenhuma avaliação por trás vira 0
+  /// (a tela mostra "Esse produto ainda não possui avaliações").
   static double productRating(Map<String, dynamic> map) {
     final count = (map['ratingCount'] as num?)?.toInt();
     if (count != null) {
       final sum = (map['ratingSum'] as num?)?.toDouble() ?? 0;
       return count > 0 ? sum / count : 0;
     }
+    final legacyCount = (map['reviewCount'] as num?)?.toInt() ?? 0;
+    if (legacyCount == 0) return 0;
     return (map['rating'] as num?)?.toDouble() ?? 0;
   }
 
@@ -178,6 +181,7 @@ abstract final class ListingCodec {
         address: map['address'] as String? ?? '',
         description: map['description'] as String? ?? '',
         rating: (map['rating'] as num?)?.toDouble() ?? 0,
+        reviewCount: (map['reviewCount'] as num?)?.toInt() ?? 0,
         badge: map['badge'] as String?,
         openLabel: map['openLabel'] as String? ?? 'Aberto hoje',
         historyLabel: map['historyLabel'] as String?,
@@ -209,6 +213,7 @@ abstract final class ListingCodec {
     'address': hub.address,
     'description': hub.description,
     'rating': hub.rating,
+    'reviewCount': hub.reviewCount,
     'badge': hub.badge,
     'openLabel': hub.openLabel,
     'historyLabel': hub.historyLabel,

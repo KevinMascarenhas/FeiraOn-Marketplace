@@ -85,7 +85,8 @@ erDiagram
 ```
 users/{uid}
  ├── addresses/{addressId}      (subcoleção)
- └── favorites/{kind}_{refId}   (subcoleção)
+ ├── favorites/{kind}_{refId}   (subcoleção)
+ └── notifications/{id}         (subcoleção — avisos dentro do app)
 stores/{storeId}
  └── reviews/{orderId}         (subcoleção — avaliações da loja)
 products/{productId}
@@ -282,13 +283,21 @@ Lojas e produtos podem ter campos extras usados só para exibir os cards do prot
 - O lojista não cria nem altera `ratingSum`, `ratingCount`, `lastReviewId`, `rating` ou `reviewCount` dos próprios produtos (regras).
 - A avaliação de produto confere que o pedido é da loja do produto. As regras não conseguem conferir se o produto estava nos itens do pedido; o app só oferece "Avaliar" para produtos que estavam no pedido entregue.
 - Avaliações não são editadas depois de enviadas (`update: false`).
-- O seed (`assets/seed/seed_data.json`) traz avaliações de demonstração para todas as lojas e produtos, com `ratingSum`/`ratingCount` batendo com elas.
+- O seed (`assets/seed/seed_data.json`) não traz avaliações: lojas e produtos começam com `ratingSum`/`ratingCount` zerados, e a importação (app ou `tools/seed/seed.py`) apaga as avaliações antigas desses documentos. A nota do polo não é gravada: é a média das avaliações das lojas dele.
 
 ### 3.11 Fotos — `media/{mediaId}`
 `ownerId`, `contentType`, `data` (base64 da imagem já reduzida pelo app, até ~700 KB) e `createdAt`. Existe porque o plano Spark não inclui o Cloud Storage. Produtos e perfis guardam o endereço `media:<id>`.
 
+### 3.11.1 Notificação — `users/{uid}/notifications/{id}` · `AppNotification`
+`title`, `body`, `orderId`, `target` (`customer` abre "Meus pedidos"; `seller` abre "Pedidos recebidos"), `read` e `createdAt` (servidor). Sem Cloud Functions: o próprio app grava o aviso logo depois de mexer no pedido, para a outra parte dele:
+- checkout → dono de cada loja ("Novo pedido #ABC123");
+- lojista muda o status → cliente ("Pedido #ABC123: Saiu para entrega");
+- cliente cancela → dono da loja.
+
+O aviso é um extra: se falhar, o pedido continua valendo (`NotificationRepository.send` não lança erro). O sino da barra superior mostra os não lidos; a tela fica em `/notificacoes`.
+
 ### 3.12 Conteúdo do app — `app_config/home`
-`heroBanner` (`badge`, `title`, `subtitle`, `imageUrl`), `categoriesCover` (`badge`, `imageUrl`) e `supportWhatsapp`. Editado pelo admin no console; substitui os textos e imagens que eram fixos no código.
+`heroBanner` (`badge`, `title`, `subtitle`, `imageUrl`), `categoriesCover` (`imageUrl`, fundo do topo de Categorias; o `badge` não é mais exibido) e `supportWhatsapp`. Editado pelo admin no console; substitui os textos e imagens que eram fixos no código.
 
 ---
 
@@ -331,6 +340,7 @@ Implementadas em `firestore.rules` e `storage.rules` (raiz do projeto).
 | Coleção | Leitura | Escrita |
 |---|---|---|
 | `users/{uid}` (+ subcoleções) | só o próprio usuário | só o próprio usuário (o `role` só muda de `customer` para `seller`, junto com a criação da própria loja) |
+| `users/{uid}/notifications` | só o próprio usuário | criar: só a outra parte de um pedido (dono da loja → cliente, cliente → dono da loja), com `read: false` e `createdAt` do servidor; o dono só muda `read` ou apaga |
 | `categories` / `hubs` | pública | só `admin` |
 | `stores` | pública | só o dono (`ownerId`) ou `admin`; o dono não altera nota nem `isActive` |
 | `products` | pública | só o dono da loja (`storeId`) |

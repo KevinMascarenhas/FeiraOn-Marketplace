@@ -10,7 +10,7 @@ Trabalho em grupo da disciplina de Desenvolvimento Mobile (faculdade).
 
 - **Plataformas:** Android e iOS
 - **Idioma da interface:** português (pt-BR)
-- **Identidade visual:** verde e amarelo (design system definido no `design.md`)
+- **Identidade visual:** verde e vermelho, das cores da bandeira de Feira de Santana (`AppColors.flagGreen`/`flagRed`): faixas vermelha e verde na base da barra superior (`FeiraStripes`), logo verde com "On" em vermelho e categorias em verde. Telas seguem o protótipo do Stitch
 - **Protótipos das telas:** feitos no Stitch AI, com referência em `docs/screens.md`
 
 ## Stack
@@ -140,6 +140,9 @@ flutter run
 - Área do lojista: cadastro da loja, painel, produtos (fotos pela galeria/câmera, salvas no Firestore), pedidos recebidos com mudança de status, ofertas e dados da loja
 - Ofertas (`offers`): preço riscado nos cards, preço da oferta no carrinho e "Ofertas perto de você"
 - Favoritos salvos no Firestore
+- Notificações dentro do app (`users/{uid}/notifications`): pedido novo avisa a loja, mudança de status avisa o cliente, cancelamento avisa a loja. Sino com contador na barra superior e tela `/notificacoes` (também pelo Perfil)
+- Web no computador: o app fica numa coluna central de até 1200 px (`WideScreenFrame`, no `builder` do `MaterialApp`)
+- Produto sem avaliação mostra "Esse produto ainda não possui avaliações" (`RatingLabel.noProductReviews`), nunca uma nota sem avaliações por trás
 - Perfil: editar dados e foto, endereços, trocar senha, atalho para a área do lojista
 - Verificação de e-mail (link do Firebase Auth) exigida para comprar e vender
 - Avaliações de lojas **e produtos** (`stores/{id}/reviews`, `products/{id}/reviews`), uma por pedido entregue: seção na página do produto e na aba da loja, tela `/avaliacoes/:tipo/:id` com filtro por estrelas, e botão "Avaliar" para quem tem pedido entregue ainda sem avaliação. A nota exibida é sempre `ratingSum / ratingCount`
@@ -150,12 +153,12 @@ flutter run
 - Seed em `assets/seed/seed_data.json`: Perfil > "Importar dados de demonstração" (só `role: admin`) ou `tools/seed/seed.py` (ver `tools/seed/README.md`)
 - Testes de ViewModels e regras de negócio em `test/`
 
-**Depois de atualizar o código das avaliações (nov/2026):** publique as regras novas (`firebase deploy --only firestore:rules`) e importe de novo os dados de demonstração. O seed antigo tinha notas inventadas ("4,8 (124)") sem avaliações por trás; o novo traz avaliações de verdade e os totais batem com elas.
+**Depois de atualizar o código das avaliações (nov/2026):** publique as regras novas (`firebase deploy --only firestore:rules`) e importe de novo os dados de demonstração. O seed não traz nenhuma avaliação: lojas e produtos começam com nota zerada ("Esse produto ainda não possui avaliações") e a importação apaga as avaliações antigas das lojas e produtos do seed. A nota do polo é a média das avaliações das lojas dele, calculada no app. Toda nota exibida vem de avaliações reais feitas depois de pedidos entregues.
 
 **Para popular o Firestore:** com uma conta `admin` (campo `role` em `users/{uid}`), toque em Perfil > "Importar dados de demonstração". O suporte usa o WhatsApp de `app_config/home.supportWhatsapp` (edite no console).
 
 **Ainda não existe (fase 2):**
-- Notificações push e Cloud Functions (estoque automático)
+- Notificações push (fora do app) e Cloud Functions (estoque automático)
 - Pasta `ios/`
 
 **Atenção:**

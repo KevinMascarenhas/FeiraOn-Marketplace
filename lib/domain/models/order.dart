@@ -169,3 +169,8 @@ class Order {
     'updatedAt': updatedAt,
   };
 }
+
+/// "#A1B2C3" a partir do id do documento do pedido.
+String orderNumber(String id) => id.isEmpty
+    ? '#------'
+    : '#${id.substring(0, id.length < 6 ? id.length : 6).toUpperCase()}';

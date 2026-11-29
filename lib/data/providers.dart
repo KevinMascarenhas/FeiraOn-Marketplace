@@ -13,6 +13,7 @@ import 'repositories/category_repository.dart';
 import 'repositories/config_repository.dart';
 import 'repositories/favorites_repository.dart';
 import 'repositories/media_repository.dart';
+import 'repositories/notification_repository.dart';
 import 'repositories/offer_repository.dart';
 import 'repositories/order_repository.dart';
 import 'repositories/product_repository.dart';
@@ -86,6 +87,9 @@ final mediaRepositoryProvider = Provider<MediaRepository>(
 );
 final orderRepositoryProvider = Provider<OrderRepository>(
   (ref) => OrderRepository(ref.watch(firestoreServiceProvider)),
+);
+final notificationRepositoryProvider = Provider<NotificationRepository>(
+  (ref) => NotificationRepository(ref.watch(firestoreServiceProvider)),
 );
 
 /// Catálogo lido do Firestore, atualizado em tempo real.

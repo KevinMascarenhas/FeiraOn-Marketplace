@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers.dart';
 import '../../../domain/models/address.dart';
+import '../../../domain/models/app_notification.dart';
 import '../../../domain/models/offer.dart';
 import '../../../domain/models/order.dart';
 import '../../../domain/models/product.dart';
@@ -493,6 +494,10 @@ class SellerOrdersViewModel extends Notifier<SellerOrdersTab> {
     }
     try {
       await ref.read(orderRepositoryProvider).updateStatus(order.id, status);
+      // Avisa o cliente da mudança (o status já está salvo).
+      await ref
+          .read(notificationRepositoryProvider)
+          .send(order.customerId, AppNotification.statusChanged(order, status));
       return null;
     } on AppException catch (e) {
       return e.message;

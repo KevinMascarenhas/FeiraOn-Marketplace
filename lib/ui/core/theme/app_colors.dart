@@ -50,6 +50,11 @@ abstract final class AppColors {
   static const outlineVariant = Color(0xFFBDCABC);
   static const borderSubtle = Color(0xFFD2E4D6);
 
+  // Bandeira de Feira de Santana: faixas da barra superior e logo
+  static const flagGreen = Color(0xFF009C4E);
+  static const flagRed = Color(0xFFD62B35);
+  static const flagWhite = Colors.white;
+
   // Feedback
   static const statusAlert = Color(0xFFD7263D); // descontos, favoritos
   static const error = Color(0xFFB3152A);

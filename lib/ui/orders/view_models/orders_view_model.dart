@@ -3,10 +3,14 @@ import 'package:intl/intl.dart';
 
 import '../../../data/providers.dart';
 import '../../../data/repositories/catalog_repository.dart';
+import '../../../domain/models/app_notification.dart';
 import '../../../domain/models/listings.dart';
 import '../../../domain/models/order.dart';
 import '../../../domain/models/review.dart';
 import '../../../utils/app_exception.dart';
+
+// `orderNumber` mora no model; reexportado para as telas que já o usam.
+export '../../../domain/models/order.dart' show orderNumber;
 
 /// Abas de "Meus pedidos".
 enum OrdersTab {
@@ -73,6 +77,16 @@ class OrdersViewModel extends Notifier<OrdersTab> {
       await ref
           .read(orderRepositoryProvider)
           .updateStatus(order.orderId, OrderStatus.canceled);
+      final ownerId = ref
+          .read(catalogRepositoryProvider)
+          .storeById(order.storeId)
+          ?.store
+          .ownerId;
+      if (ownerId != null) {
+        await ref
+            .read(notificationRepositoryProvider)
+            .send(ownerId, AppNotification.canceledByCustomer(order.orderId));
+      }
       return null;
     } on AppException catch (e) {
       return e.message;
@@ -151,11 +165,6 @@ OrderListing orderToListing(
     statusNote: statusNoteFor(order),
   );
 }
-
-/// "#A1B2C3" a partir do id do documento.
-String orderNumber(String id) => id.isEmpty
-    ? '#------'
-    : '#${id.substring(0, id.length < 6 ? id.length : 6).toUpperCase()}';
 
 /// "Hoje às 14:32", "Ontem às 18:15" ou "12/11 às 09:05".
 String relativeDateLabel(DateTime? date, {DateTime? now}) {

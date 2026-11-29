@@ -720,6 +720,7 @@ class _ResultCard extends ConsumerWidget {
                                 RatingLabel(
                                   rating: listing.rating,
                                   count: listing.reviewCount,
+                                  emptyLabel: RatingLabel.noProductReviews,
                                   starColor: AppColors.tertiaryContainer,
                                 ),
                               ],

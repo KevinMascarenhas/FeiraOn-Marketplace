@@ -93,6 +93,44 @@ service cloud.firestore {
       match /favorites/{favoriteId} {
         allow read, write: if signedIn() && uid() == userId;
       }
+
+      // Avisos dentro do app. O dono lê, marca como lido e apaga; quem cria
+      // é a outra parte de um pedido (cliente avisa a loja e vice-versa).
+      match /notifications/{notificationId} {
+        allow read, delete: if signedIn() && uid() == userId;
+        allow update: if signedIn()
+          && uid() == userId
+          && changed().hasOnly(['read']);
+        allow create: if canNotify(userId);
+      }
+    }
+
+    // Aviso de pedido: só a loja avisa o cliente do pedido e só o cliente
+    // avisa o dono da loja do pedido.
+    function canNotify(userId) {
+      let data = request.resource.data;
+      return signedIn()
+        && data.keys().hasOnly(['title', 'body', 'orderId', 'target', 'read',
+                                'createdAt'])
+        && data.title is string && data.title.size() <= 120
+        && data.body is string && data.body.size() <= 300
+        && data.read == false
+        && data.createdAt == request.time
+        && data.orderId is string
+        && exists(orderPath(data.orderId))
+        && (
+          (
+            data.target == 'customer'
+            && get(orderPath(data.orderId)).data.customerId == userId
+            && ownsStore(get(orderPath(data.orderId)).data.storeId)
+          )
+          || (
+            data.target == 'seller'
+            && get(orderPath(data.orderId)).data.customerId == uid()
+            && get(storePath(get(orderPath(data.orderId)).data.storeId)).data.ownerId == userId
+          )
+          || isAdmin()
+        );
     }
 
     // ------------------------------------------------------------------

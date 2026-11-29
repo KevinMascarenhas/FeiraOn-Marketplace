@@ -162,19 +162,35 @@ class CatalogLoader {
     );
   }
 
-  /// Se o polo não lista as lojas, usa as lojas com `hubId` igual.
+  /// Lojas do polo (se o polo não lista, usa as lojas com `hubId` igual) e
+  /// nota do polo: média das avaliações dessas lojas. Nada vem fixo do
+  /// documento do polo, então a nota sempre bate com as avaliações.
   static CommercialHub _withHubStores(
     CatalogDoc doc,
     List<StoreListing> stores,
   ) {
-    final hub = ListingCodec.hubFromMap(doc.id, doc.data);
-    if (hub.storeIds.isNotEmpty) return hub;
-    final ids = [
-      for (final s in stores)
-        if (s.hubId == hub.id) s.id,
-    ];
-    if (ids.isEmpty) return hub;
-    return ListingCodec.hubFromMap(doc.id, {...doc.data, 'storeIds': ids});
+    final listed = List<String>.from(
+      doc.data['storeIds'] as List? ?? const [],
+    );
+    final ids = listed.isNotEmpty
+        ? listed
+        : [
+            for (final s in stores)
+              if (s.hubId == doc.id) s.id,
+          ];
+    var count = 0;
+    var sum = 0.0;
+    for (final s in stores) {
+      if (s.reviewCount == 0 || !ids.contains(s.id)) continue;
+      count += s.reviewCount;
+      sum += s.rating * s.reviewCount;
+    }
+    return ListingCodec.hubFromMap(doc.id, {
+      ...doc.data,
+      'storeIds': ids,
+      'rating': count == 0 ? 0 : sum / count,
+      'reviewCount': count,
+    });
   }
 
   static int _sortOrder(CatalogDoc doc) =>

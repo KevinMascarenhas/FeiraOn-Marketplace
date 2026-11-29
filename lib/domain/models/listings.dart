@@ -216,6 +216,7 @@ class CommercialHub {
     this.address = '',
     this.description = '',
     this.rating = 0,
+    this.reviewCount = 0,
     this.badge,
     this.openLabel = 'Aberto hoje',
     this.historyLabel,
@@ -242,7 +243,11 @@ class CommercialHub {
   final String segmentIcon;
   final String address;
   final String description;
+
+  /// Nota do polo: média das avaliações das lojas dele (calculada no
+  /// `CatalogLoader`), com [reviewCount] avaliações no total.
   final double rating;
+  final int reviewCount;
 
   /// Ex.: "Mais visitado".
   final String? badge;

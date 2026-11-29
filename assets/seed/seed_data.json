@@ -108,7 +108,6 @@
   "segmentIcon": "storefront",
   "address": "Praça Presidente Médici (Praça da Bandeira) - Centro, Feira de Santana - BA",
   "description": "O maior polo comercial a céu aberto do interior da Bahia, reunindo centenas de boxes especializados em eletrônicos, vestuário, calçados e variedades com pronta entrega e preços imbatíveis.",
-  "rating": 4.8,
   "badge": "Mais visitado",
   "openLabel": "Circuito Ativo Hoje até 18h",
   "historyLabel": "+40 Anos de História",
@@ -152,7 +151,6 @@
   "segmentIcon": "shopping_bag",
   "address": "Av. João Durval Carneiro - Caseb, Feira de Santana - BA",
   "description": "Shopping com grandes marcas, praça de alimentação e lazer para toda a família.",
-  "rating": 4.7,
   "badge": null,
   "openLabel": "Aberto hoje",
   "historyLabel": null,
@@ -171,7 +169,6 @@
   "segmentIcon": "restaurant",
   "address": "Av. Fraga Maia - Mangabeira, Feira de Santana - BA",
   "description": "Restaurantes, bares e pubs ao longo da Av. Fraga Maia.",
-  "rating": 4.6,
   "badge": null,
   "openLabel": "Aberto hoje",
   "historyLabel": null,
@@ -190,7 +187,6 @@
   "segmentIcon": "store",
   "address": "Rua Marechal Deodoro - Centro, Feira de Santana - BA",
   "description": "O varejo tradicional do Centro: lojas de rua com tudo o que a cidade precisa.",
-  "rating": 4.7,
   "badge": null,
   "openLabel": "Aberto hoje",
   "historyLabel": null,
@@ -228,9 +224,8 @@
   "minOrderCents": 0,
   "isOpen": true,
   "isActive": true,
-  "ratingAverage": 4.6,
-  "ratingCount": 5,
-  "ratingSum": 23,
+  "ratingCount": 0,
+  "ratingSum": 0,
   "createdAt": "__now__",
   "initials": "EC",
   "segment": "Artigos esportivos e calçados",
@@ -252,38 +247,6 @@
   "boxNote": null,
   "isFeatured": true,
   "sortOrder": 0
- },
- "stores/esporte-cia/reviews/demo-esporte-cia-1": {
-  "orderId": "demo-esporte-cia-1",
-  "customerId": "demo",
-  "customerName": "Juliana Rocha",
-  "rating": 5,
-  "comment": "Loja organizada e vendedores atenciosos. Tudo original.",
-  "createdAt": "__now-5d__"
- },
- "stores/esporte-cia/reviews/demo-esporte-cia-2": {
-  "orderId": "demo-esporte-cia-2",
-  "customerId": "demo",
-  "customerName": "Carlos Eduardo",
-  "rating": 4,
-  "comment": "Fizeram a troca de numeração sem burocracia.",
-  "createdAt": "__now-9d__"
- },
- "stores/esporte-cia/reviews/demo-esporte-cia-3": {
-  "orderId": "demo-esporte-cia-3",
-  "customerId": "demo",
-  "customerName": "Patrícia Lima",
-  "rating": 5,
-  "comment": "",
-  "createdAt": "__now-20d__"
- },
- "stores/esporte-cia/reviews/demo-esporte-cia-4": {
-  "orderId": "demo-esporte-cia-4",
-  "customerId": "demo",
-  "customerName": "André Batista",
-  "rating": 4,
-  "comment": "Preço justo, mas o estacionamento perto é difícil.",
-  "createdAt": "__now-35d__"
  },
  "stores/king-modas": {
   "ownerId": "demo",
@@ -313,9 +276,8 @@
   "minOrderCents": 0,
   "isOpen": true,
   "isActive": true,
-  "ratingAverage": 4.7,
-  "ratingCount": 3,
-  "ratingSum": 14,
+  "ratingCount": 0,
+  "ratingSum": 0,
   "createdAt": "__now__",
   "initials": "KM",
   "segment": "Vestuário masculino e feminino",
@@ -337,30 +299,6 @@
   "boxNote": null,
   "isFeatured": true,
   "sortOrder": 1
- },
- "stores/king-modas/reviews/demo-king-modas-1": {
-  "orderId": "demo-king-modas-1",
-  "customerId": "demo",
-  "customerName": "Larissa Costa",
-  "rating": 5,
-  "comment": "Peças lindas e retirada grátis na loja. Amei!",
-  "createdAt": "__now-2d__"
- },
- "stores/king-modas/reviews/demo-king-modas-2": {
-  "orderId": "demo-king-modas-2",
-  "customerId": "demo",
-  "customerName": "Rodrigo Pires",
-  "rating": 5,
-  "comment": "Ótimo atendimento pelo WhatsApp, separaram tudo para mim.",
-  "createdAt": "__now-4d__"
- },
- "stores/king-modas/reviews/demo-king-modas-3": {
-  "orderId": "demo-king-modas-3",
-  "customerId": "demo",
-  "customerName": "Felipe Cardoso",
-  "rating": 4,
-  "comment": "Boa variedade de tamanhos.",
-  "createdAt": "__now-16d__"
  },
  "stores/tech-cell": {
   "ownerId": "demo",
@@ -390,9 +328,8 @@
   "minOrderCents": 0,
   "isOpen": true,
   "isActive": true,
-  "ratingAverage": 4.0,
-  "ratingCount": 4,
-  "ratingSum": 16,
+  "ratingCount": 0,
+  "ratingSum": 0,
   "createdAt": "__now__",
   "initials": "TC",
   "segment": "Smartphones, cabos e assistência rápida",
@@ -414,38 +351,6 @@
   "boxNote": null,
   "isFeatured": true,
   "sortOrder": 2
- },
- "stores/tech-cell/reviews/demo-tech-cell-1": {
-  "orderId": "demo-tech-cell-1",
-  "customerId": "demo",
-  "customerName": "Vinícius Araújo",
-  "rating": 5,
-  "comment": "Trocaram a película na hora. Rápido e bem feito.",
-  "createdAt": "__now-2d__"
- },
- "stores/tech-cell/reviews/demo-tech-cell-2": {
-  "orderId": "demo-tech-cell-2",
-  "customerId": "demo",
-  "customerName": "Mariana Barbosa",
-  "rating": 4,
-  "comment": "Bom atendimento, só achei a fila grande no sábado.",
-  "createdAt": "__now-8d__"
- },
- "stores/tech-cell/reviews/demo-tech-cell-3": {
-  "orderId": "demo-tech-cell-3",
-  "customerId": "demo",
-  "customerName": "Pedro Henrique",
-  "rating": 4,
-  "comment": "",
-  "createdAt": "__now-14d__"
- },
- "stores/tech-cell/reviews/demo-tech-cell-4": {
-  "orderId": "demo-tech-cell-4",
-  "customerId": "demo",
-  "customerName": "Cláudia Prado",
-  "rating": 3,
-  "comment": "O cabo que comprei parou de funcionar, mas trocaram.",
-  "createdAt": "__now-28d__"
  },
  "stores/pe-no-chao": {
   "ownerId": "demo",
@@ -475,9 +380,8 @@
   "minOrderCents": 0,
   "isOpen": true,
   "isActive": true,
-  "ratingAverage": 4.7,
-  "ratingCount": 3,
-  "ratingSum": 14,
+  "ratingCount": 0,
+  "ratingSum": 0,
   "createdAt": "__now__",
   "initials": "PC",
   "segment": "Calçados Femininos",
@@ -500,30 +404,6 @@
   "isFeatured": true,
   "sortOrder": 3
  },
- "stores/pe-no-chao/reviews/demo-pe-no-chao-1": {
-  "orderId": "demo-pe-no-chao-1",
-  "customerId": "demo",
-  "customerName": "Beatriz Nunes",
-  "rating": 5,
-  "comment": "Atendentes muito simpáticas e entrega rápida.",
-  "createdAt": "__now-5d__"
- },
- "stores/pe-no-chao/reviews/demo-pe-no-chao-2": {
-  "orderId": "demo-pe-no-chao-2",
-  "customerId": "demo",
-  "customerName": "Ana Paula",
-  "rating": 5,
-  "comment": "Melhor loja de rasteiras do Centro!",
-  "createdAt": "__now-3d__"
- },
- "stores/pe-no-chao/reviews/demo-pe-no-chao-3": {
-  "orderId": "demo-pe-no-chao-3",
-  "customerId": "demo",
-  "customerName": "Renata Moura",
-  "rating": 4,
-  "comment": "Gostei, só faltou o meu número na cor preta.",
-  "createdAt": "__now-21d__"
- },
  "stores/feiraguai-imports": {
   "ownerId": "demo",
   "name": "Feiraguai Imports Box 42",
@@ -542,9 +422,8 @@
   "minOrderCents": 0,
   "isOpen": true,
   "isActive": true,
-  "ratingAverage": 4.7,
-  "ratingCount": 3,
-  "ratingSum": 14,
+  "ratingCount": 0,
+  "ratingSum": 0,
   "createdAt": "__now__",
   "initials": "FI",
   "segment": "Acessórios & Variedades",
@@ -567,30 +446,6 @@
   "isFeatured": true,
   "sortOrder": 4
  },
- "stores/feiraguai-imports/reviews/demo-feiraguai-imports-1": {
-  "orderId": "demo-feiraguai-imports-1",
-  "customerId": "demo",
-  "customerName": "Gabriel Souza",
-  "rating": 5,
-  "comment": "Box fácil de achar, corredor B. Retirada em 15 minutos mesmo.",
-  "createdAt": "__now-1d__"
- },
- "stores/feiraguai-imports/reviews/demo-feiraguai-imports-2": {
-  "orderId": "demo-feiraguai-imports-2",
-  "customerId": "demo",
-  "customerName": "Camila Ribeiro",
-  "rating": 5,
-  "comment": "Aceitam Pix e cartão, tudo muito prático.",
-  "createdAt": "__now-6d__"
- },
- "stores/feiraguai-imports/reviews/demo-feiraguai-imports-3": {
-  "orderId": "demo-feiraguai-imports-3",
-  "customerId": "demo",
-  "customerName": "Lucas Martins",
-  "rating": 4,
-  "comment": "Bons preços. O box é pequeno e fica cheio.",
-  "createdAt": "__now-18d__"
- },
  "stores/alfa-eletronicos": {
   "ownerId": "demo",
   "name": "Alfa Eletrônicos & Games",
@@ -608,9 +463,8 @@
   "minOrderCents": 0,
   "isOpen": true,
   "isActive": true,
-  "ratingAverage": 4.0,
-  "ratingCount": 3,
-  "ratingSum": 12,
+  "ratingCount": 0,
+  "ratingSum": 0,
   "createdAt": "__now__",
   "initials": "AE",
   "segment": "Acessórios de Celular & Controles",
@@ -633,30 +487,6 @@
   "isFeatured": false,
   "sortOrder": 105
  },
- "stores/alfa-eletronicos/reviews/demo-alfa-eletronicos-1": {
-  "orderId": "demo-alfa-eletronicos-1",
-  "customerId": "demo",
-  "customerName": "Leonardo Brito",
-  "rating": 5,
-  "comment": "Entendem muito de games, me ajudaram a escolher o controle.",
-  "createdAt": "__now-2d__"
- },
- "stores/alfa-eletronicos/reviews/demo-alfa-eletronicos-2": {
-  "orderId": "demo-alfa-eletronicos-2",
-  "customerId": "demo",
-  "customerName": "Priscila Santana",
-  "rating": 4,
-  "comment": "Troca de tela bem feita, ficou como nova.",
-  "createdAt": "__now-9d__"
- },
- "stores/alfa-eletronicos/reviews/demo-alfa-eletronicos-3": {
-  "orderId": "demo-alfa-eletronicos-3",
-  "customerId": "demo",
-  "customerName": "Mateus Reis",
-  "rating": 3,
-  "comment": "Resolveram meu problema, mas demorou mais que o combinado.",
-  "createdAt": "__now-23d__"
- },
  "stores/bahia-tenis": {
   "ownerId": "demo",
   "name": "Bahia Tênis Multimarcas",
@@ -674,9 +504,8 @@
   "minOrderCents": 0,
   "isOpen": true,
   "isActive": true,
-  "ratingAverage": 4.7,
-  "ratingCount": 3,
-  "ratingSum": 14,
+  "ratingCount": 0,
+  "ratingSum": 0,
   "createdAt": "__now__",
   "initials": "BT",
   "segment": "Calçados & Streetwear",
@@ -698,30 +527,6 @@
   "boxNote": "👟 Grade completa 34 ao 43",
   "isFeatured": false,
   "sortOrder": 106
- },
- "stores/bahia-tenis/reviews/demo-bahia-tenis-1": {
-  "orderId": "demo-bahia-tenis-1",
-  "customerId": "demo",
-  "customerName": "Thiago Mendes",
-  "rating": 5,
-  "comment": "Grade completa mesmo, achei meu 44!",
-  "createdAt": "__now-3d__"
- },
- "stores/bahia-tenis/reviews/demo-bahia-tenis-2": {
-  "orderId": "demo-bahia-tenis-2",
-  "customerId": "demo",
-  "customerName": "Aline Ferreira",
-  "rating": 5,
-  "comment": "Tênis originais e preço melhor que no shopping.",
-  "createdAt": "__now-12d__"
- },
- "stores/bahia-tenis/reviews/demo-bahia-tenis-3": {
-  "orderId": "demo-bahia-tenis-3",
-  "customerId": "demo",
-  "customerName": "Diego Almeida",
-  "rating": 4,
-  "comment": "",
-  "createdAt": "__now-26d__"
  },
  "products/air-force-1": {
   "storeId": "esporte-cia",
@@ -796,40 +601,8 @@
    }
   ],
   "sortOrder": 0,
-  "ratingSum": 19,
-  "ratingCount": 4
- },
- "products/air-force-1/reviews/demo-air-force-1-1": {
-  "orderId": "demo-air-force-1-1",
-  "customerId": "demo",
-  "customerName": "Marcos Silva",
-  "rating": 5,
-  "comment": "Chegou em 40 minutos aqui no Tomba. Tênis impecável e original!",
-  "createdAt": "__now-1d__"
- },
- "products/air-force-1/reviews/demo-air-force-1-2": {
-  "orderId": "demo-air-force-1-2",
-  "customerId": "demo",
-  "customerName": "Juliana Rocha",
-  "rating": 5,
-  "comment": "Confortável demais, uso o dia todo no trabalho. Numeração certinha.",
-  "createdAt": "__now-4d__"
- },
- "products/air-force-1/reviews/demo-air-force-1-3": {
-  "orderId": "demo-air-force-1-3",
-  "customerId": "demo",
-  "customerName": "Carlos Eduardo",
-  "rating": 4,
-  "comment": "Muito bonito, mas o 41 ficou um pouco largo. Troquei na loja sem problema.",
-  "createdAt": "__now-9d__"
- },
- "products/air-force-1/reviews/demo-air-force-1-4": {
-  "orderId": "demo-air-force-1-4",
-  "customerId": "demo",
-  "customerName": "Patrícia Lima",
-  "rating": 5,
-  "comment": "Retirei no Centro no mesmo dia. Recomendo!",
-  "createdAt": "__now-20d__"
+  "ratingSum": 0,
+  "ratingCount": 0
  },
  "offers/demo-air-force-1": {
   "storeId": "esporte-cia",
@@ -904,32 +677,8 @@
   "defaultSize": "41",
   "specs": [],
   "sortOrder": 1,
-  "ratingSum": 13,
-  "ratingCount": 3
- },
- "products/runfalcon-3/reviews/demo-runfalcon-3-1": {
-  "orderId": "demo-runfalcon-3-1",
-  "customerId": "demo",
-  "customerName": "Rafael Santos",
-  "rating": 5,
-  "comment": "Leve e macio para caminhada no Parque da Lagoa.",
-  "createdAt": "__now-3d__"
- },
- "products/runfalcon-3/reviews/demo-runfalcon-3-2": {
-  "orderId": "demo-runfalcon-3-2",
-  "customerId": "demo",
-  "customerName": "Bruna Oliveira",
-  "rating": 4,
-  "comment": "Bom custo-benefício. A palmilha poderia ser melhor.",
-  "createdAt": "__now-12d__"
- },
- "products/runfalcon-3/reviews/demo-runfalcon-3-3": {
-  "orderId": "demo-runfalcon-3-3",
-  "customerId": "demo",
-  "customerName": "Diego Almeida",
-  "rating": 4,
-  "comment": "",
-  "createdAt": "__now-30d__"
+  "ratingSum": 0,
+  "ratingCount": 0
  },
  "products/casual-street": {
   "storeId": "king-modas",
@@ -991,32 +740,8 @@
   "defaultSize": "40",
   "specs": [],
   "sortOrder": 102,
-  "ratingSum": 12,
-  "ratingCount": 3
- },
- "products/casual-street/reviews/demo-casual-street-1": {
-  "orderId": "demo-casual-street-1",
-  "customerId": "demo",
-  "customerName": "Larissa Costa",
-  "rating": 5,
-  "comment": "Combina com tudo! Ficou lindo no meu filho.",
-  "createdAt": "__now-2d__"
- },
- "products/casual-street/reviews/demo-casual-street-2": {
-  "orderId": "demo-casual-street-2",
-  "customerId": "demo",
-  "customerName": "Thiago Mendes",
-  "rating": 4,
-  "comment": "Bonito e barato. O cadarço é meio fino.",
-  "createdAt": "__now-15d__"
- },
- "products/casual-street/reviews/demo-casual-street-3": {
-  "orderId": "demo-casual-street-3",
-  "customerId": "demo",
-  "customerName": "Aline Ferreira",
-  "rating": 3,
-  "comment": "Achei a cor um pouco diferente da foto.",
-  "createdAt": "__now-25d__"
+  "ratingSum": 0,
+  "ratingCount": 0
  },
  "offers/demo-casual-street": {
   "storeId": "king-modas",
@@ -1097,40 +822,8 @@
   "defaultSize": "39",
   "specs": [],
   "sortOrder": 103,
-  "ratingSum": 19,
-  "ratingCount": 4
- },
- "products/old-skool/reviews/demo-old-skool-1": {
-  "orderId": "demo-old-skool-1",
-  "customerId": "demo",
-  "customerName": "Gabriel Souza",
-  "rating": 5,
-  "comment": "Original, veio na caixa. Peguei no box em 15 minutos.",
-  "createdAt": "__now-1d__"
- },
- "products/old-skool/reviews/demo-old-skool-2": {
-  "orderId": "demo-old-skool-2",
-  "customerId": "demo",
-  "customerName": "Camila Ribeiro",
-  "rating": 5,
-  "comment": "Clássico que não sai de moda. Atendimento do box nota 10.",
-  "createdAt": "__now-6d__"
- },
- "products/old-skool/reviews/demo-old-skool-3": {
-  "orderId": "demo-old-skool-3",
-  "customerId": "demo",
-  "customerName": "Lucas Martins",
-  "rating": 4,
-  "comment": "Gostei, só demora um pouco para amaciar.",
-  "createdAt": "__now-18d__"
- },
- "products/old-skool/reviews/demo-old-skool-4": {
-  "orderId": "demo-old-skool-4",
-  "customerId": "demo",
-  "customerName": "Fernanda Dias",
-  "rating": 5,
-  "comment": "",
-  "createdAt": "__now-40d__"
+  "ratingSum": 0,
+  "ratingCount": 0
  },
  "offers/demo-old-skool": {
   "storeId": "feiraguai-imports",
@@ -1196,32 +889,8 @@
   "defaultSize": null,
   "specs": [],
   "sortOrder": 104,
-  "ratingSum": 12,
-  "ratingCount": 3
- },
- "products/fone-pro-tws/reviews/demo-fone-pro-tws-1": {
-  "orderId": "demo-fone-pro-tws-1",
-  "customerId": "demo",
-  "customerName": "Vinícius Araújo",
-  "rating": 4,
-  "comment": "Bateria dura bem, uns 2 dias de uso. Graves bons.",
-  "createdAt": "__now-2d__"
- },
- "products/fone-pro-tws/reviews/demo-fone-pro-tws-2": {
-  "orderId": "demo-fone-pro-tws-2",
-  "customerId": "demo",
-  "customerName": "Mariana Barbosa",
-  "rating": 3,
-  "comment": "O som é bom, mas a conexão cai às vezes no ônibus.",
-  "createdAt": "__now-8d__"
- },
- "products/fone-pro-tws/reviews/demo-fone-pro-tws-3": {
-  "orderId": "demo-fone-pro-tws-3",
-  "customerId": "demo",
-  "customerName": "Pedro Henrique",
-  "rating": 5,
-  "comment": "Pelo preço é excelente. Chegou bem embalado.",
-  "createdAt": "__now-14d__"
+  "ratingSum": 0,
+  "ratingCount": 0
  },
  "offers/demo-fone-pro-tws": {
   "storeId": "tech-cell",
@@ -1288,24 +957,8 @@
   "defaultSize": "36",
   "specs": [],
   "sortOrder": 105,
-  "ratingSum": 9,
-  "ratingCount": 2
- },
- "products/sandalia-trancada/reviews/demo-sandalia-trancada-1": {
-  "orderId": "demo-sandalia-trancada-1",
-  "customerId": "demo",
-  "customerName": "Beatriz Nunes",
-  "rating": 5,
-  "comment": "Linda e não machuca o pé. Já quero outra cor!",
-  "createdAt": "__now-5d__"
- },
- "products/sandalia-trancada/reviews/demo-sandalia-trancada-2": {
-  "orderId": "demo-sandalia-trancada-2",
-  "customerId": "demo",
-  "customerName": "Renata Moura",
-  "rating": 4,
-  "comment": "Bonita, mas a forma é pequena. Peça um número acima.",
-  "createdAt": "__now-21d__"
+  "ratingSum": 0,
+  "ratingCount": 0
  },
  "offers/demo-sandalia-trancada": {
   "storeId": "pe-no-chao",
@@ -1384,32 +1037,8 @@
   "defaultSize": "36",
   "specs": [],
   "sortOrder": 106,
-  "ratingSum": 14,
-  "ratingCount": 3
- },
- "products/rasteira-feminina/reviews/demo-rasteira-feminina-1": {
-  "orderId": "demo-rasteira-feminina-1",
-  "customerId": "demo",
-  "customerName": "Ana Paula",
-  "rating": 5,
-  "comment": "Super confortável para o dia a dia no calor de Feira.",
-  "createdAt": "__now-3d__"
- },
- "products/rasteira-feminina/reviews/demo-rasteira-feminina-2": {
-  "orderId": "demo-rasteira-feminina-2",
-  "customerId": "demo",
-  "customerName": "Joana Freitas",
-  "rating": 4,
-  "comment": "Boa qualidade. A entrega atrasou um pouquinho.",
-  "createdAt": "__now-11d__"
- },
- "products/rasteira-feminina/reviews/demo-rasteira-feminina-3": {
-  "orderId": "demo-rasteira-feminina-3",
-  "customerId": "demo",
-  "customerName": "Sabrina Teles",
-  "rating": 5,
-  "comment": "",
-  "createdAt": "__now-27d__"
+  "ratingSum": 0,
+  "ratingCount": 0
  },
  "products/camiseta-basica": {
   "storeId": "king-modas",
@@ -1462,24 +1091,8 @@
   "defaultSize": "M",
   "specs": [],
   "sortOrder": 107,
-  "ratingSum": 9,
-  "ratingCount": 2
- },
- "products/camiseta-basica/reviews/demo-camiseta-basica-1": {
-  "orderId": "demo-camiseta-basica-1",
-  "customerId": "demo",
-  "customerName": "Rodrigo Pires",
-  "rating": 5,
-  "comment": "Algodão de verdade, não esquenta. Comprei três.",
-  "createdAt": "__now-4d__"
- },
- "products/camiseta-basica/reviews/demo-camiseta-basica-2": {
-  "orderId": "demo-camiseta-basica-2",
-  "customerId": "demo",
-  "customerName": "Felipe Cardoso",
-  "rating": 4,
-  "comment": "Boa, mas encolheu um pouco na primeira lavagem.",
-  "createdAt": "__now-16d__"
+  "ratingSum": 0,
+  "ratingCount": 0
  },
  "products/camisa-dry-fit": {
   "storeId": "esporte-cia",
@@ -1529,24 +1142,8 @@
   "defaultSize": "M",
   "specs": [],
   "sortOrder": 2,
-  "ratingSum": 9,
-  "ratingCount": 2
- },
- "products/camisa-dry-fit/reviews/demo-camisa-dry-fit-1": {
-  "orderId": "demo-camisa-dry-fit-1",
-  "customerId": "demo",
-  "customerName": "Eduardo Lopes",
-  "rating": 5,
-  "comment": "Seca rápido, ótima para o futebol de quinta.",
-  "createdAt": "__now-7d__"
- },
- "products/camisa-dry-fit/reviews/demo-camisa-dry-fit-2": {
-  "orderId": "demo-camisa-dry-fit-2",
-  "customerId": "demo",
-  "customerName": "Igor Matos",
-  "rating": 4,
-  "comment": "Tecido bom. Poderia ter mais cores.",
-  "createdAt": "__now-19d__"
+  "ratingSum": 0,
+  "ratingCount": 0
  },
  "products/meia-pack-3": {
   "storeId": "esporte-cia",
@@ -1588,24 +1185,8 @@
   "defaultSize": null,
   "specs": [],
   "sortOrder": 3,
-  "ratingSum": 9,
-  "ratingCount": 2
- },
- "products/meia-pack-3/reviews/demo-meia-pack-3-1": {
-  "orderId": "demo-meia-pack-3-1",
-  "customerId": "demo",
-  "customerName": "Sérgio Vieira",
-  "rating": 4,
-  "comment": "Meias resistentes, já lavei várias vezes.",
-  "createdAt": "__now-10d__"
- },
- "products/meia-pack-3/reviews/demo-meia-pack-3-2": {
-  "orderId": "demo-meia-pack-3-2",
-  "customerId": "demo",
-  "customerName": "Tatiane Gomes",
-  "rating": 5,
-  "comment": "",
-  "createdAt": "__now-33d__"
+  "ratingSum": 0,
+  "ratingCount": 0
  },
  "products/smartwatch-ultra": {
   "storeId": "alfa-eletronicos",
@@ -1656,32 +1237,8 @@
   "defaultSize": null,
   "specs": [],
   "sortOrder": 110,
-  "ratingSum": 11,
-  "ratingCount": 3
- },
- "products/smartwatch-ultra/reviews/demo-smartwatch-ultra-1": {
-  "orderId": "demo-smartwatch-ultra-1",
-  "customerId": "demo",
-  "customerName": "Leonardo Brito",
-  "rating": 5,
-  "comment": "Tela grande e bonita, mede passos e batimentos certinho.",
-  "createdAt": "__now-2d__"
- },
- "products/smartwatch-ultra/reviews/demo-smartwatch-ultra-2": {
-  "orderId": "demo-smartwatch-ultra-2",
-  "customerId": "demo",
-  "customerName": "Priscila Santana",
-  "rating": 4,
-  "comment": "Bom relógio. O app em inglês confunde no começo.",
-  "createdAt": "__now-9d__"
- },
- "products/smartwatch-ultra/reviews/demo-smartwatch-ultra-3": {
-  "orderId": "demo-smartwatch-ultra-3",
-  "customerId": "demo",
-  "customerName": "Mateus Reis",
-  "rating": 2,
-  "comment": "A pulseira soltou na primeira semana. A loja trocou, mas deu trabalho.",
-  "createdAt": "__now-23d__"
+  "ratingSum": 0,
+  "ratingCount": 0
  },
  "offers/demo-smartwatch-ultra": {
   "storeId": "alfa-eletronicos",
@@ -1711,13 +1268,5 @@
    "imageUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuB5hAIRm6a2Xjha8LI-i2-sWcPi4c_7dTTuRh9nK3fmtKuL5gpnZ0uZYJi3doyef0nQNmxMuxkerQXIZ3JtT-5vvluzmEUrJ_aOuS7OQ1-bd_nSoLwAg1KYNF8z8IeIxnMubMV9fwnWEX3u1hsGFcyApalNHQ5yBhNOyY2__j4983QqQRaVIUi2WT5dUcJAXrFqGIwj2g2FIT0Pn9btMxPDPlmb9B8zXUtJdDGbcuH0vbjuLR5pSFsYkA"
   },
   "supportWhatsapp": null
- },
- "stores/esporte-cia/reviews/demo-1": {
-  "orderId": "demo-1",
-  "customerId": "demo",
-  "customerName": "Marcos Silva",
-  "rating": 5,
-  "comment": "O motoboy chegou em 40 minutos aqui no Tomba. Tênis impecável e original! Recomendo muito.",
-  "createdAt": "__now-1d__"
  }
 }

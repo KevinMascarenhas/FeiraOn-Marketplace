@@ -378,6 +378,7 @@ class _InfoCard extends StatelessWidget {
                   _Stat(
                     top: RatingLabel(
                       rating: hub.rating,
+                      count: hub.reviewCount,
                       style: AppText.labelLg,
                     ),
                     label: 'Avaliação',

@@ -3,16 +3,15 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 
-/// Marca do FeiraOn: selo verde com a sacola + "FeiraOn" + slogan.
+/// Marca do FeiraOn nas cores da bandeira de Feira de Santana: selo verde
+/// com a sacola branca e filete vermelho + "Feira" (verde) "On" (vermelho)
+/// + slogan.
 class FeiraOnLogo extends StatelessWidget {
   const FeiraOnLogo({this.height = 32, this.showSlogan = true, super.key});
 
   /// Altura do selo; o texto acompanha.
   final double height;
   final bool showSlogan;
-
-  static const _darkGreen = Color(0xFF0B3B24);
-  static const _gold = Color(0xFFF5A623);
 
   @override
   Widget build(BuildContext context) {
@@ -23,14 +22,29 @@ class FeiraOnLogo extends StatelessWidget {
         Container(
           width: height,
           height: height,
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: _darkGreen,
+            color: AppColors.flagGreen,
             borderRadius: BorderRadius.circular(height * 0.25),
           ),
-          child: Icon(
-            Icons.local_mall,
-            color: AppColors.tertiaryFixedDim,
-            size: height * 0.62,
+          child: Stack(
+            children: [
+              Center(
+                child: Icon(
+                  Icons.local_mall,
+                  color: AppColors.flagWhite,
+                  size: height * 0.58,
+                ),
+              ),
+              // Filete vermelho na base do selo, como na bandeira.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: height * 0.14,
+                child: const ColoredBox(color: AppColors.flagRed),
+              ),
+            ],
           ),
         ),
         SizedBox(width: height * 0.2),
@@ -43,11 +57,11 @@ class FeiraOnLogo extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: 'Feira',
-                    style: TextStyle(color: _darkGreen),
+                    style: TextStyle(color: AppColors.primary),
                   ),
                   TextSpan(
                     text: 'On',
-                    style: TextStyle(color: _gold),
+                    style: TextStyle(color: AppColors.flagRed),
                   ),
                 ],
               ),
