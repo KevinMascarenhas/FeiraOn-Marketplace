@@ -1,5 +1,6 @@
 import 'package:feiraon/data/catalog/listing_codec.dart';
 import 'package:feiraon/data/repositories/catalog_repository.dart';
+import 'package:feiraon/domain/models/coordinates.dart';
 import 'package:feiraon/domain/models/review.dart';
 import 'package:feiraon/ui/search/view_models/search_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +13,8 @@ CatalogRepository _catalog() {
       'segment': 'Vestuário masculino e feminino',
       'categoryIds': ['moda'],
       'address': {'street': 'Av. Getúlio Vargas', 'number': '1', 'neighborhood': 'Getúlio Vargas'},
-      'distanceKm': 0.8,
+      'latitude': -12.2644, // ~0,8 km do usuário
+      'longitude': -38.9597,
       'ratingSum': 14,
       'ratingCount': 3,
     }),
@@ -21,7 +23,8 @@ CatalogRepository _catalog() {
       'segment': 'Acessórios de celular',
       'categoryIds': ['eletronicos'],
       'address': {'street': 'Rua A', 'number': '2', 'neighborhood': 'Kalilândia'},
-      'distanceKm': 6.0,
+      'latitude': -12.3112, // ~6 km do usuário
+      'longitude': -38.9597,
       'ratingSum': 7,
       'ratingCount': 2,
     }),
@@ -64,7 +67,11 @@ CatalogRepository _catalog() {
       'stock': 5,
     }),
   ];
-  return CatalogRepository(products: products, stores: stores);
+  // Usuário na Praça da Bandeira: a distância das lojas sai do GPS.
+  return CatalogRepository(
+    products: products,
+    stores: stores,
+  ).withDistancesFrom(const Coordinates(-12.2572, -38.9597));
 }
 
 void main() {

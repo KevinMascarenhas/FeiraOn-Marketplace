@@ -115,7 +115,9 @@ abstract final class ListingCodec {
           map['neighborhood'] as String? ??
           store.address?.neighborhood ??
           'Feira de Santana',
-      distanceKm: (map['distanceKm'] as num?)?.toDouble() ?? 0,
+      // A distância nunca vem do banco: é calculada pelo GPS do usuário
+      // (`CatalogRepository.withDistancesFrom`).
+      distanceKm: 0,
       rating: store.ratingAverage,
       reviewCount: store.ratingCount,
       openLabel:
@@ -131,7 +133,7 @@ abstract final class ListingCodec {
       coverUrl: map['coverUrl'] as String? ?? store.bannerUrl,
       landmark: map['landmark'] as String?,
       about: map['about'] as String? ?? store.description,
-      hubId: map['hubId'] as String?,
+      hubId: store.hubId,
       boxLocation: map['boxLocation'] as String?,
       boxNote: map['boxNote'] as String?,
     );

@@ -4,7 +4,6 @@
   "iconName": "checkroom",
   "sortOrder": 0,
   "isActive": true,
-  "storeCount": 84,
   "tone": "primary",
   "isPopular": true,
   "fastDelivery": false,
@@ -15,7 +14,6 @@
   "iconName": "devices",
   "sortOrder": 1,
   "isActive": true,
-  "storeCount": 52,
   "tone": "highlight",
   "isPopular": true,
   "fastDelivery": true,
@@ -26,7 +24,6 @@
   "iconName": "home",
   "sortOrder": 2,
   "isActive": true,
-  "storeCount": 46,
   "tone": "neutral",
   "isPopular": false,
   "fastDelivery": false,
@@ -37,7 +34,6 @@
   "iconName": "spa",
   "sortOrder": 3,
   "isActive": true,
-  "storeCount": 38,
   "tone": "primary",
   "isPopular": false,
   "fastDelivery": true,
@@ -48,7 +44,6 @@
   "iconName": "restaurant",
   "sortOrder": 4,
   "isActive": true,
-  "storeCount": 95,
   "tone": "highlight",
   "isPopular": true,
   "fastDelivery": true,
@@ -59,7 +54,6 @@
   "iconName": "fitness_center",
   "sortOrder": 5,
   "isActive": true,
-  "storeCount": 27,
   "tone": "neutral",
   "isPopular": false,
   "fastDelivery": false,
@@ -70,7 +64,6 @@
   "iconName": "home_repair_service",
   "sortOrder": 6,
   "isActive": true,
-  "storeCount": 31,
   "tone": "neutral",
   "isPopular": false,
   "fastDelivery": false,
@@ -81,7 +74,6 @@
   "iconName": "directions_car",
   "sortOrder": 7,
   "isActive": true,
-  "storeCount": 22,
   "tone": "primary",
   "isPopular": false,
   "fastDelivery": false,
@@ -92,10 +84,129 @@
   "iconName": "build",
   "sortOrder": 8,
   "isActive": true,
-  "storeCount": 39,
   "tone": "highlight",
   "isPopular": false,
   "fastDelivery": true,
+  "hasDeals": false
+ },
+ "categories/calcados": {
+  "name": "Calçados",
+  "iconName": "footprint",
+  "sortOrder": 9,
+  "isActive": true,
+  "tone": "primary",
+  "isPopular": false,
+  "fastDelivery": false,
+  "hasDeals": false
+ },
+ "categories/hortifruti": {
+  "name": "Hortifruti",
+  "iconName": "eco",
+  "sortOrder": 10,
+  "isActive": true,
+  "tone": "primary",
+  "isPopular": false,
+  "fastDelivery": false,
+  "hasDeals": false
+ },
+ "categories/mercearia": {
+  "name": "Mercearia",
+  "iconName": "local_grocery_store",
+  "sortOrder": 11,
+  "isActive": true,
+  "tone": "primary",
+  "isPopular": false,
+  "fastDelivery": false,
+  "hasDeals": false
+ },
+ "categories/carnes": {
+  "name": "Carnes e peixes",
+  "iconName": "set_meal",
+  "sortOrder": 12,
+  "isActive": true,
+  "tone": "primary",
+  "isPopular": false,
+  "fastDelivery": false,
+  "hasDeals": false
+ },
+ "categories/padaria": {
+  "name": "Padaria e doces",
+  "iconName": "bakery_dining",
+  "sortOrder": 13,
+  "isActive": true,
+  "tone": "primary",
+  "isPopular": false,
+  "fastDelivery": false,
+  "hasDeals": false
+ },
+ "categories/bebidas": {
+  "name": "Bebidas",
+  "iconName": "local_bar",
+  "sortOrder": 14,
+  "isActive": true,
+  "tone": "primary",
+  "isPopular": false,
+  "fastDelivery": false,
+  "hasDeals": false
+ },
+ "categories/farmacia": {
+  "name": "Farmácia e saúde",
+  "iconName": "medication",
+  "sortOrder": 15,
+  "isActive": true,
+  "tone": "primary",
+  "isPopular": false,
+  "fastDelivery": false,
+  "hasDeals": false
+ },
+ "categories/pet": {
+  "name": "Pet shop",
+  "iconName": "pets",
+  "sortOrder": 16,
+  "isActive": true,
+  "tone": "primary",
+  "isPopular": false,
+  "fastDelivery": false,
+  "hasDeals": false
+ },
+ "categories/papelaria": {
+  "name": "Papelaria e livros",
+  "iconName": "menu_book",
+  "sortOrder": 17,
+  "isActive": true,
+  "tone": "primary",
+  "isPopular": false,
+  "fastDelivery": false,
+  "hasDeals": false
+ },
+ "categories/infantil": {
+  "name": "Bebês e brinquedos",
+  "iconName": "toys",
+  "sortOrder": 18,
+  "isActive": true,
+  "tone": "primary",
+  "isPopular": false,
+  "fastDelivery": false,
+  "hasDeals": false
+ },
+ "categories/artesanato": {
+  "name": "Artesanato",
+  "iconName": "palette",
+  "sortOrder": 19,
+  "isActive": true,
+  "tone": "primary",
+  "isPopular": false,
+  "fastDelivery": false,
+  "hasDeals": false
+ },
+ "categories/joias": {
+  "name": "Joias e óticas",
+  "iconName": "diamond",
+  "sortOrder": 20,
+  "isActive": true,
+  "tone": "primary",
+  "isPopular": false,
+  "fastDelivery": false,
   "hasDeals": false
  },
  "hubs/feiraguai": {
@@ -103,32 +214,11 @@
   "shortName": "Feiraguai",
   "area": "Praça da Bandeira • Centro",
   "coverUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuB56LJd2wMZKMohxDRuEdvGBxxeuB-aueHpOygjKGF9vQIA87yLH9MjTIMTfKPdd_gCw4HWqUir6gvrEjeOfBhJCSiCYzpSBnx4kvL8Fs3WR0Wu0-MVO_P0BoseplHhm5zpC7vQDNMGJE_iVFOsxO81FbZ4tRHVYshF8sDtKPDvaelBxBAaUdPbBWdz_DsPvQ1v0O41DYwWK9JnA-ImdsN6GF-uVCEy2T2zJ86XtWV_2PX0ZLIx6n0rwg",
-  "storeCount": 120,
   "segment": "Box, Moda & Eletrônicos",
   "segmentIcon": "storefront",
   "address": "Praça Presidente Médici (Praça da Bandeira) - Centro, Feira de Santana - BA",
   "description": "O maior polo comercial a céu aberto do interior da Bahia, reunindo centenas de boxes especializados em eletrônicos, vestuário, calçados e variedades com pronta entrega e preços imbatíveis.",
-  "badge": "Mais visitado",
   "openLabel": "Circuito Ativo Hoje até 18h",
-  "historyLabel": "+40 Anos de História",
-  "departments": [
-   {
-    "label": "Eletrônicos & Games",
-    "icon": "devices"
-   },
-   {
-    "label": "Moda & Acessórios",
-    "icon": "apparel"
-   },
-   {
-    "label": "Calçados",
-    "icon": "footprint"
-   },
-   {
-    "label": "Assistência Técnica",
-    "icon": "build"
-   }
-  ],
   "offerProductIds": [
    "fone-pro-tws",
    "old-skool",
@@ -146,15 +236,11 @@
   "shortName": "Boulevard Shopping Feira",
   "area": "Av. João Durval • Caseb",
   "coverUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuCHO3n7rFAXQ6c_PWkRiJr3BAgB64553ara_z8Di_pyndaR-UlIR_aaLicU_SF3r4Cd4JkUQgM5n4HOxYek4lCva3I_WMFADWz2JEIWRUdzwvszbvQKLzntsbd4HifHeoArGHW4QVk6vwCFTP5lcZwlnIPj2OAIG5vnE2QOgP0RwYVQqRPJoxr9fq13C5BSjFaPDtls8Nu_x95yCmCXC9829Ap-hNTDG-SgfSQa1acUXNZWirVwDZbLXg",
-  "storeCount": 85,
   "segment": "Grandes marcas e lazer",
   "segmentIcon": "shopping_bag",
   "address": "Av. João Durval Carneiro - Caseb, Feira de Santana - BA",
   "description": "Shopping com grandes marcas, praça de alimentação e lazer para toda a família.",
-  "badge": null,
   "openLabel": "Aberto hoje",
-  "historyLabel": null,
-  "departments": [],
   "offerProductIds": [],
   "storeIds": [],
   "sortOrder": 1
@@ -164,15 +250,11 @@
   "shortName": "Polo Fraga Maia",
   "area": "Av. Fraga Maia • Mangabeira",
   "coverUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuAis-XbKdYkLNM2AreQzCqtUuNC4rNKWPt63qqZAauz2SEZA3yhjAA16TZdi0HkZGyOeHTFkDB7QUfKsHYD9_SGfUm1_VRSnlFOfWSvpG79VenvCkA3hDrGVXtv7CQEwp7ms5kEDMONEBReQ1nkZv6lT0vhIMtT2xZcp9Cl7u7YRnVv24d5KC_x2Pxp9odB8yIvWrL2yHljvbMsXs75-50i2AF6l3bm8AWwanpk1t0edv4qL4-f5ysF3w",
-  "storeCount": 42,
   "segment": "Gastronomia & Pubs",
   "segmentIcon": "restaurant",
   "address": "Av. Fraga Maia - Mangabeira, Feira de Santana - BA",
   "description": "Restaurantes, bares e pubs ao longo da Av. Fraga Maia.",
-  "badge": null,
   "openLabel": "Aberto hoje",
-  "historyLabel": null,
-  "departments": [],
   "offerProductIds": [],
   "storeIds": [],
   "sortOrder": 2
@@ -182,15 +264,11 @@
   "shortName": "Comércio da Marechal",
   "area": "Rua Marechal Deodoro • Centro",
   "coverUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuAoR-Md3SGGiUh_R4rhkCsMbSaQQ3OuWSnFy-mi2adPIHeqohijcc_8O1lEaGMlsoxaLK7v09chRtYnhSubDelQ9CHoxpMr0ZFGsBaxNYDCyLIalOSi4ngH1rICQQ_fBchOtK8jbtuZnMsoNzZv6Sueh5vQ7oTVnG_U3xFg6seFYp5ckMA8olHYpgJCo_x3VBeXmZP8REIB4P2nyQsFzq4JgxvTOcqFpkd8M1Msg8ND3uuHYWi8deOUEw",
-  "storeCount": 64,
   "segment": "Varejo tradicional",
   "segmentIcon": "store",
   "address": "Rua Marechal Deodoro - Centro, Feira de Santana - BA",
   "description": "O varejo tradicional do Centro: lojas de rua com tudo o que a cidade precisa.",
-  "badge": null,
   "openLabel": "Aberto hoje",
-  "historyLabel": null,
-  "departments": [],
   "offerProductIds": [],
   "storeIds": [],
   "sortOrder": 3
@@ -216,7 +294,8 @@
   },
   "categoryIds": [
    "moda",
-   "esportes"
+   "esportes",
+   "calcados"
   ],
   "offersDelivery": true,
   "offersPickup": true,
@@ -230,14 +309,9 @@
   "initials": "EC",
   "segment": "Artigos esportivos e calçados",
   "neighborhood": "Centro",
-  "distanceKm": 1.2,
   "openLabel": "Aberto até às 19h",
   "closesAt": "19:00",
-  "tag": "Entrega Hoje",
-  "tagHighlighted": false,
-  "logoBadge": "OFICIAL",
-  "productCount": 18,
-  "favoritePerk": "Mais de 120 produtos cadastrados",
+  "logoBadge": null,
   "icon": "sports_soccer",
   "coverUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuAxitDc8KIJyR77QkxqJafA_nx6DXU-SpvrUOsqWPCAiljsEnsSidhdkwvWftA6U24N6oYMbPutOUP142-fvJdLRkKXpcHjySVWvyYrlIWisdw20vji4CCkPrSPDXYk10W66H0Ky9JWxzulPjG3cQdka1gYA4iPsaHVMCUuFYHGEIDDBF4zXNPpgU5kaTAykm1lsSvqhzXKtn_wmjNreOIDbrMH96EAmCjrXa6l8TfdQ5UGa76qjNPX_g",
   "landmark": "Próximo à Praça da Bandeira",
@@ -246,7 +320,10 @@
   "boxLocation": null,
   "boxNote": null,
   "isFeatured": true,
-  "sortOrder": 0
+  "sortOrder": 0,
+  "verified": false,
+  "latitude": -12.2572,
+  "longitude": -38.9597
  },
  "stores/king-modas": {
   "ownerId": "demo",
@@ -282,14 +359,9 @@
   "initials": "KM",
   "segment": "Vestuário masculino e feminino",
   "neighborhood": "Getúlio Vargas",
-  "distanceKm": 0.8,
   "openLabel": "Aberto até às 18h30",
   "closesAt": "18:30",
-  "tag": "Retirada Grátis",
-  "tagHighlighted": true,
   "logoBadge": null,
-  "productCount": 64,
-  "favoritePerk": "Cupom de 10% no 1º pedido",
   "icon": "checkroom",
   "coverUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuBanmjxuKVljbq31GqZmNFSZmz1-UIHM3_OVM1oGbpBi1qBy6yvDOZMMkShC3DQORqzVqhp11Fv0eiBi3QfFimp_BKdCihkMuOa42RROuw_Gdstx23PmpmMzLFnxpcSEue5jyhJZ6eBrbIGSqNJFCt9c4ofjp3IQ0LrgUzASm-ASpzb-Shwn4JAoJUO-HcATUKeqF-_wU9E5ojgLe1DojwOaWg-OV6N2wnTLKEa2Q_ke2uc3cTSNpvvGg",
   "landmark": null,
@@ -298,7 +370,10 @@
   "boxLocation": null,
   "boxNote": null,
   "isFeatured": true,
-  "sortOrder": 1
+  "sortOrder": 1,
+  "verified": false,
+  "latitude": -12.2631,
+  "longitude": -38.964
  },
  "stores/tech-cell": {
   "ownerId": "demo",
@@ -334,14 +409,9 @@
   "initials": "TC",
   "segment": "Smartphones, cabos e assistência rápida",
   "neighborhood": "Kalilândia",
-  "distanceKm": 2.1,
   "openLabel": "Aberto até às 18h",
   "closesAt": "18:00",
-  "tag": "Entrega Expressa",
-  "tagHighlighted": false,
   "logoBadge": null,
-  "productCount": 42,
-  "favoritePerk": null,
   "icon": "phonelink_ring",
   "coverUrl": null,
   "landmark": null,
@@ -350,7 +420,10 @@
   "boxLocation": null,
   "boxNote": null,
   "isFeatured": true,
-  "sortOrder": 2
+  "sortOrder": 2,
+  "verified": false,
+  "latitude": -12.2545,
+  "longitude": -38.9486
  },
  "stores/pe-no-chao": {
   "ownerId": "demo",
@@ -372,7 +445,8 @@
    "isDefault": false
   },
   "categoryIds": [
-   "moda"
+   "moda",
+   "calcados"
   ],
   "offersDelivery": true,
   "offersPickup": true,
@@ -386,14 +460,9 @@
   "initials": "PC",
   "segment": "Calçados Femininos",
   "neighborhood": "Centro • Praça da Bandeira",
-  "distanceKm": 1.5,
   "openLabel": "Aberto agora",
   "closesAt": null,
-  "tag": "Frete Grátis",
-  "tagHighlighted": false,
   "logoBadge": null,
-  "productCount": 37,
-  "favoritePerk": null,
   "icon": "footprint",
   "coverUrl": null,
   "landmark": null,
@@ -402,7 +471,10 @@
   "boxLocation": null,
   "boxNote": null,
   "isFeatured": true,
-  "sortOrder": 3
+  "sortOrder": 3,
+  "verified": false,
+  "latitude": -12.2575,
+  "longitude": -38.9593
  },
  "stores/feiraguai-imports": {
   "ownerId": "demo",
@@ -428,14 +500,9 @@
   "initials": "FI",
   "segment": "Acessórios & Variedades",
   "neighborhood": "Feiraguai",
-  "distanceKm": 1.4,
   "openLabel": "Aberto agora",
   "closesAt": null,
-  "tag": "Pix & Cartão",
-  "tagHighlighted": false,
   "logoBadge": "BOX 42",
-  "productCount": 80,
-  "favoritePerk": null,
   "icon": "devices",
   "coverUrl": null,
   "landmark": null,
@@ -444,7 +511,10 @@
   "boxLocation": "Box 42 - Corredor B",
   "boxNote": "⚡ Retirada Balcão em 15 min",
   "isFeatured": true,
-  "sortOrder": 4
+  "sortOrder": 4,
+  "verified": false,
+  "latitude": -12.2566,
+  "longitude": -38.9581
  },
  "stores/alfa-eletronicos": {
   "ownerId": "demo",
@@ -469,14 +539,9 @@
   "initials": "AE",
   "segment": "Acessórios de Celular & Controles",
   "neighborhood": "Feiraguai",
-  "distanceKm": 1.4,
   "openLabel": "Aberto agora",
   "closesAt": null,
-  "tag": null,
-  "tagHighlighted": false,
   "logoBadge": null,
-  "productCount": 55,
-  "favoritePerk": null,
   "icon": "sports_esports",
   "coverUrl": null,
   "landmark": null,
@@ -485,7 +550,10 @@
   "boxLocation": "Box 115 - Corredor D",
   "boxNote": "🔧 Troca de tela e película",
   "isFeatured": false,
-  "sortOrder": 105
+  "sortOrder": 105,
+  "verified": false,
+  "latitude": -12.2568,
+  "longitude": -38.9579
  },
  "stores/bahia-tenis": {
   "ownerId": "demo",
@@ -496,7 +564,8 @@
   "whatsapp": null,
   "address": null,
   "categoryIds": [
-   "moda"
+   "moda",
+   "calcados"
   ],
   "offersDelivery": true,
   "offersPickup": true,
@@ -510,14 +579,9 @@
   "initials": "BT",
   "segment": "Calçados & Streetwear",
   "neighborhood": "Feiraguai",
-  "distanceKm": 1.4,
   "openLabel": "Aberto agora",
   "closesAt": null,
-  "tag": null,
-  "tagHighlighted": false,
   "logoBadge": null,
-  "productCount": 70,
-  "favoritePerk": null,
   "icon": "footprint",
   "coverUrl": null,
   "landmark": null,
@@ -526,7 +590,10 @@
   "boxLocation": "Box 78 - Corredor C",
   "boxNote": "👟 Grade completa 34 ao 43",
   "isFeatured": false,
-  "sortOrder": 106
+  "sortOrder": 106,
+  "verified": false,
+  "latitude": -12.2564,
+  "longitude": -38.9583
  },
  "products/air-force-1": {
   "storeId": "esporte-cia",
@@ -566,12 +633,7 @@
   "categoryLabel": "Calçados Masculinos e Unissex",
   "shortInfo": "Tamanhos: 38 ao 43",
   "cardBadge": "Novo",
-  "searchNote": {
-   "icon": "bolt",
-   "label": "Pronto em 45 min",
-   "trailing": "Retirada no Centro",
-   "tone": "primary"
-  },
+  "searchNote": null,
   "boxNote": null,
   "favoriteNote": {
    "icon": "store",
@@ -658,12 +720,7 @@
   "categoryLabel": "Calçados Esportivos",
   "shortInfo": "Corrida e caminhada",
   "cardBadge": null,
-  "searchNote": {
-   "icon": "moped",
-   "label": "Entrega Hoje",
-   "trailing": "Frete R$ 7,90",
-   "tone": "secondary"
-  },
+  "searchNote": null,
   "boxNote": null,
   "favoriteNote": null,
   "sizes": [
@@ -721,12 +778,7 @@
   "categoryLabel": "Calçados Casuais",
   "shortInfo": "Tamanhos: 37 ao 44",
   "cardBadge": null,
-  "searchNote": {
-   "icon": "local_shipping",
-   "label": "Frete Grátis acima de R$ 90",
-   "trailing": "Pertinho de você",
-   "tone": "highlight"
-  },
+  "searchNote": null,
   "boxNote": null,
   "favoriteNote": null,
   "sizes": [
@@ -1224,14 +1276,9 @@
   "thumbUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuAkJ0ReV70wCueLJ-A_vN6FIcXig6wQvSWK-j9UTkABiHKJG4pF9TyEyhQzgXfqIgn6zJSmN16s-5VT1ICOjYY1FBSm_PVuutNZoQS26bGpx-RqFYSGqbUnKnFWIjBRZsCrFXcD_O-ctrSEinKM2va9lYtYU2N34McA2VOiLfWmpkmLak1JpvzixqVFZFvEiTNnPhBljleAFfhR95FDqAE9BZKkMq8JiNrU7YqBtmkLlp7JntxlUGF8mQ",
   "categoryLabel": "Smartwatches",
   "shortInfo": null,
-  "cardBadge": "Top 1",
+  "cardBadge": null,
   "searchNote": null,
-  "boxNote": {
-   "icon": "verified",
-   "label": "Garantia FeiraOn",
-   "trailing": null,
-   "tone": "primary"
-  },
+  "boxNote": null,
   "favoriteNote": null,
   "sizes": [],
   "defaultSize": null,

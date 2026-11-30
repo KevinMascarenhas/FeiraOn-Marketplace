@@ -9,7 +9,9 @@ import '../../../domain/models/offer.dart';
 import '../../../domain/models/order.dart';
 import '../../../domain/models/product.dart';
 import '../../../domain/models/store.dart';
+import '../../../domain/models/store_legal.dart';
 import '../../../utils/app_exception.dart';
+import '../../../utils/documents.dart';
 import '../../../utils/formatters.dart';
 
 // =====================================================================
@@ -29,14 +31,14 @@ final sellerStoreProvider = StreamProvider.autoDispose<Store?>((ref) {
   return ref.watch(storeRepositoryProvider).watchById(storeId);
 });
 
-/// Campos de vitrine da loja (segmento) para o formulário.
-final sellerStoreRawProvider = StreamProvider.autoDispose<Map<String, dynamic>>(
-  (ref) {
-    final storeId = ref.watch(sellerStoreIdProvider);
-    if (storeId == null) return Stream.value(const {});
-    return ref.watch(storeRepositoryProvider).watchRawById(storeId);
-  },
-);
+/// Documento da loja (CNPJ/CPF), para o formulário. `null` = não tem.
+final sellerStoreLegalProvider = StreamProvider.autoDispose<StoreLegal?>((
+  ref,
+) {
+  final storeId = ref.watch(sellerStoreIdProvider);
+  if (storeId == null) return Stream.value(null);
+  return ref.watch(storeRepositoryProvider).watchLegal(storeId);
+});
 
 final sellerProductsProvider = StreamProvider.autoDispose<List<Product>>((ref) {
   final storeId = ref.watch(sellerStoreIdProvider);
@@ -135,7 +137,12 @@ class StoreForm {
     required this.offersPickup,
     required this.deliveryFee,
     required this.minOrder,
+    required this.documentType,
+    required this.document,
     this.isOpen = true,
+    this.hubId,
+    this.latitude,
+    this.longitude,
   });
 
   final String name;
@@ -153,15 +160,35 @@ class StoreForm {
   final String deliveryFee;
   final String minOrder;
   final bool isOpen;
+
+  /// CNPJ ou CPF da loja (obrigatório; fica na área privada).
+  final StoreDocumentType documentType;
+  final String document;
+
+  /// Polo comercial escolhido (`null` = nenhum).
+  final String? hubId;
+
+  /// Localização da loja pelo GPS (opcional; sem ela a loja não aparece em
+  /// "Lojas próximas").
+  final double? latitude;
+  final double? longitude;
+
+  StoreLegal get legal =>
+      StoreLegal(documentType: documentType, document: onlyDigits(document));
 }
 
 /// Valida o formulário e devolve a mensagem do primeiro erro.
 String? validateStoreForm(StoreForm form) {
   if (form.name.trim().length < 3) return 'Informe o nome da loja.';
-  if (form.segment.trim().isEmpty) {
-    return 'Descreva o que a loja vende (ex.: "Hortifruti e temperos").';
+  if (form.categoryIds.isEmpty || form.segment.trim().isEmpty) {
+    return 'Escolha o que a loja vende (pelo menos uma opção).';
   }
-  if (form.categoryIds.isEmpty) return 'Escolha pelo menos uma categoria.';
+  if (onlyDigits(form.document).isEmpty) {
+    return 'Informe o ${form.documentType.label} da loja.';
+  }
+  if (!form.legal.isValid) {
+    return '${form.documentType.label} inválido. Confira os números.';
+  }
   if (!form.offersDelivery && !form.offersPickup) {
     return 'A loja precisa fazer entrega, retirada ou as duas.';
   }
@@ -206,6 +233,9 @@ Store storeFromForm(StoreForm form, {Store? base, String ownerId = ''}) {
         : 0,
     minOrderCents: parseCents(form.minOrder) ?? 0,
     isOpen: form.isOpen,
+    hubId: form.hubId,
+    latitude: form.latitude,
+    longitude: form.longitude,
   );
 }
 
@@ -259,9 +289,14 @@ class StoreFormViewModel extends Notifier<SaveState> {
           uid: uid,
           store: store,
           segment: form.segment.trim(),
+          legal: form.legal,
         );
       } else {
-        await repository.update(store, segment: form.segment.trim());
+        await repository.update(
+          store,
+          segment: form.segment.trim(),
+          legal: form.legal,
+        );
       }
       if (ref.mounted) state = const SaveState();
       return true;
@@ -447,7 +482,8 @@ final productFormViewModelProvider =
 // Pedidos da loja
 // =====================================================================
 
-/// Próximos status possíveis (ciclo da seção 3.8 do doc de entidades).
+/// Próximos status que a LOJA pode dar (ciclo da seção 3.8 do doc de
+/// entidades). "Entregue" é o cliente quem confirma, em "Meus pedidos".
 List<OrderStatus> nextStatuses(Order order) => switch (order.status) {
   OrderStatus.pending => [OrderStatus.confirmed, OrderStatus.canceled],
   OrderStatus.confirmed => [OrderStatus.preparing, OrderStatus.canceled],
@@ -456,10 +492,10 @@ List<OrderStatus> nextStatuses(Order order) => switch (order.status) {
         ? OrderStatus.readyForPickup
         : OrderStatus.outForDelivery,
   ],
-  OrderStatus.outForDelivery || OrderStatus.readyForPickup => [
-    OrderStatus.delivered,
-  ],
-  OrderStatus.delivered || OrderStatus.canceled => const [],
+  OrderStatus.outForDelivery ||
+  OrderStatus.readyForPickup ||
+  OrderStatus.delivered ||
+  OrderStatus.canceled => const [],
 };
 
 /// Texto do botão que leva o pedido para [status].

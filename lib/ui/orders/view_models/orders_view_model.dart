@@ -8,6 +8,7 @@ import '../../../domain/models/listings.dart';
 import '../../../domain/models/order.dart';
 import '../../../domain/models/review.dart';
 import '../../../utils/app_exception.dart';
+import '../../cart/view_models/cart_view_model.dart';
 
 // `orderNumber` mora no model; reexportado para as telas que já o usam.
 export '../../../domain/models/order.dart' show orderNumber;
@@ -65,6 +66,48 @@ class OrdersViewModel extends Notifier<OrdersTab> {
     } on AppException catch (e) {
       return e.message;
     }
+  }
+
+  /// Cliente confirma que recebeu (entrega) ou retirou o pedido.
+  /// Devolve a mensagem de erro, ou `null` se deu certo.
+  Future<String?> confirmDelivery(OrderListing order) async {
+    if (order.orderId.isEmpty || !order.awaitingConfirmation) {
+      return 'Este pedido ainda não pode ser marcado como entregue.';
+    }
+    final orders = ref.read(orderRepositoryProvider);
+    final notifications = ref.read(notificationRepositoryProvider);
+    final ownerId = ref
+        .read(catalogRepositoryProvider)
+        .storeById(order.storeId)
+        ?.store
+        .ownerId;
+    try {
+      await orders.updateStatus(order.orderId, OrderStatus.delivered);
+      if (ownerId != null) {
+        await notifications.send(
+          ownerId,
+          AppNotification.deliveryConfirmed(order.orderId),
+        );
+      }
+      return null;
+    } on AppException catch (e) {
+      return e.message;
+    }
+  }
+
+  /// "Comprar de novo": coloca no carrinho os produtos do pedido que ainda
+  /// estão à venda e em estoque. Devolve quantos produtos entraram.
+  int buyAgain(OrderListing order) {
+    final catalog = ref.read(catalogRepositoryProvider);
+    final cart = ref.read(cartViewModelProvider.notifier);
+    var added = 0;
+    for (final item in order.items) {
+      final listing = catalog.productById(item.productId);
+      if (listing == null || !listing.product.inStock) continue;
+      cart.add(listing.product, quantity: item.quantity);
+      added++;
+    }
+    return added;
   }
 
   /// Cliente cancela um pedido que a loja ainda não confirmou.
@@ -146,6 +189,10 @@ OrderListing orderToListing(
     storeLocation: '${store?.neighborhood ?? 'Feira de Santana'} • FSA',
     status: order.status,
     productId: first?.productId ?? '',
+    items: [
+      for (final item in order.items)
+        (productId: item.productId, quantity: item.quantity),
+    ],
     productName: first == null
         ? 'Pedido'
         : others > 0

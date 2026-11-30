@@ -73,6 +73,30 @@ class ReviewsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
+          Text('Período', style: AppText.labelMd),
+          const SizedBox(height: AppSpacing.xs),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final period in ReviewPeriod.values) ...[
+                  if (period != ReviewPeriod.all)
+                    const SizedBox(width: AppSpacing.sm),
+                  FilterChipButton(
+                    label: period.label,
+                    icon: period == ReviewPeriod.all
+                        ? Icons.all_inclusive
+                        : Icons.calendar_today_outlined,
+                    selected: filter.period == period,
+                    onTap: () => viewModel.setPeriod(period),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text('Nota', style: AppText.labelMd),
+          const SizedBox(height: AppSpacing.xs),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(

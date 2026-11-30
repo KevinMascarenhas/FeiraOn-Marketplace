@@ -99,7 +99,11 @@ Fluxo de dependência: **View → ViewModel → Repository → Service → Fireb
 - **Ofertas** (`offers`) têm validade (`startsAt`/`endsAt`) e podem ser pausadas (`isActive`). Oferta válida substitui o preço no carrinho e no pedido. Cada produto tem no máximo uma oferta ativa.
 - **Pagamento** não passa pelo app no MVP: Pix, dinheiro ou cartão, combinado na entrega ou retirada.
 - **Tipos de conta:** `customer` (cliente), `seller` (lojista) e `admin`. O lojista tem `storeId` no perfil.
-- Status do pedido: `pending → confirmed → preparing → outForDelivery | readyForPickup → delivered`, e `canceled` a partir de `pending` ou `confirmed`.
+- Status do pedido: `pending → confirmed → preparing → outForDelivery | readyForPickup → delivered`, e `canceled` a partir de `pending` ou `confirmed`. A loja leva até `outForDelivery`/`readyForPickup`; **quem marca `delivered` é o cliente** ("Recebi o pedido" / "Já retirei" em Meus pedidos), e só então pode avaliar.
+- **Loja verificada:** o selo vem do campo `verified` da loja, que só o admin liga no console do Firebase (o app nunca grava; as regras bloqueiam). Toda loja precisa de **CNPJ ou CPF** válido no cadastro, guardado em `stores/{id}/private/legal` (só o dono e o admin leem).
+- **Sem números inventados:** contagem de lojas por categoria e por polo, nota (de lojas, produtos e polos) e distância são sempre calculadas dos dados reais. Campos como `storeCount`, `distanceKm` ou `rating` gravados no banco são ignorados.
+- **Localização:** a loja marca a posição pelo GPS no cadastro (`latitude`/`longitude`); o usuário libera a dele em "Lojas próximas" (Início), que mostra só lojas a até 2 km. Pacote `geolocator`; a posição do usuário fica em `userPositionProvider` e o `catalogRepositoryProvider` calcula as distâncias.
+- **Categorias:** "O que você vende?" no cadastro da loja é a escolha entre as categorias do banco (`categories`); a primeira escolhida vira o ramo principal (`segment`).
 
 ## Convenções de código
 
@@ -143,6 +147,9 @@ flutter run
 - Notificações dentro do app (`users/{uid}/notifications`): pedido novo avisa a loja, mudança de status avisa o cliente, cancelamento avisa a loja. Sino com contador na barra superior e tela `/notificacoes` (também pelo Perfil)
 - Web no computador: o app fica numa coluna central de até 1200 px (`WideScreenFrame`, no `builder` do `MaterialApp`)
 - Produto sem avaliação mostra "Esse produto ainda não possui avaliações" (`RatingLabel.noProductReviews`), nunca uma nota sem avaliações por trás
+- Tela de avaliações com todas as avaliações, filtro de período (7 dias, 30 dias, 3 meses, 1 ano) e de nota
+- Polo comercial no cadastro da loja; busca da aba Lojas acha polos; dentro do polo, chips de categoria filtram as lojas
+- Pedidos: nome da loja/produto abre o item; "Comprar de novo" põe os produtos no carrinho e abre o carrinho; o lojista vê o endereço de entrega em destaque com "Abrir no mapa"
 - Perfil: editar dados e foto, endereços, trocar senha, atalho para a área do lojista
 - Verificação de e-mail (link do Firebase Auth) exigida para comprar e vender
 - Avaliações de lojas **e produtos** (`stores/{id}/reviews`, `products/{id}/reviews`), uma por pedido entregue: seção na página do produto e na aba da loja, tela `/avaliacoes/:tipo/:id` com filtro por estrelas, e botão "Avaliar" para quem tem pedido entregue ainda sem avaliação. A nota exibida é sempre `ratingSum / ratingCount`
@@ -180,6 +187,9 @@ flutter run
 10. Ofertas e favoritos
 11. Perfil do consumidor
 12. Testes, validação e entrega
+
+**Próximas features (fase 2):**
+- Chamada de motoboys: a loja chama um motoboy para a entrega e o cliente acompanha o deslocamento dele no mapa em tempo real (app do motoboy grava a posição no Firestore; mapa com OpenStreetMap/`flutter_map`).
 
 ## Equipe
 

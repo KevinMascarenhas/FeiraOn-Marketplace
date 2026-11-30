@@ -1,4 +1,5 @@
 import 'address.dart';
+import 'coordinates.dart';
 
 /// Loja / barraca de um lojista — coleção `stores/{storeId}`.
 class Store {
@@ -20,8 +21,15 @@ class Store {
     this.isActive = true,
     this.ratingAverage = 0,
     this.ratingCount = 0,
+    this.verified = false,
+    this.latitude,
+    this.longitude,
+    this.hubId,
     this.createdAt,
   });
+
+  /// Valor padrão de `copyWith` para "não mexer" em campos que aceitam null.
+  static const _keep = Object();
 
   final String id;
   final String ownerId;
@@ -44,7 +52,24 @@ class Store {
   final bool isActive;
   final double ratingAverage;
   final int ratingCount;
+
+  /// Selo de loja verificada. Só o admin liga, no console do Firebase,
+  /// depois de conferir o documento (`stores/{id}/private/legal`). O app
+  /// nunca grava este campo.
+  final bool verified;
+
+  /// Posição da loja (GPS do lojista no cadastro), para "Lojas próximas".
+  final double? latitude;
+  final double? longitude;
+
+  /// Polo comercial da loja (`hubs/{id}`), ou `null`.
+  final String? hubId;
   final DateTime? createdAt;
+
+  /// Posição da loja, quando o lojista marcou no cadastro.
+  Coordinates? get location => latitude == null || longitude == null
+      ? null
+      : Coordinates(latitude!, longitude!);
 
   factory Store.fromMap(String id, Map<String, dynamic> map) => Store(
     id: id,
@@ -66,6 +91,10 @@ class Store {
     isActive: map['isActive'] as bool? ?? true,
     ratingAverage: _average(map),
     ratingCount: (map['ratingCount'] as num?)?.toInt() ?? 0,
+    verified: map['verified'] as bool? ?? false,
+    latitude: (map['latitude'] as num?)?.toDouble(),
+    longitude: (map['longitude'] as num?)?.toDouble(),
+    hubId: map['hubId'] as String?,
     createdAt: map['createdAt'] as DateTime?,
   );
 
@@ -95,6 +124,9 @@ class Store {
     int? minOrderCents,
     bool? isOpen,
     bool? isActive,
+    double? latitude,
+    double? longitude,
+    Object? hubId = _keep,
   }) => Store(
     id: id ?? this.id,
     ownerId: ownerId,
@@ -113,6 +145,10 @@ class Store {
     isActive: isActive ?? this.isActive,
     ratingAverage: ratingAverage,
     ratingCount: ratingCount,
+    verified: verified,
+    latitude: latitude ?? this.latitude,
+    longitude: longitude ?? this.longitude,
+    hubId: identical(hubId, _keep) ? this.hubId : hubId as String?,
     createdAt: createdAt,
   );
 
@@ -133,6 +169,10 @@ class Store {
     'isActive': isActive,
     'ratingAverage': ratingAverage,
     'ratingCount': ratingCount,
+    'latitude': latitude,
+    'longitude': longitude,
+    'hubId': hubId,
+    // `verified` fica de fora: só o admin grava (ver firestore.rules).
     'createdAt': createdAt,
   };
 }

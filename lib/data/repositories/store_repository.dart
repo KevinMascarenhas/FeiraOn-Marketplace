@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/models/app_user.dart';
 import '../../domain/models/store.dart';
+import '../../domain/models/store_legal.dart';
 import '../../utils/app_exception.dart';
 import '../catalog/listing_codec.dart';
 import '../services/firestore_service.dart';
@@ -36,17 +37,32 @@ class StoreRepository {
       .snapshots()
       .map((doc) => FirestoreService.normalize(doc.data() ?? const {}));
 
+  DocumentReference<Map<String, dynamic>> _legal(String storeId) => _firestore
+      .collection(FirestorePaths.storePrivate(storeId))
+      .doc(FirestorePaths.storeLegalDoc);
+
+  /// Documento da loja (CNPJ/CPF), só para o dono. `null` = ainda não tem
+  /// (lojas cadastradas antes do campo existir).
+  Stream<StoreLegal?> watchLegal(String storeId) =>
+      _legal(storeId).snapshots().map(
+        (doc) => doc.exists
+            ? StoreLegal.fromMap(FirestoreService.normalize(doc.data()!))
+            : null,
+      );
+
   // --- Área do lojista ---
 
   /// Cadastra a loja do usuário e o transforma em lojista, numa única
   /// gravação atômica (`stores/{id}` + `users/{uid}.role/storeId`).
   ///
   /// [segment] é o texto de vitrine exibido nos cards (ex.: "Hortifruti e
-  /// temperos"), ver `ListingCodec`.
+  /// temperos"), ver `ListingCodec`. [legal] (CNPJ ou CPF) vai para a área
+  /// privada da loja no mesmo batch: as regras não deixam criar loja sem ele.
   Future<String> createForOwner({
     required String uid,
     required Store store,
     required String segment,
+    required StoreLegal legal,
   }) => _guard(
     permissionMessage:
         'O cadastro foi recusado. Confirme seu e-mail (link enviado no '
@@ -62,7 +78,12 @@ class StoreRepository {
       'segment': segment,
       'initials': ListingCodec.initialsOf(store.name),
       'neighborhood': store.address?.neighborhood,
+      'verified': false,
       'createdAt': FieldValue.serverTimestamp(),
+    });
+    batch.set(_legal(ref.id), {
+      ...legal.toMap(),
+      'updatedAt': FieldValue.serverTimestamp(),
     });
     batch.update(_firestore.collection(FirestorePaths.users).doc(uid), {
       'role': UserRole.seller.name,
@@ -73,21 +94,31 @@ class StoreRepository {
   },
   );
 
-  /// Atualiza os dados da loja (painel do lojista).
-  Future<void> update(Store store, {String? segment}) => _guard(
-    () => _stores.doc(store.id).update({
-      ...store.toMap()
-        ..remove('createdAt')
-        ..remove('ownerId')
-        ..remove('isActive')
-        ..remove('ratingAverage')
-        ..remove('ratingCount'),
-      'initials': ListingCodec.initialsOf(store.name),
-      'neighborhood': store.address?.neighborhood,
-      'openLabel': store.isOpen ? 'Aberto agora' : 'Fechado agora',
-      'segment': ?segment,
-    }),
-  );
+  /// Atualiza os dados da loja (painel do lojista) e, com [legal], o
+  /// documento privado, no mesmo batch.
+  Future<void> update(Store store, {String? segment, StoreLegal? legal}) =>
+      _guard(() async {
+        final batch = _firestore.db.batch();
+        batch.update(_stores.doc(store.id), {
+          ...store.toMap()
+            ..remove('createdAt')
+            ..remove('ownerId')
+            ..remove('isActive')
+            ..remove('ratingAverage')
+            ..remove('ratingCount'),
+          'initials': ListingCodec.initialsOf(store.name),
+          'neighborhood': store.address?.neighborhood,
+          'openLabel': store.isOpen ? 'Aberto agora' : 'Fechado agora',
+          'segment': ?segment,
+        });
+        if (legal != null) {
+          batch.set(_legal(store.id), {
+            ...legal.toMap(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+        await batch.commit();
+      });
 
   /// Liga/desliga "Aberto agora".
   Future<void> setOpen(String storeId, bool isOpen) => _guard(

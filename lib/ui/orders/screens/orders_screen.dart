@@ -13,7 +13,6 @@ import '../../core/theme/app_text.dart';
 import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/external_links.dart';
 import '../../core/widgets/feiraon_logo.dart';
-import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../view_models/orders_view_model.dart';
@@ -239,11 +238,21 @@ class _OrderCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      order.storeName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.headlineSm,
+                    // Toque no nome abre a loja.
+                    InkWell(
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.radiusSm,
+                      ),
+                      onTap: () => _openStore(context, ref),
+                      child: Text(
+                        order.storeName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.headlineSm.copyWith(
+                          decoration: TextDecoration.underline,
+                          decorationColor: AppColors.outlineVariant,
+                        ),
+                      ),
                     ),
                     Row(
                       children: [
@@ -285,12 +294,15 @@ class _OrderCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.surfacePage,
+          // Toque no produto abre a página dele.
+          Material(
+            color: AppColors.surfacePage,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            child: InkWell(
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-            ),
+              onTap: () => _openProduct(context, ref),
+              child: Padding(
+            padding: const EdgeInsets.all(12),
             child: Row(
               children: [
                 NetImage(url: order.imageUrl, width: 64, height: 64, radius: 6),
@@ -343,7 +355,13 @@ class _OrderCard extends ConsumerWidget {
                     ],
                   ),
                 ),
+                const Icon(
+                  Icons.chevron_right,
+                  color: AppColors.textSecondary,
+                ),
               ],
+            ),
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -392,6 +410,15 @@ class _OrderCard extends ConsumerWidget {
                               foreground: AppColors.error,
                               shadow: const [],
                               onPressed: () => _cancel(context, ref),
+                            )
+                          : order.awaitingConfirmation
+                          // Quem marca como entregue é o cliente.
+                          ? PillButton(
+                              label: order.isPickup
+                                  ? 'Já retirei'
+                                  : 'Recebi o pedido',
+                              icon: Icons.check_circle_outline,
+                              onPressed: () => _confirmDelivery(context, ref),
                             )
                           : PillButton(
                               label: 'Acompanhar',
@@ -490,15 +517,72 @@ class _OrderCard extends ConsumerWidget {
     );
   }
 
+  /// Coloca os produtos do pedido no carrinho e abre o carrinho.
   void _buyAgain(BuildContext context, WidgetRef ref) {
-    final listing = ref
-        .read(catalogRepositoryProvider)
-        .productById(order.productId);
-    if (listing == null) {
+    final added = ref.read(ordersViewModelProvider.notifier).buyAgain(order);
+    if (added == 0) {
+      showAppSnack(
+        context,
+        'Os produtos deste pedido não estão mais disponíveis.',
+      );
+      return;
+    }
+    if (added < order.items.length) {
+      showAppSnack(
+        context,
+        'Alguns produtos do pedido não estão mais disponíveis.',
+      );
+    }
+    context.push(Routes.cart);
+  }
+
+  void _openStore(BuildContext context, WidgetRef ref) {
+    if (ref.read(catalogRepositoryProvider).storeById(order.storeId) == null) {
+      showAppSnack(context, 'Esta loja não está mais no FeiraOn.');
+      return;
+    }
+    context.push(Routes.store(order.storeId));
+  }
+
+  void _openProduct(BuildContext context, WidgetRef ref) {
+    final exists =
+        ref.read(catalogRepositoryProvider).productById(order.productId) !=
+        null;
+    if (!exists) {
       showAppSnack(context, 'Este produto não está mais disponível.');
       return;
     }
-    addToCart(context, ref, listing);
+    context.push(Routes.product(order.productId));
+  }
+
+  Future<void> _confirmDelivery(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(order.isPickup ? 'Já retirou o pedido?' : 'Recebeu o pedido?'),
+        content: Text(
+          'Confirme só se o pedido ${order.number} da ${order.storeName} '
+          'já está com você. Depois disso você pode avaliar a compra.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Ainda não'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Sim, recebi'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final error = await ref
+        .read(ordersViewModelProvider.notifier)
+        .confirmDelivery(order);
+    if (context.mounted) {
+      showAppSnack(context, error ?? 'Pedido entregue. Que tal avaliar?');
+    }
   }
 
   Future<void> _openReview(BuildContext context, WidgetRef ref) async {

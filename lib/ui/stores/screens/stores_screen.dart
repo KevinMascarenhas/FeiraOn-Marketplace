@@ -160,7 +160,8 @@ class StoresScreen extends ConsumerWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    '(${stores.length} lojas abertas)',
+                    '(${stores.where((s) => s.store.isOpen).length} de '
+                    '${stores.length} abertas agora)',
                     style: AppText.labelSm.copyWith(
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w500,
@@ -413,11 +414,25 @@ class StoreCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        store.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.headlineSm.copyWith(fontSize: 16),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              store.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.headlineSm.copyWith(fontSize: 16),
+                            ),
+                          ),
+                          if (store.store.verified) ...[
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.verified,
+                              size: 16,
+                              color: AppColors.primaryContainer,
+                            ),
+                          ],
+                        ],
                       ),
                       Text(
                         store.segment,

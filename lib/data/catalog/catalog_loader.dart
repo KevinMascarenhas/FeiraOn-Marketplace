@@ -125,7 +125,7 @@ class CatalogLoader {
         ),
     ];
 
-    // Contagem real de lojas por categoria (quando houver lojas nela).
+    // Contagem real de lojas por categoria (0 quando não há nenhuma).
     final storesPerCategory = <String, int>{};
     for (final s in storeListings) {
       for (final c in s.store.categoryIds) {
@@ -137,7 +137,7 @@ class CatalogLoader {
         ListingCodec.categoryFromMap(
           c.id,
           c.data,
-          storeCount: storesPerCategory[c.id],
+          storeCount: storesPerCategory[c.id] ?? 0,
         ),
     ];
 
@@ -169,15 +169,12 @@ class CatalogLoader {
     CatalogDoc doc,
     List<StoreListing> stores,
   ) {
-    final listed = List<String>.from(
-      doc.data['storeIds'] as List? ?? const [],
-    );
-    final ids = listed.isNotEmpty
-        ? listed
-        : [
-            for (final s in stores)
-              if (s.hubId == doc.id) s.id,
-          ];
+    // Lojas listadas no polo + lojas que escolheram o polo no cadastro.
+    final ids = {
+      ...List<String>.from(doc.data['storeIds'] as List? ?? const []),
+      for (final s in stores)
+        if (s.hubId == doc.id) s.id,
+    }.toList();
     var count = 0;
     var sum = 0.0;
     for (final s in stores) {
@@ -185,9 +182,16 @@ class CatalogLoader {
       count += s.reviewCount;
       sum += s.rating * s.reviewCount;
     }
+    // Só conta lojas que existem de verdade no catálogo.
+    final known = {for (final s in stores) s.id};
+    final present = [
+      for (final id in ids)
+        if (known.contains(id)) id,
+    ];
     return ListingCodec.hubFromMap(doc.id, {
       ...doc.data,
-      'storeIds': ids,
+      'storeIds': present,
+      'storeCount': present.length,
       'rating': count == 0 ? 0 : sum / count,
       'reviewCount': count,
     });

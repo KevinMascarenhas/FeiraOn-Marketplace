@@ -9,6 +9,7 @@ import '../../../utils/formatters.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/view_models/user_location_view_model.dart';
 import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/external_links.dart';
 import '../../core/widgets/listing_actions.dart';
@@ -145,7 +146,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 icon: Icons.near_me_outlined,
                 selected:
                     filters.maxDistanceKm == SearchFilters.quickMaxDistanceKm,
-                onTap: viewModel.toggleNearOnly,
+                onTap: () {
+                  // A distância depende da localização do usuário.
+                  if (ref.read(userPositionProvider) == null) {
+                    ref.read(userLocationViewModelProvider.notifier).request();
+                  }
+                  viewModel.toggleNearOnly();
+                },
               ),
               FilterChipButton(
                 label: (onStores && !state.sort.forStores)

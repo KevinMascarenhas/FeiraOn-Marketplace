@@ -10,6 +10,7 @@ import '../../../utils/formatters.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/view_models/user_location_view_model.dart';
 import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/listing_actions.dart';
@@ -75,6 +76,7 @@ class HomeScreen extends ConsumerWidget {
           ],
           SectionHeader(
             title: 'Lojas próximas',
+            subtitle: 'Até 2 km de você',
             icon: Icons.storefront,
             actionLabel: 'Ver mais',
             onAction: () => context.go(Routes.stores),
@@ -94,13 +96,14 @@ class HomeScreen extends ConsumerWidget {
                           padding: EdgeInsets.all(AppSpacing.lg),
                           child: CircularProgressIndicator(),
                         )
-                      : const EmptyState(
+                      : data.hasLocation
+                      ? const EmptyState(
                           icon: Icons.storefront_outlined,
-                          title: 'Nenhuma loja cadastrada ainda',
+                          title: 'Nenhuma loja a até 2 km de você',
                           message:
-                              'Assim que as lojas de Feira entrarem no app, '
-                              'elas aparecem aqui.',
-                        ),
+                              'Veja todas as lojas de Feira na aba Lojas.',
+                        )
+                      : const _AskLocationCard(),
               ],
             ),
           ),
@@ -314,6 +317,54 @@ class _ShortcutTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Sem a localização do usuário: convite para liberar o GPS.
+class _AskLocationCard extends ConsumerWidget {
+  const _AskLocationCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final location = ref.watch(userLocationViewModelProvider);
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        children: [
+          const Icon(Icons.my_location, size: 32, color: AppColors.primary),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Veja as lojas a até 2 km de você',
+            textAlign: TextAlign.center,
+            style: AppText.labelLg,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            location.error ??
+                'Usamos sua localização só para calcular a distância até '
+                    'as lojas.',
+            textAlign: TextAlign.center,
+            style: AppText.bodySm.copyWith(
+              color: location.error == null
+                  ? AppColors.textSecondary
+                  : AppColors.error,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          PillButton(
+            label: location.isLoading
+                ? 'Buscando sua localização...'
+                : 'Usar minha localização',
+            icon: Icons.near_me_outlined,
+            onPressed: location.isLoading
+                ? null
+                : () => ref
+                      .read(userLocationViewModelProvider.notifier)
+                      .request(),
+          ),
+        ],
       ),
     );
   }

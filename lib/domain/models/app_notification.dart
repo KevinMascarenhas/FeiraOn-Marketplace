@@ -84,6 +84,15 @@ class AppNotification {
         body: 'O cliente cancelou o pedido antes da confirmação.',
       );
 
+  /// Para o lojista: o cliente confirmou que recebeu o pedido.
+  factory AppNotification.deliveryConfirmed(String orderId) =>
+      AppNotification(
+        orderId: orderId,
+        target: NotificationTarget.seller,
+        title: 'Pedido ${orderNumber(orderId)} entregue',
+        body: 'O cliente confirmou que recebeu o pedido.',
+      );
+
   /// Para o cliente: a loja mudou o status do pedido.
   factory AppNotification.statusChanged(Order order, OrderStatus status) =>
       AppNotification(
@@ -97,8 +106,11 @@ class AppNotification {
     OrderStatus.pending => 'seu pedido voltou para a fila de confirmação.',
     OrderStatus.confirmed => 'pedido confirmado! Já já começa o preparo.',
     OrderStatus.preparing => 'seu pedido está sendo preparado.',
-    OrderStatus.readyForPickup => 'seu pedido está pronto para retirada.',
-    OrderStatus.outForDelivery => 'seu pedido saiu para entrega.',
+    OrderStatus.readyForPickup =>
+      'seu pedido está pronto para retirada. Confirme no app quando '
+          'retirar.',
+    OrderStatus.outForDelivery =>
+      'seu pedido saiu para entrega. Confirme no app quando receber.',
     OrderStatus.delivered => 'pedido entregue. Que tal avaliar a compra?',
     OrderStatus.canceled => 'a loja cancelou o seu pedido.',
   };

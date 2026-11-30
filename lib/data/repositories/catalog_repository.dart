@@ -1,3 +1,4 @@
+import '../../domain/models/coordinates.dart';
 import '../../domain/models/listings.dart';
 import '../../domain/models/offer.dart';
 import '../../utils/text_utils.dart';
@@ -37,6 +38,23 @@ class CatalogRepository {
 
   /// Catálogo vazio (enquanto o Firestore carrega).
   factory CatalogRepository.empty() => CatalogRepository();
+
+  /// Mesmo catálogo, com a distância de cada loja até [origin] (posição do
+  /// usuário). Lojas sem localização ficam com distância 0 (desconhecida).
+  CatalogRepository withDistancesFrom(Coordinates origin) => CatalogRepository(
+    products: _products,
+    stores: [
+      for (final s in _stores)
+        s.withDistance(s.store.location?.distanceKmTo(origin) ?? 0),
+    ],
+    hubs: _hubs,
+    categories: _categories,
+    offers: _offers,
+    nearbyStoreIds: _nearbyStoreIds,
+    featuredStoreIds: _featuredStoreIds,
+    nearbyOfferIds: _nearbyOfferIds,
+    storeShowcaseIds: _storeShowcaseIds,
+  );
 
   final List<ProductListing> _products;
   final List<StoreListing> _stores;
@@ -156,13 +174,17 @@ class CatalogRepository {
     return names;
   }
 
-  /// "Lojas próximas" (Home): as de menor distância conhecida.
-  List<StoreListing> nearbyStores({int limit = 3}) {
+  /// "Lojas próximas" (Home): lojas a até [maxKm] do usuário, da mais
+  /// perto para a mais longe. Sem a localização do usuário (distâncias
+  /// desconhecidas), a lista fica vazia.
+  List<StoreListing> nearbyStores({int limit = 10, double maxKm = 2}) {
     final fixed = _nearbyStoreIds;
     if (fixed != null) return storesByIds(fixed);
-    final sorted = [..._stores]
-      ..sort((a, b) => _distanceKey(a).compareTo(_distanceKey(b)));
-    return sorted.take(limit).toList();
+    final near = [
+      for (final s in _stores)
+        if (s.distanceKm > 0 && s.distanceKm <= maxKm) s,
+    ]..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+    return near.take(limit).toList();
   }
 
   /// "Lojas em destaque" (aba Lojas): todas as lojas visíveis.

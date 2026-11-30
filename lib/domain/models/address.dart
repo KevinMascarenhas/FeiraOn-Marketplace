@@ -30,6 +30,15 @@ class Address {
   /// "Rua A, 10 - Centro"
   String get summary => '$street, $number - $neighborhood';
 
+  /// Endereço completo em uma linha, para abrir no mapa.
+  String get fullText => [
+    '$street, $number',
+    if (complement != null && complement!.trim().isNotEmpty) complement!,
+    neighborhood,
+    '$city - $state',
+    if (zipCode != null && zipCode!.trim().isNotEmpty) 'CEP $zipCode',
+  ].join(', ');
+
   factory Address.fromMap(Map<String, dynamic> map, {String id = ''}) =>
       Address(
         id: id,

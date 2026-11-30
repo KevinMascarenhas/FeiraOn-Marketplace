@@ -121,12 +121,19 @@ class ProfileActions {
 
   /// Grava no Firestore o seed de `assets/seed/seed_data.json` (só admin).
   Future<String> importDemoData() async {
+    // Lê o repositório ANTES de qualquer await: este provider é autoDispose
+    // e é descartado logo depois do `ref.read` da tela. Usar `_ref` depois
+    // da espera lançava erro e a importação parava sem aviso nenhum.
+    final seed = _ref.read(seedRepositoryProvider);
     try {
       final json = await rootBundle.loadString('assets/seed/seed_data.json');
-      final count = await _ref.read(seedRepositoryProvider).importJson(json);
+      final count = await seed.importJson(json);
       return '$count documentos gravados no Firestore.';
     } on AppException catch (e) {
       return e.message;
+    } on Object catch (e) {
+      // Qualquer outra falha aparece na tela, em vez de sumir.
+      return 'Não foi possível importar os dados: $e';
     }
   }
 }

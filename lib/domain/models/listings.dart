@@ -173,8 +173,34 @@ class StoreListing {
   String get id => store.id;
   String get name => store.name;
 
+  /// Cópia com a distância até o usuário (calculada pelo GPS).
+  StoreListing withDistance(double km) => StoreListing(
+    store: store,
+    initials: initials,
+    segment: segment,
+    neighborhood: neighborhood,
+    distanceKm: km,
+    rating: rating,
+    reviewCount: reviewCount,
+    openLabel: openLabel,
+    closesAt: closesAt,
+    tag: tag,
+    tagHighlighted: tagHighlighted,
+    logoBadge: logoBadge,
+    productCount: productCount,
+    favoritePerk: favoritePerk,
+    icon: icon,
+    coverUrl: coverUrl,
+    landmark: landmark,
+    about: about,
+    hubId: hubId,
+    boxLocation: boxLocation,
+    boxNote: boxNote,
+  );
+
   /// "1,2 km" ou "800m".
-  /// Vazio quando a distância não é conhecida (loja cadastrada pelo app).
+  /// Vazio quando a distância não é conhecida (sem a localização do
+  /// usuário ou da loja).
   String get distanceLabel => distanceKm <= 0
       ? ''
       : distanceKm < 1
@@ -308,7 +334,11 @@ class OrderListing {
     required this.statusNote,
     this.paymentConfirmed = false,
     this.isPickup = false,
+    this.items = const [],
   });
+
+  /// Produtos e quantidades do pedido ("Comprar de novo").
+  final List<({String productId, int quantity})> items;
 
   /// Retirada na loja (true) ou entrega (false).
   final bool isPickup;
@@ -344,4 +374,9 @@ class OrderListing {
   final String statusNote;
 
   bool get inProgress => !status.isFinished;
+
+  /// A loja já entregou/separou e falta o cliente confirmar.
+  bool get awaitingConfirmation =>
+      status == OrderStatus.outForDelivery ||
+      status == OrderStatus.readyForPickup;
 }

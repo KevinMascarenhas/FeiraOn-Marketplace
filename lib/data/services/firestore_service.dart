@@ -16,6 +16,10 @@ abstract final class FirestorePaths {
   static String favorites(String uid) => '$users/$uid/favorites';
   static String notifications(String uid) => '$users/$uid/notifications';
   static String reviews(String storeId) => '$stores/$storeId/reviews';
+
+  /// Dados privados da loja (documento `legal`: CNPJ ou CPF).
+  static String storePrivate(String storeId) => '$stores/$storeId/private';
+  static const storeLegalDoc = 'legal';
   static String productReviews(String productId) =>
       '$products/$productId/reviews';
 }

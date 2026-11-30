@@ -45,6 +45,22 @@ service cloud.firestore {
         && getAfter(storePath(storeId)).data.ownerId == uid();
     }
 
+    // Documento privado da loja (CNPJ ou CPF).
+    function legalPath(storeId) {
+      return /databases/$(database)/documents/stores/$(storeId)/private/legal;
+    }
+
+    // CNPJ com 14 dígitos ou CPF com 11 (os dígitos verificadores são
+    // conferidos no app).
+    function validLegal(data) {
+      return data.keys().hasOnly(['documentType', 'document', 'updatedAt'])
+        && data.document is string
+        && (
+          (data.documentType == 'cnpj' && data.document.matches('^[0-9]{14}$'))
+          || (data.documentType == 'cpf' && data.document.matches('^[0-9]{11}$'))
+        );
+    }
+
     function reviewPath(storeId, orderId) {
       return /databases/$(database)/documents/stores/$(storeId)/reviews/$(orderId);
     }
@@ -168,21 +184,37 @@ service cloud.firestore {
     // ------------------------------------------------------------------
     match /stores/{storeId} {
       allow read: if true;
+      // Toda loja nasce com o documento (CNPJ/CPF) gravado no mesmo batch
+      // e sem o selo de verificada.
       allow create: if isAdmin() || (
         verified()
         && request.resource.data.ownerId == uid()
         && request.resource.data.ratingCount == 0
+        && request.resource.data.get('verified', false) == false
+        && existsAfter(legalPath(storeId))
       );
+      // O selo `verified` só muda pelo admin (console do Firebase).
       allow update: if isAdmin()
         || (
           signedIn()
           && resource.data.ownerId == uid()
           && request.resource.data.ownerId == uid()
           && !changed().hasAny(['ratingAverage', 'ratingCount', 'ratingSum',
-                                'lastReviewId', 'isActive', 'isFeatured'])
+                                'lastReviewId', 'isActive', 'isFeatured',
+                                'verified'])
         )
         || reviewAdded(storeId);
       allow delete: if isAdmin();
+
+      // Dados que comprovam a loja (CNPJ ou CPF). Privado: só o dono e o
+      // admin leem; o admin confere e liga o `verified` da loja.
+      match /private/{docId} {
+        allow read: if isAdmin() || ownsStore(storeId);
+        allow create, update: if docId == 'legal'
+          && (isAdmin() || ownsStore(storeId) || ownsStoreAfter(storeId))
+          && validLegal(request.resource.data);
+        allow delete: if isAdmin();
+      }
 
       // Avaliações: uma por pedido entregue, feita por quem comprou.
       match /reviews/{orderId} {
@@ -306,14 +338,27 @@ service cloud.firestore {
         && request.resource.data.customerId == uid()
         && request.resource.data.status == 'pending'
         && request.resource.data.items.size() > 0;
+      // A loja avança o pedido até "saiu para entrega"/"pronto para
+      // retirada"; quem marca como entregue é o cliente.
       allow update: if signedIn()
         && changed().hasOnly(['status', 'updatedAt'])
         && (
-          ownsStore(resource.data.storeId)
+          (
+            ownsStore(resource.data.storeId)
+            && request.resource.data.status != 'delivered'
+          )
           || (
             resource.data.customerId == uid()
-            && resource.data.status == 'pending'
-            && request.resource.data.status == 'canceled'
+            && (
+              (
+                resource.data.status == 'pending'
+                && request.resource.data.status == 'canceled'
+              )
+              || (
+                resource.data.status in ['outForDelivery', 'readyForPickup']
+                && request.resource.data.status == 'delivered'
+              )
+            )
           )
           || isAdmin()
         );

@@ -152,8 +152,24 @@ Também é **embutido** (cópia) em `stores.address` e `orders.address`.
 | `minOrderCents` | int | sim | Pedido mínimo (0 = sem mínimo) |
 | `isOpen` | bool | sim | Aberta agora (o lojista liga/desliga) |
 | `isActive` | bool | sim | Aprovada e visível no app |
-| `ratingSum` / `ratingCount` | number / int | sim | Soma e total das avaliações (ver 3.10). `ratingAverage` só em documentos antigos |
+| `verified` | bool | sim | Selo de loja verificada. **Só o admin muda, no console**, depois de conferir o documento; nasce `false` |
+| `latitude` / `longitude` | number | não | Posição da loja (GPS no cadastro), para "Lojas próximas" |
+| `hubId` | string | não | Polo comercial (`hubs/{id}`) escolhido no cadastro |
+| `segment` | string | sim | Ramo principal (nomes das categorias escolhidas em "O que você vende?") |
+| `ratingSum` / `ratingCount` | number / int | sim | Soma e total das avaliações (ver 3.10). Sem avaliações a nota é 0 (`ratingAverage` antigo é ignorado) |
 | `createdAt` | timestamp | sim | |
+
+**Documento da loja — `stores/{storeId}/private/legal` · `StoreLegal`** (privado: só o dono e o admin leem)
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `documentType` | string | `cnpj` (empresa/MEI) ou `cpf` (vendedor sem empresa) |
+| `document` | string | Só dígitos (14 ou 11), validados pelos dígitos verificadores no app |
+| `updatedAt` | timestamp | |
+
+Gravado no mesmo batch que cria a loja: as regras não deixam criar loja sem ele.
+
+> Distância e contagens (lojas por categoria/polo, nota do polo) **não** são campos: o app calcula dos dados. `distanceKm`, `storeCount` e `rating` antigos no banco são ignorados.
 
 ### 3.4 Categoria — `categories/{categoryId}` · `ProductCategory`
 Mantidas pela administração. Ex.: Hortifruti, Carnes e Peixes, Laticínios, Grãos e Farinhas, Doces e Quitutes, Artesanato, Roupas e Acessórios.
@@ -345,4 +361,5 @@ Implementadas em `firestore.rules` e `storage.rules` (raiz do projeto).
 | `stores` | pública | só o dono (`ownerId`) ou `admin`; o dono não altera nota nem `isActive` |
 | `products` | pública | só o dono da loja (`storeId`) |
 | `offers` | pública | só o dono da loja (`storeId`); `offerPriceCents < originalPriceCents` |
-| `orders` | cliente do pedido ou dono da loja | criar: cliente logado (`customerId == auth.uid`, status `pending`); atualizar status: dono da loja; cancelar: cliente enquanto `pending` |
+| `orders` | cliente do pedido ou dono da loja | criar: cliente logado (`customerId == auth.uid`, status `pending`); atualizar status: dono da loja (menos `delivered`); cliente: cancelar enquanto `pending` e marcar `delivered` a partir de `outForDelivery`/`readyForPickup` |
+| `stores/{id}/private/legal` | dono da loja ou `admin` | dono/admin; `cnpj` com 14 dígitos ou `cpf` com 11. O campo `verified` da loja só o `admin` muda |

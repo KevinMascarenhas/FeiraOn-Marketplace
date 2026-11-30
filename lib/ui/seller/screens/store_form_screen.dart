@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../data/providers.dart';
 import '../../../domain/models/store.dart';
+import '../../../domain/models/store_legal.dart';
 import '../../../routing/routes.dart';
 import '../../../utils/formatters.dart';
 import '../../auth/widgets/verify_email_panel.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/view_models/user_location_view_model.dart';
 import '../../core/widgets/form_widgets.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../view_models/seller_view_models.dart';
@@ -69,7 +72,12 @@ class _StoreFormBody extends ConsumerStatefulWidget {
 class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
   late final Store? _store = widget.existing;
   late final _name = TextEditingController(text: _store?.name);
-  final _segment = TextEditingController();
+  final _document = TextEditingController();
+  StoreDocumentType _documentType = StoreDocumentType.cnpj;
+  late String? _hubId = _store?.hubId;
+  late double? _latitude = _store?.latitude;
+  late double? _longitude = _store?.longitude;
+  bool _locating = false;
   late final _description = TextEditingController(text: _store?.description);
   late final _whatsapp = TextEditingController(text: _store?.whatsapp);
   late final _street = TextEditingController(text: _store?.address?.street);
@@ -91,13 +99,13 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
   late bool _delivery = _store?.offersDelivery ?? true;
   late bool _pickup = _store?.offersPickup ?? true;
   late bool _open = _store?.isOpen ?? true;
-  bool _segmentFilled = false;
+  bool _legalFilled = false;
 
   @override
   void dispose() {
     for (final c in [
       _name,
-      _segment,
+      _document,
       _description,
       _whatsapp,
       _street,
@@ -114,12 +122,19 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(storeFormViewModelProvider);
-    final categories = ref.watch(catalogRepositoryProvider).categories();
-    if (_store != null && !_segmentFilled) {
-      final raw = ref.watch(sellerStoreRawProvider).value;
-      if (raw != null) {
-        _segmentFilled = true;
-        _segment.text = raw['segment'] as String? ?? '';
+    final catalog = ref.watch(catalogRepositoryProvider);
+    final categories = catalog.categories();
+    final hubs = catalog.hubs();
+    // Loja já cadastrada: preenche o documento salvo (uma vez).
+    if (_store != null && !_legalFilled) {
+      final legal = ref.watch(sellerStoreLegalProvider);
+      if (legal.hasValue) {
+        _legalFilled = true;
+        final value = legal.value;
+        if (value != null) {
+          _documentType = value.documentType;
+          _document.text = value.document;
+        }
       }
     }
 
@@ -143,11 +158,6 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
                     textCapitalization: TextCapitalization.words,
                   ),
                   AppTextField(
-                    label: 'O que você vende?',
-                    hint: 'Ex.: Hortifruti e temperos',
-                    controller: _segment,
-                  ),
-                  AppTextField(
                     label: 'Sobre a loja (opcional)',
                     controller: _description,
                     maxLines: 3,
@@ -162,9 +172,16 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
               ),
               const SizedBox(height: 12),
               FormSection(
-                title: 'Categorias',
+                title: 'O que você vende?',
                 icon: Icons.category_outlined,
                 children: [
+                  Text(
+                    'Escolha uma ou mais opções. A primeira é o ramo '
+                    'principal da loja.',
+                    style: AppText.bodySm.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -180,6 +197,76 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
                           ),
                         ),
                     ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              FormSection(
+                title: 'Documento da loja',
+                icon: Icons.badge_outlined,
+                children: [
+                  Text(
+                    'Obrigatório. Fica guardado em área privada (só você e a '
+                    'equipe FeiraOn veem) e serve para conferir a loja e '
+                    'dar o selo de verificada.',
+                    style: AppText.bodySm.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  SegmentedButton<StoreDocumentType>(
+                    segments: [
+                      for (final type in StoreDocumentType.values)
+                        ButtonSegment(
+                          value: type,
+                          label: Text(type.label),
+                        ),
+                    ],
+                    selected: {_documentType},
+                    onSelectionChanged: (value) =>
+                        setState(() => _documentType = value.first),
+                  ),
+                  AppTextField(
+                    label: _documentType == StoreDocumentType.cnpj
+                        ? 'CNPJ (empresa ou MEI)'
+                        : 'CPF (vendedor sem empresa aberta)',
+                    hint: _documentType == StoreDocumentType.cnpj
+                        ? '00.000.000/0000-00'
+                        : '000.000.000-00',
+                    controller: _document,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(
+                        _documentType == StoreDocumentType.cnpj ? 14 : 11,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              FormSection(
+                title: 'Polo comercial',
+                icon: Icons.location_city_outlined,
+                children: [
+                  DropdownButtonFormField<String?>(
+                    initialValue: hubs.any((h) => h.id == _hubId)
+                        ? _hubId
+                        : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'A loja fica em algum polo?',
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        child: Text('Nenhum (loja de rua ou feira)'),
+                      ),
+                      for (final hub in hubs)
+                        DropdownMenuItem<String?>(
+                          value: hub.id,
+                          child: Text(hub.name),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _hubId = value),
                   ),
                 ],
               ),
@@ -211,6 +298,11 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
                         ),
                       ),
                     ],
+                  ),
+                  _LocationRow(
+                    hasLocation: _latitude != null && _longitude != null,
+                    loading: _locating,
+                    onUseCurrent: _useCurrentLocation,
                   ),
                 ],
               ),
@@ -278,21 +370,60 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
     );
   }
 
+  /// Marca a posição da loja com o GPS do aparelho (o lojista precisa
+  /// estar na loja).
+  Future<void> _useCurrentLocation() async {
+    setState(() => _locating = true);
+    final viewModel = ref.read(userLocationViewModelProvider.notifier);
+    final position = await viewModel.request();
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (position != null) {
+        _latitude = position.latitude;
+        _longitude = position.longitude;
+      }
+    });
+    showAppSnack(
+      context,
+      position != null
+          ? 'Localização da loja marcada.'
+          : ref.read(userLocationViewModelProvider).error ??
+                'Não foi possível obter a localização.',
+    );
+  }
+
+  /// "Moda • Calçados" a partir das categorias escolhidas (até 3).
+  String _segmentFrom(List<String> ids) {
+    final catalog = ref.read(catalogRepositoryProvider);
+    return ids
+        .map((id) => catalog.categoryById(id)?.name)
+        .whereType<String>()
+        .take(3)
+        .join(' • ');
+  }
+
   Future<void> _save() async {
+    final categoryIds = _categories.toList();
     final form = StoreForm(
       name: _name.text,
-      segment: _segment.text,
+      segment: _segmentFrom(categoryIds),
       description: _description.text,
       whatsapp: _whatsapp.text,
       street: _street.text,
       number: _number.text,
       neighborhood: _neighborhood.text,
-      categoryIds: _categories.toList(),
+      categoryIds: categoryIds,
       offersDelivery: _delivery,
       offersPickup: _pickup,
       deliveryFee: _fee.text,
       minOrder: _minOrder.text,
       isOpen: _open,
+      documentType: _documentType,
+      document: _document.text,
+      hubId: _hubId,
+      latitude: _latitude,
+      longitude: _longitude,
     );
     final ok = await ref
         .read(storeFormViewModelProvider.notifier)
@@ -305,6 +436,77 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
       showAppSnack(context, 'Dados da loja atualizados.');
       goBack(context);
     }
+  }
+}
+
+/// Localização da loja para "Lojas próximas".
+class _LocationRow extends StatelessWidget {
+  const _LocationRow({
+    required this.hasLocation,
+    required this.loading,
+    required this.onUseCurrent,
+  });
+
+  final bool hasLocation;
+  final bool loading;
+  final VoidCallback onUseCurrent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: hasLocation
+            ? AppColors.secondaryContainer.withValues(alpha: 0.4)
+            : AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                hasLocation ? Icons.check_circle : Icons.location_off_outlined,
+                size: 18,
+                color: hasLocation
+                    ? AppColors.primary
+                    : AppColors.textSecondary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  hasLocation
+                      ? 'Localização da loja marcada'
+                      : 'Sem localização: a loja não aparece em "Lojas '
+                            'próximas"',
+                  style: AppText.labelMd,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Toque no botão estando na loja para marcar o ponto pelo GPS.',
+            style: AppText.bodySm.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 8),
+          PillButton(
+            label: loading
+                ? 'Buscando localização...'
+                : hasLocation
+                ? 'Atualizar com minha localização atual'
+                : 'Usar minha localização atual',
+            icon: Icons.my_location,
+            height: 40,
+            background: AppColors.surfaceCard,
+            foreground: AppColors.primary,
+            shadow: const [],
+            onPressed: loading ? null : onUseCurrent,
+          ),
+        ],
+      ),
+    );
   }
 }
 

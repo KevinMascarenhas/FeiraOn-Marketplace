@@ -370,12 +370,19 @@ class _Identity extends StatelessWidget {
                     style: AppText.headlineMd,
                   ),
                 ),
-                const SizedBox(width: 6),
-                const Icon(
-                  Icons.verified,
-                  size: 18,
-                  color: AppColors.primaryContainer,
-                ),
+                // Selo só para lojas conferidas pelo FeiraOn (`verified`,
+                // ligado pelo admin no console).
+                if (store.store.verified) ...[
+                  const SizedBox(width: 6),
+                  const Tooltip(
+                    message: 'Loja verificada pelo FeiraOn',
+                    child: Icon(
+                      Icons.verified,
+                      size: 18,
+                      color: AppColors.primaryContainer,
+                    ),
+                  ),
+                ],
               ],
             ),
             Text(

@@ -1,6 +1,7 @@
 import 'package:feiraon/domain/models/offer.dart';
 import 'package:feiraon/domain/models/order.dart';
 import 'package:feiraon/domain/models/product.dart';
+import 'package:feiraon/domain/models/store_legal.dart';
 import 'package:feiraon/ui/seller/view_models/seller_view_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -52,9 +53,9 @@ void main() {
         nextStatuses(_order(OrderStatus.preparing, type: DeliveryType.pickup)),
         [OrderStatus.readyForPickup],
       );
-      expect(nextStatuses(_order(OrderStatus.outForDelivery)), [
-        OrderStatus.delivered,
-      ]);
+      // "Entregue" é confirmado pelo cliente, não pela loja.
+      expect(nextStatuses(_order(OrderStatus.outForDelivery)), isEmpty);
+      expect(nextStatuses(_order(OrderStatus.readyForPickup)), isEmpty);
       expect(nextStatuses(_order(OrderStatus.delivered)), isEmpty);
       expect(nextStatuses(_order(OrderStatus.canceled)), isEmpty);
     });
@@ -138,9 +139,13 @@ void main() {
       bool pickup = true,
       String whatsapp = '',
       String fee = '5,00',
+      StoreDocumentType documentType = StoreDocumentType.cpf,
+      String document = '529.982.247-25',
     }) => StoreForm(
       name: name,
       segment: 'Hortifruti',
+      documentType: documentType,
+      document: document,
       description: '',
       whatsapp: whatsapp,
       street: 'Centro de Abastecimento',
@@ -168,6 +173,30 @@ void main() {
         isNotNull,
       );
       expect(validateStoreForm(form(whatsapp: '123')), isNotNull);
+    });
+
+    test('exige CNPJ ou CPF válido', () {
+      expect(validateStoreForm(form(document: '')), isNotNull);
+      expect(validateStoreForm(form(document: '111.111.111-11')), isNotNull);
+      expect(
+        validateStoreForm(
+          form(
+            documentType: StoreDocumentType.cnpj,
+            document: '11.222.333/0001-81',
+          ),
+        ),
+        isNull,
+      );
+      expect(
+        validateStoreForm(
+          form(
+            documentType: StoreDocumentType.cnpj,
+            document: '11.222.333/0001-80',
+          ),
+        ),
+        isNotNull,
+      );
+      expect(form().legal.document, '52998224725');
     });
   });
 

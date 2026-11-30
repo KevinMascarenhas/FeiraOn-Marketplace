@@ -47,7 +47,8 @@ class SeedRepository {
         e.code == 'permission-denied'
             ? 'Só administradores podem importar os dados. Confira o seu '
                   '"role" em users/ no console do Firebase.'
-            : 'Não foi possível gravar os dados de demonstração.',
+            : 'Não foi possível gravar os dados de demonstração '
+                  '(${e.code}: ${e.message ?? 'sem detalhes'}).',
       );
     }
   }
