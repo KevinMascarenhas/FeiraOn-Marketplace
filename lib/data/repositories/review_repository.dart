@@ -15,13 +15,14 @@ class ReviewRepository {
 
   final FirestoreService _firestore;
 
-  /// Avaliações mais recentes de um produto ou loja.
-  Stream<List<Review>> watch(ReviewSubject subject, {int limit = 100}) =>
-      _reviews(subject)
-          .orderBy('createdAt', descending: true)
-          .limit(limit)
-          .snapshots()
-          .map((s) => _firestore.fromQuery(s, Review.fromMap));
+  /// Avaliações de um produto ou loja, das mais recentes para as mais
+  /// antigas. Sem [limit], traz todas.
+  Stream<List<Review>> watch(ReviewSubject subject, {int? limit}) {
+    final query = _reviews(subject).orderBy('createdAt', descending: true);
+    return (limit == null ? query : query.limit(limit))
+        .snapshots()
+        .map((s) => _firestore.fromQuery(s, Review.fromMap));
+  }
 
   Stream<List<Review>> watchByStore(String storeId, {int limit = 50}) =>
       watch((target: ReviewTarget.store, id: storeId), limit: limit);

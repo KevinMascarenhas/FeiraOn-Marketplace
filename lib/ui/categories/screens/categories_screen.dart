@@ -20,9 +20,7 @@ class CategoriesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(categoriesViewModelProvider);
     final categories = ref.watch(visibleCategoriesProvider);
-    final total = ref.watch(categoriesCountProvider);
     final viewModel = ref.read(categoriesViewModelProvider.notifier);
 
     return Scaffold(
@@ -36,21 +34,6 @@ class CategoriesScreen extends ConsumerWidget {
             onSearch: viewModel.search,
             cover: ref.watch(homeConfigProvider).value?.categoriesCover ??
                 const BannerContent(),
-            storeCount: ref.watch(catalogRepositoryProvider).allStores().length,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          HorizontalList(
-            children: [
-              for (final filter in CategoryFilter.values)
-                FilterChipButton(
-                  label: filter == CategoryFilter.all
-                      ? '${filter.label} ($total)'
-                      : filter.label,
-                  selected: state.filter == filter,
-                  unselectedColor: AppColors.surfaceContainer,
-                  onTap: () => viewModel.selectFilter(filter),
-                ),
-            ],
           ),
           const SizedBox(height: AppSpacing.md),
           const SectionHeader(title: 'Departamentos'),
@@ -59,11 +42,16 @@ class CategoriesScreen extends ConsumerWidget {
             padding: AppSpacing.horizontal,
             child: categories.isEmpty
                 ? const _EmptySearch()
-                : GridView.count(
-                    crossAxisCount: 3,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 0.92,
+                // Largura máxima por card: 3 colunas no celular e mais
+                // colunas em telas largas (web), sem cards gigantes.
+                : GridView(
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 140,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 0.92,
+                        ),
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     children: [
@@ -72,14 +60,6 @@ class CategoriesScreen extends ConsumerWidget {
                     ],
                   ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          if (ref.watch(catalogRepositoryProvider).hubs().isNotEmpty)
-            Padding(
-              padding: AppSpacing.horizontal,
-              child: _HubBanner(
-                hub: ref.watch(catalogRepositoryProvider).hubs().first,
-              ),
-            ),
         ],
       ),
     );
@@ -87,15 +67,10 @@ class CategoriesScreen extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({
-    required this.onSearch,
-    required this.cover,
-    required this.storeCount,
-  });
+  const _Header({required this.onSearch, required this.cover});
 
-  /// Imagem e selo do topo (`app_config/home.categoriesCover`).
+  /// Imagem de fundo do topo (`app_config/home.categoriesCover`).
   final BannerContent cover;
-  final int storeCount;
 
   final ValueChanged<String> onSearch;
 
@@ -143,35 +118,6 @@ class _Header extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.storefront,
-                        color: AppColors.tertiaryFixed,
-                        size: 20,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Expanded(
-                        child: Text(
-                          cover.badge ?? 'FEIRA DE SANTANA',
-                          style: AppText.labelSm.copyWith(
-                            color: AppColors.tertiaryFixed,
-                          ),
-                        ),
-                      ),
-                      if (storeCount > 0)
-                        Pill(
-                        label: storeCount == 1
-                            ? '1 loja local'
-                            : '$storeCount lojas locais',
-                        background: AppColors.secondaryContainer.withValues(
-                          alpha: 0.3,
-                        ),
-                        foreground: Colors.white,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Explore por Categorias',
                     style: AppText.headlineLg.copyWith(color: Colors.white),
@@ -209,17 +155,6 @@ class _CategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (Color bg, Color fg) = switch (category.tone) {
-      NoteTone.primary => (
-        AppColors.secondaryContainer.withValues(alpha: 0.4),
-        AppColors.primary,
-      ),
-      NoteTone.highlight => (
-        AppColors.tertiaryFixed.withValues(alpha: 0.3),
-        AppColors.tertiary,
-      ),
-      _ => (AppColors.surfaceContainer, AppColors.onSurfaceVariant),
-    };
     return AppCard(
       radius: AppSpacing.radiusLg,
       padding: const EdgeInsets.all(12),
@@ -233,11 +168,16 @@ class _CategoryCard extends StatelessWidget {
           Container(
             width: 56,
             height: 56,
+            // Ícone sempre em verde, igual aos atalhos da Home.
             decoration: BoxDecoration(
-              color: bg,
+              color: AppColors.flagGreen,
               borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
             ),
-            child: Icon(appIcon(category.icon), size: 28, color: fg),
+            child: Icon(
+              appIcon(category.icon),
+              size: 28,
+              color: AppColors.onPrimary,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
@@ -289,69 +229,6 @@ class _EmptySearch extends StatelessWidget {
             'serviços em Feira.',
             textAlign: TextAlign.center,
             style: AppText.bodySm.copyWith(color: AppColors.textSecondary),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HubBanner extends StatelessWidget {
-  const _HubBanner({required this.hub});
-
-  final CommercialHub hub;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryContainer],
-        ),
-        boxShadow: AppShadows.sm,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'POLO COMERCIAL',
-                  style: AppText.labelSm.copyWith(
-                    color: AppColors.tertiaryFixed,
-                  ),
-                ),
-                Text(
-                  hub.shortName,
-                  style: AppText.headlineSm.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  hub.area.isEmpty ? hub.segment : hub.area,
-                  style: AppText.bodySm.copyWith(
-                    color: AppColors.surfaceContainerHighest.withValues(
-                      alpha: 0.9,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          PillButton(
-            label: 'Ver Polo',
-            expand: false,
-            height: 36,
-            radius: AppSpacing.radiusMd,
-            background: AppColors.tertiaryFixed,
-            foreground: AppColors.onTertiaryFixed,
-            style: AppText.labelMd.copyWith(fontWeight: FontWeight.w700),
-            onPressed: () => context.push(Routes.hub(hub.id)),
           ),
         ],
       ),

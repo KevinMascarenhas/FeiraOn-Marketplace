@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'routing/app_router.dart';
 import 'ui/core/theme/app_theme.dart';
+import 'ui/core/widgets/wide_screen_frame.dart';
 
 class FeiraOnApp extends ConsumerWidget {
   const FeiraOnApp({super.key});
@@ -17,6 +18,9 @@ class FeiraOnApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       routerConfig: router,
+      // Coluna central de até 1200 px no computador.
+      builder: (context, child) =>
+          WideScreenFrame(child: child ?? const SizedBox.shrink()),
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: const [

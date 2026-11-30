@@ -145,6 +145,35 @@ void main() {
       expect(catalog.hubById('feiraguai')!.storeIds, ['s1']);
     });
 
+    test('contagens gravadas no banco são ignoradas (só dados reais)', () {
+      final catalog = CatalogLoader.build(
+        stores: [store('s1', hubId: 'feiraguai')],
+        products: const [],
+        offers: const [],
+        categories: [category],
+        hubs: const [
+          (
+            id: 'feiraguai',
+            data: <String, dynamic>{
+              'name': 'Feiraguai',
+              'storeCount': 120,
+              'rating': 4.8,
+              'storeIds': ['s1', 'loja-que-nao-existe'],
+            },
+          ),
+        ],
+        now: now,
+      );
+
+      // Categoria sem lojas: 0, e não o 99 gravado.
+      expect(catalog.categoryById('hortifruti')!.storeCount, 0);
+      final hub = catalog.hubById('feiraguai')!;
+      expect(hub.storeIds, ['s1']);
+      expect(hub.storeCount, 1);
+      expect(hub.rating, 0);
+      expect(hub.reviewCount, 0);
+    });
+
     test('Firestore vazio gera catálogo vazio', () {
       final catalog = CatalogLoader.build(
         stores: const [],
@@ -212,7 +241,8 @@ void main() {
 
       expect(back.name, original.name);
       expect(back.segment, original.segment);
-      expect(back.distanceKm, original.distanceKm);
+      // A distância não é gravada: vem do GPS do usuário.
+      expect(back.distanceKm, 0);
       expect(back.logoBadge, original.logoBadge);
     });
 

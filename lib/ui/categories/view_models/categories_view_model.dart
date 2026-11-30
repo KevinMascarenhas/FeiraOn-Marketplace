@@ -4,33 +4,17 @@ import '../../../data/providers.dart';
 import '../../../domain/models/listings.dart';
 import '../../../utils/text_utils.dart';
 
-/// Filtros rápidos da tela de categorias.
-enum CategoryFilter {
-  all('Todas'),
-  popular('Populares'),
-  fastDelivery('Entrega Rápida'),
-  deals('Ofertas do Dia');
-
-  const CategoryFilter(this.label);
-  final String label;
-}
-
 class CategoriesState {
-  const CategoriesState({this.query = '', this.filter = CategoryFilter.all});
+  const CategoriesState({this.query = ''});
 
   final String query;
-  final CategoryFilter filter;
 }
 
 class CategoriesViewModel extends Notifier<CategoriesState> {
   @override
   CategoriesState build() => const CategoriesState();
 
-  void search(String query) =>
-      state = CategoriesState(query: query, filter: state.filter);
-
-  void selectFilter(CategoryFilter filter) =>
-      state = CategoriesState(query: state.query, filter: filter);
+  void search(String query) => state = CategoriesState(query: query);
 }
 
 final categoriesViewModelProvider =
@@ -38,25 +22,14 @@ final categoriesViewModelProvider =
       CategoriesViewModel.new,
     );
 
-/// Total de categorias (para o chip "Todas (9)").
-final categoriesCountProvider = Provider.autoDispose<int>(
-  (ref) => ref.watch(catalogRepositoryProvider).categories().length,
-);
-
-/// Categorias depois da busca e do filtro.
+/// Categorias depois da busca por nome.
 final visibleCategoriesProvider = Provider.autoDispose<List<CategorySummary>>((
   ref,
 ) {
-  final state = ref.watch(categoriesViewModelProvider);
-  final query = normalizeText(state.query);
-  return ref.watch(catalogRepositoryProvider).categories().where((c) {
-    final matchesFilter = switch (state.filter) {
-      CategoryFilter.all => true,
-      CategoryFilter.popular => c.isPopular,
-      CategoryFilter.fastDelivery => c.fastDelivery,
-      CategoryFilter.deals => c.hasDeals,
-    };
-    return matchesFilter &&
-        (query.isEmpty || normalizeText(c.name).contains(query));
-  }).toList();
+  final query = normalizeText(ref.watch(categoriesViewModelProvider).query);
+  return ref
+      .watch(catalogRepositoryProvider)
+      .categories()
+      .where((c) => query.isEmpty || normalizeText(c.name).contains(query))
+      .toList();
 });

@@ -3,10 +3,15 @@ import 'package:intl/intl.dart';
 
 import '../../../data/providers.dart';
 import '../../../data/repositories/catalog_repository.dart';
+import '../../../domain/models/app_notification.dart';
 import '../../../domain/models/listings.dart';
 import '../../../domain/models/order.dart';
 import '../../../domain/models/review.dart';
 import '../../../utils/app_exception.dart';
+import '../../cart/view_models/cart_view_model.dart';
+
+// `orderNumber` mora no model; reexportado para as telas que já o usam.
+export '../../../domain/models/order.dart' show orderNumber;
 
 /// Abas de "Meus pedidos".
 enum OrdersTab {
@@ -63,6 +68,48 @@ class OrdersViewModel extends Notifier<OrdersTab> {
     }
   }
 
+  /// Cliente confirma que recebeu (entrega) ou retirou o pedido.
+  /// Devolve a mensagem de erro, ou `null` se deu certo.
+  Future<String?> confirmDelivery(OrderListing order) async {
+    if (order.orderId.isEmpty || !order.awaitingConfirmation) {
+      return 'Este pedido ainda não pode ser marcado como entregue.';
+    }
+    final orders = ref.read(orderRepositoryProvider);
+    final notifications = ref.read(notificationRepositoryProvider);
+    final ownerId = ref
+        .read(catalogRepositoryProvider)
+        .storeById(order.storeId)
+        ?.store
+        .ownerId;
+    try {
+      await orders.updateStatus(order.orderId, OrderStatus.delivered);
+      if (ownerId != null) {
+        await notifications.send(
+          ownerId,
+          AppNotification.deliveryConfirmed(order.orderId),
+        );
+      }
+      return null;
+    } on AppException catch (e) {
+      return e.message;
+    }
+  }
+
+  /// "Comprar de novo": coloca no carrinho os produtos do pedido que ainda
+  /// estão à venda e em estoque. Devolve quantos produtos entraram.
+  int buyAgain(OrderListing order) {
+    final catalog = ref.read(catalogRepositoryProvider);
+    final cart = ref.read(cartViewModelProvider.notifier);
+    var added = 0;
+    for (final item in order.items) {
+      final listing = catalog.productById(item.productId);
+      if (listing == null || !listing.product.inStock) continue;
+      cart.add(listing.product, quantity: item.quantity);
+      added++;
+    }
+    return added;
+  }
+
   /// Cliente cancela um pedido que a loja ainda não confirmou.
   /// Devolve a mensagem de erro, ou `null` se deu certo.
   Future<String?> cancel(OrderListing order) async {
@@ -73,6 +120,16 @@ class OrdersViewModel extends Notifier<OrdersTab> {
       await ref
           .read(orderRepositoryProvider)
           .updateStatus(order.orderId, OrderStatus.canceled);
+      final ownerId = ref
+          .read(catalogRepositoryProvider)
+          .storeById(order.storeId)
+          ?.store
+          .ownerId;
+      if (ownerId != null) {
+        await ref
+            .read(notificationRepositoryProvider)
+            .send(ownerId, AppNotification.canceledByCustomer(order.orderId));
+      }
       return null;
     } on AppException catch (e) {
       return e.message;
@@ -132,6 +189,10 @@ OrderListing orderToListing(
     storeLocation: '${store?.neighborhood ?? 'Feira de Santana'} • FSA',
     status: order.status,
     productId: first?.productId ?? '',
+    items: [
+      for (final item in order.items)
+        (productId: item.productId, quantity: item.quantity),
+    ],
     productName: first == null
         ? 'Pedido'
         : others > 0
@@ -151,11 +212,6 @@ OrderListing orderToListing(
     statusNote: statusNoteFor(order),
   );
 }
-
-/// "#A1B2C3" a partir do id do documento.
-String orderNumber(String id) => id.isEmpty
-    ? '#------'
-    : '#${id.substring(0, id.length < 6 ? id.length : 6).toUpperCase()}';
 
 /// "Hoje às 14:32", "Ontem às 18:15" ou "12/11 às 09:05".
 String relativeDateLabel(DateTime? date, {DateTime? now}) {

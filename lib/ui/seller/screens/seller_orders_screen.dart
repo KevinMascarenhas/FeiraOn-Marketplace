@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../domain/models/address.dart';
 import '../../../domain/models/order.dart';
 import '../../../utils/formatters.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/external_links.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../orders/view_models/orders_view_model.dart';
 import '../view_models/seller_view_models.dart';
@@ -145,17 +148,15 @@ class _SellerOrderCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 8),
-          _InfoLine(
-            icon: pickup ? Icons.storefront_outlined : Icons.two_wheeler,
-            text: pickup
-                ? 'Cliente vai retirar na loja'
-                : 'Entregar em: ${order.address?.summary ?? 'endereço não informado'}'
-                      '${order.address?.complement == null ? '' : ' (${order.address!.complement})'}',
-          ),
-          if (order.address?.reference != null)
-            _InfoLine(
-              icon: Icons.place_outlined,
-              text: 'Referência: ${order.address!.reference}',
+          if (pickup)
+            const _InfoLine(
+              icon: Icons.storefront_outlined,
+              text: 'Cliente vai retirar na loja',
+            )
+          else
+            _DeliveryAddressCard(
+              address: order.address,
+              customerName: order.customerName,
             ),
           _InfoLine(
             icon: Icons.payments_outlined,
@@ -170,6 +171,12 @@ class _SellerOrderCard extends ConsumerWidget {
             ),
           if (order.notes != null)
             _InfoLine(icon: Icons.edit_note, text: 'Obs.: ${order.notes}'),
+          if (order.status == OrderStatus.outForDelivery ||
+              order.status == OrderStatus.readyForPickup)
+            const _InfoLine(
+              icon: Icons.hourglass_top,
+              text: 'Aguardando o cliente confirmar o recebimento no app.',
+            ),
           if (next.isNotEmpty) ...[
             const SizedBox(height: 12),
             Row(
@@ -232,6 +239,125 @@ class _SellerOrderCard extends ConsumerWidget {
     if (context.mounted) {
       showAppSnack(context, error ?? 'Pedido: ${status.label}.');
     }
+  }
+}
+
+/// Endereço de entrega em destaque, com atalhos para o mapa e para copiar.
+class _DeliveryAddressCard extends StatelessWidget {
+  const _DeliveryAddressCard({
+    required this.address,
+    required this.customerName,
+  });
+
+  final Address? address;
+  final String customerName;
+
+  @override
+  Widget build(BuildContext context) {
+    final address = this.address;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: address == null
+          ? Text(
+              'Endereço de entrega não informado. Fale com o cliente.',
+              style: AppText.bodySm.copyWith(color: AppColors.error),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.two_wheeler,
+                      size: 16,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'ENTREGAR PARA $customerName'.toUpperCase(),
+                      style: AppText.labelSm.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                SelectableText(
+                  '${address.street}, ${address.number}',
+                  style: AppText.labelLg,
+                ),
+                if (address.complement != null &&
+                    address.complement!.trim().isNotEmpty)
+                  SelectableText(
+                    address.complement!,
+                    style: AppText.bodyMd,
+                  ),
+                SelectableText(
+                  '${address.neighborhood} • ${address.city} - '
+                  '${address.state}',
+                  style: AppText.bodyMd,
+                ),
+                if (address.zipCode != null &&
+                    address.zipCode!.trim().isNotEmpty)
+                  SelectableText(
+                    'CEP ${address.zipCode}',
+                    style: AppText.bodySm.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                if (address.reference != null &&
+                    address.reference!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Referência: ${address.reference}',
+                    style: AppText.bodySm.copyWith(
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: PillButton(
+                        label: 'Abrir no mapa',
+                        icon: Icons.map_outlined,
+                        height: 36,
+                        shadow: const [],
+                        onPressed: () => openMap(context, address.fullText),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: PillButton(
+                        label: 'Copiar',
+                        icon: Icons.copy,
+                        height: 36,
+                        background: AppColors.surfaceCard,
+                        foreground: AppColors.primary,
+                        shadow: const [],
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: address.fullText),
+                          );
+                          if (context.mounted) {
+                            showAppSnack(context, 'Endereço copiado');
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+    );
   }
 }
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../../domain/models/address.dart';
+import '../../../domain/models/app_notification.dart';
 import '../../../domain/models/app_user.dart';
 import '../../../domain/models/cart_item.dart';
 import '../../../domain/models/order.dart';
@@ -236,6 +237,7 @@ class CheckoutViewModel extends Notifier<CheckoutState> {
     final keepAlive = ref.keepAlive();
     try {
       final ids = await ref.read(orderRepositoryProvider).placeOrders(orders);
+      await _notifySellers(ids, orders);
       ref.read(cartViewModelProvider.notifier).clear();
       if (ref.mounted) state = state.copyWith(isSubmitting: false);
       return ids.length;
@@ -246,6 +248,20 @@ class CheckoutViewModel extends Notifier<CheckoutState> {
       return 0;
     } finally {
       keepAlive.close();
+    }
+  }
+
+  /// Avisa o dono de cada loja do pedido novo (o pedido já está salvo).
+  Future<void> _notifySellers(List<String> ids, List<Order> orders) async {
+    final catalog = ref.read(catalogRepositoryProvider);
+    final notifications = ref.read(notificationRepositoryProvider);
+    for (var i = 0; i < ids.length && i < orders.length; i++) {
+      final ownerId = catalog.storeById(orders[i].storeId)?.store.ownerId;
+      if (ownerId == null || ownerId == orders[i].customerId) continue;
+      await notifications.send(
+        ownerId,
+        AppNotification.newOrder(ids[i], orders[i]),
+      );
     }
   }
 }

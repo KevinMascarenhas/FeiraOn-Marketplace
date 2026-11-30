@@ -11,6 +11,7 @@ abstract final class Routes {
   // Telas empilhadas
   static const search = '/buscar';
   static const cart = '/carrinho';
+  static const notifications = '/notificacoes';
   static const login = '/login';
   static const checkout = '/checkout';
   static const productPattern = '/produto/:id';

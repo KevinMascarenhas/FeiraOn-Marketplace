@@ -6,7 +6,7 @@ import '../../../domain/models/review.dart';
 import '../../../utils/app_exception.dart';
 import '../../orders/view_models/orders_view_model.dart';
 
-/// Avaliações mais recentes do produto ou da loja (Firestore, tempo real).
+/// Todas as avaliações do produto ou da loja (Firestore, tempo real).
 final reviewsProvider = StreamProvider.autoDispose
     .family<List<Review>, ReviewSubject>(
       (ref, subject) => ref.watch(reviewRepositoryProvider).watch(subject),
@@ -116,6 +116,7 @@ final reviewsDataProvider = Provider.autoDispose
 
 enum ReviewSort {
   recent('Mais recentes'),
+  oldest('Mais antigas'),
   highest('Maiores notas'),
   lowest('Menores notas');
 
@@ -123,26 +124,54 @@ enum ReviewSort {
   final String label;
 }
 
+/// Filtro de tempo das avaliações.
+enum ReviewPeriod {
+  all('Todo o período', null),
+  week('Últimos 7 dias', 7),
+  month('Últimos 30 dias', 30),
+  quarter('Últimos 3 meses', 90),
+  year('Último ano', 365);
+
+  const ReviewPeriod(this.label, this.days);
+  final String label;
+
+  /// `null` = sem limite.
+  final int? days;
+
+  /// A avaliação feita em [date] entra no período? (Sem data = acabou de
+  /// ser enviada, então conta como agora.)
+  bool includes(DateTime? date, {DateTime? now}) {
+    final limit = days;
+    if (limit == null || date == null) return true;
+    final reference = now ?? DateTime.now();
+    return !date.isBefore(reference.subtract(Duration(days: limit)));
+  }
+}
+
 class ReviewsFilterState {
   const ReviewsFilterState({
     this.stars,
     this.withComment = false,
     this.sort = ReviewSort.recent,
+    this.period = ReviewPeriod.all,
   });
 
   /// Só avaliações com essa nota (`null` = todas).
   final int? stars;
   final bool withComment;
   final ReviewSort sort;
+  final ReviewPeriod period;
 
   ReviewsFilterState copyWith({
     int? Function()? stars,
     bool? withComment,
     ReviewSort? sort,
+    ReviewPeriod? period,
   }) => ReviewsFilterState(
     stars: stars == null ? this.stars : stars(),
     withComment: withComment ?? this.withComment,
     sort: sort ?? this.sort,
+    period: period ?? this.period,
   );
 }
 
@@ -159,7 +188,11 @@ class ReviewsFilterViewModel extends Notifier<ReviewsFilterState> {
     stars: () => stars == state.stars ? null : stars,
   );
 
-  void showAll() => state = state.copyWith(stars: () => null, withComment: false);
+  void showAll() =>
+      state = state.copyWith(stars: () => null, withComment: false);
+
+  void setPeriod(ReviewPeriod period) =>
+      state = state.copyWith(period: period);
 
   void toggleWithComment() =>
       state = state.copyWith(withComment: !state.withComment);
@@ -180,6 +213,7 @@ final visibleReviewsProvider = Provider.autoDispose
           .watch(reviewsDataProvider(subject))
           .reviews
           .where((r) {
+            if (!filter.period.includes(r.createdAt)) return false;
             if (filter.stars != null && r.rating != filter.stars) return false;
             if (filter.withComment && !r.hasComment) return false;
             return true;
@@ -188,6 +222,12 @@ final visibleReviewsProvider = Provider.autoDispose
       switch (filter.sort) {
         case ReviewSort.recent:
           break; // já vem das mais recentes
+        case ReviewSort.oldest:
+          reviews.sort((a, b) {
+            final at = a.createdAt, bt = b.createdAt;
+            if (at == null || bt == null) return at == null ? 1 : -1;
+            return at.compareTo(bt);
+          });
         case ReviewSort.highest:
           reviews.sort((a, b) => b.rating.compareTo(a.rating));
         case ReviewSort.lowest:

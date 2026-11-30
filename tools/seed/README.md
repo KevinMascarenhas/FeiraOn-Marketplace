@@ -1,8 +1,9 @@
 # Seed do Firestore
 
 Os dados de demonstração do FeiraOn (lojas, produtos, ofertas, categorias,
-polos, uma avaliação e o conteúdo da Home em `app_config/home`) ficam em
-`assets/seed/seed_data.json`. O app não mostra nada desse arquivo
+polos e o conteúdo da Home em `app_config/home`) ficam em
+`assets/seed/seed_data.json`. O seed não traz avaliações: lojas e produtos
+começam sem nota, e a importação apaga as avaliações antigas deles. O app não mostra nada desse arquivo
 diretamente: as telas leem só o Firestore.
 
 Há dois jeitos de gravar o seed no banco:

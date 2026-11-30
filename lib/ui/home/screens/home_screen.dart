@@ -10,6 +10,7 @@ import '../../../utils/formatters.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/view_models/user_location_view_model.dart';
 import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/listing_actions.dart';
@@ -75,6 +76,7 @@ class HomeScreen extends ConsumerWidget {
           ],
           SectionHeader(
             title: 'Lojas próximas',
+            subtitle: 'Até 2 km de você',
             icon: Icons.storefront,
             actionLabel: 'Ver mais',
             onAction: () => context.go(Routes.stores),
@@ -94,13 +96,14 @@ class HomeScreen extends ConsumerWidget {
                           padding: EdgeInsets.all(AppSpacing.lg),
                           child: CircularProgressIndicator(),
                         )
-                      : const EmptyState(
+                      : data.hasLocation
+                      ? const EmptyState(
                           icon: Icons.storefront_outlined,
-                          title: 'Nenhuma loja cadastrada ainda',
+                          title: 'Nenhuma loja a até 2 km de você',
                           message:
-                              'Assim que as lojas de Feira entrarem no app, '
-                              'elas aparecem aqui.',
-                        ),
+                              'Veja todas as lojas de Feira na aba Lojas.',
+                        )
+                      : const _AskLocationCard(),
               ],
             ),
           ),
@@ -260,13 +263,11 @@ class _CategoryShortcuts extends StatelessWidget {
           _ShortcutTile(
             label: category.name,
             icon: appIcon(category.icon),
-            tone: category.tone,
             onTap: () => context.push(Routes.searchCategory(category.id)),
           ),
         _ShortcutTile(
           label: 'Mais',
           icon: Icons.grid_view,
-          tone: null,
           onTap: () => context.go(Routes.categories),
         ),
       ],
@@ -278,29 +279,15 @@ class _ShortcutTile extends StatelessWidget {
   const _ShortcutTile({
     required this.label,
     required this.icon,
-    required this.tone,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
-  final NoteTone? tone;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final (Color bg, Color fg) = switch (tone) {
-      NoteTone.primary => (
-        AppColors.secondaryContainer.withValues(alpha: 0.6),
-        AppColors.primary,
-      ),
-      NoteTone.highlight => (
-        AppColors.tertiaryFixed.withValues(alpha: 0.6),
-        AppColors.tertiary,
-      ),
-      null => (AppColors.surfaceContainer, AppColors.onSurfaceVariant),
-      _ => (AppColors.surfaceContainerHigh, AppColors.primaryContainer),
-    };
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
@@ -311,12 +298,13 @@ class _ShortcutTile extends StatelessWidget {
             Container(
               width: 56,
               height: 56,
+              // Todas as categorias em verde, na identidade da marca.
               decoration: BoxDecoration(
-                color: bg,
+                color: AppColors.flagGreen,
                 borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                 boxShadow: AppShadows.sm,
               ),
-              child: Icon(icon, size: 26, color: fg),
+              child: Icon(icon, size: 26, color: AppColors.onPrimary),
             ),
             const SizedBox(height: 6),
             Text(
@@ -329,6 +317,54 @@ class _ShortcutTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Sem a localização do usuário: convite para liberar o GPS.
+class _AskLocationCard extends ConsumerWidget {
+  const _AskLocationCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final location = ref.watch(userLocationViewModelProvider);
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        children: [
+          const Icon(Icons.my_location, size: 32, color: AppColors.primary),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Veja as lojas a até 2 km de você',
+            textAlign: TextAlign.center,
+            style: AppText.labelLg,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            location.error ??
+                'Usamos sua localização só para calcular a distância até '
+                    'as lojas.',
+            textAlign: TextAlign.center,
+            style: AppText.bodySm.copyWith(
+              color: location.error == null
+                  ? AppColors.textSecondary
+                  : AppColors.error,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          PillButton(
+            label: location.isLoading
+                ? 'Buscando sua localização...'
+                : 'Usar minha localização',
+            icon: Icons.near_me_outlined,
+            onPressed: location.isLoading
+                ? null
+                : () => ref
+                      .read(userLocationViewModelProvider.notifier)
+                      .request(),
+          ),
+        ],
       ),
     );
   }
@@ -495,28 +531,48 @@ class OfferCard extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      RatingLabel(
-                        rating: listing.rating,
-                        style: AppText.bodySm.copyWith(
-                          color: AppColors.onSurfaceVariant,
-                        ),
+                  // Com avaliações: nota e local na mesma linha. Sem
+                  // avaliações, o aviso ocupa a largura e o local vem abaixo.
+                  if (listing.reviewCount == 0) ...[
+                    RatingLabel(
+                      rating: listing.rating,
+                      count: 0,
+                      emptyLabel: RatingLabel.noProductReviews,
+                      style: AppText.bodySm,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      store?.locationLabel ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.bodySm.copyWith(
+                        color: AppColors.textSecondary,
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          store?.locationLabel ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
+                    ),
+                  ] else
+                    Row(
+                      children: [
+                        RatingLabel(
+                          rating: listing.rating,
+                          count: listing.reviewCount,
                           style: AppText.bodySm.copyWith(
-                            color: AppColors.textSecondary,
+                            color: AppColors.onSurfaceVariant,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            store?.locationLabel ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: AppText.bodySm.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),

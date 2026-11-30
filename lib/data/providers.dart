@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/models/app_config.dart';
 import '../domain/models/app_user.dart';
+import '../domain/models/coordinates.dart';
 import '../domain/models/listings.dart';
 import 'catalog/catalog_loader.dart';
 import 'repositories/address_repository.dart';
@@ -13,6 +14,7 @@ import 'repositories/category_repository.dart';
 import 'repositories/config_repository.dart';
 import 'repositories/favorites_repository.dart';
 import 'repositories/media_repository.dart';
+import 'repositories/notification_repository.dart';
 import 'repositories/offer_repository.dart';
 import 'repositories/order_repository.dart';
 import 'repositories/product_repository.dart';
@@ -22,6 +24,7 @@ import 'repositories/store_repository.dart';
 import 'repositories/user_repository.dart';
 import 'services/auth_service.dart';
 import 'services/firestore_service.dart';
+import 'services/location_service.dart';
 
 // =============================================================
 // Injeção de dependências com Riverpod.
@@ -43,6 +46,23 @@ final authServiceProvider = Provider<AuthService>(
 final firestoreServiceProvider = Provider<FirestoreService>(
   (ref) => FirestoreService(ref.watch(firebaseFirestoreProvider)),
 );
+final locationServiceProvider = Provider<LocationService>(
+  (ref) => const LocationService(),
+);
+
+/// Última posição conhecida do usuário (`null` = sem localização).
+/// Quem preenche é o `UserLocationViewModel`.
+class UserPositionNotifier extends Notifier<Coordinates?> {
+  @override
+  Coordinates? build() => null;
+
+  void set(Coordinates? position) => state = position;
+}
+
+final userPositionProvider =
+    NotifierProvider<UserPositionNotifier, Coordinates?>(
+      UserPositionNotifier.new,
+    );
 
 // --- Repositórios ---
 final authRepositoryProvider = Provider<AuthRepository>(
@@ -87,6 +107,9 @@ final mediaRepositoryProvider = Provider<MediaRepository>(
 final orderRepositoryProvider = Provider<OrderRepository>(
   (ref) => OrderRepository(ref.watch(firestoreServiceProvider)),
 );
+final notificationRepositoryProvider = Provider<NotificationRepository>(
+  (ref) => NotificationRepository(ref.watch(firestoreServiceProvider)),
+);
 
 /// Catálogo lido do Firestore, atualizado em tempo real.
 final catalogSnapshotProvider = StreamProvider<CatalogRepository>(
@@ -98,9 +121,14 @@ final catalogSnapshotProvider = StreamProvider<CatalogRepository>(
 /// Enquanto a primeira leitura não chega (ou sem conexão), o catálogo fica
 /// vazio e as telas mostram os estados vazios. Para popular o banco, veja
 /// `tools/seed/README.md`.
-final catalogRepositoryProvider = Provider<CatalogRepository>(
-  (ref) => ref.watch(catalogSnapshotProvider).value ?? CatalogRepository.empty(),
-);
+///
+/// Com a localização do usuário, cada loja ganha a distância até ele.
+final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
+  final catalog =
+      ref.watch(catalogSnapshotProvider).value ?? CatalogRepository.empty();
+  final position = ref.watch(userPositionProvider);
+  return position == null ? catalog : catalog.withDistancesFrom(position);
+});
 
 /// `true` enquanto o catálogo ainda não foi lido pela primeira vez.
 final catalogLoadingProvider = Provider<bool>(

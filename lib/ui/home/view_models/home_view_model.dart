@@ -16,7 +16,11 @@ class HomeData {
     this.deliveryStoreCount = 0,
     this.deliveryNeighborhoods = const [],
     this.isLoading = false,
+    this.hasLocation = false,
   });
+
+  /// Já temos a localização do usuário ("Lojas próximas" depende dela).
+  final bool hasLocation;
 
   /// Banner do topo (`app_config/home.heroBanner`).
   final BannerContent banner;
@@ -34,7 +38,11 @@ class HomeData {
   /// Atalhos de categoria (o último atalho, "Mais", abre a tela completa).
   final List<CategorySummary> categories;
   final List<ProductListing> offers;
+
+  /// Lojas a até [nearbyRadiusKm] do usuário, da mais perto à mais longe.
   final List<StoreListing> stores;
+
+  static const nearbyRadiusKm = 2.0;
 }
 
 final homeViewModelProvider = Provider.autoDispose<HomeData>((ref) {
@@ -47,7 +55,8 @@ final homeViewModelProvider = Provider.autoDispose<HomeData>((ref) {
     // As primeiras categorias pela ordem (`sortOrder`) definida no banco.
     categories: catalog.categories().take(7).toList(),
     offers: catalog.nearbyOffers(),
-    stores: catalog.nearbyStores(),
+    stores: catalog.nearbyStores(maxKm: HomeData.nearbyRadiusKm),
+    hasLocation: ref.watch(userPositionProvider) != null,
     banner: ref.watch(homeConfigProvider).value?.heroBanner ??
         const BannerContent(),
     storeCount: catalog.allStores().length,

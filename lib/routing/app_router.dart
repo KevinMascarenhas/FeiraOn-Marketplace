@@ -14,6 +14,7 @@ import '../ui/checkout/screens/checkout_screen.dart';
 import '../ui/core/widgets/app_shell.dart';
 import '../ui/favorites/screens/favorites_screen.dart';
 import '../ui/home/screens/home_screen.dart';
+import '../ui/notifications/screens/notifications_screen.dart';
 import '../ui/orders/screens/orders_screen.dart';
 import '../ui/product/screens/product_detail_screen.dart';
 import '../ui/profile/screens/addresses_screen.dart';
@@ -129,6 +130,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.cart,
         builder: (context, state) => const CartScreen(),
+      ),
+      // Aberta a visitantes: a tela mostra o convite para entrar.
+      GoRoute(
+        path: Routes.notifications,
+        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: Routes.login,

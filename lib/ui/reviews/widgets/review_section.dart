@@ -41,12 +41,26 @@ class ReviewSection extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text(title, style: AppText.headlineSm)),
-              if (data.count > 0)
-                RatingLabel(rating: data.average, count: data.count),
-            ],
+          // Toque no título ou na nota abre todas as avaliações.
+          InkWell(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            onTap: data.reviews.isEmpty
+                ? null
+                : () => context.push(
+                    Routes.reviews(subject.target.slug, subject.id),
+                  ),
+            child: Row(
+              children: [
+                Expanded(child: Text(title, style: AppText.headlineSm)),
+                if (data.count > 0)
+                  RatingLabel(rating: data.average, count: data.count),
+                if (data.reviews.isNotEmpty)
+                  const Icon(
+                    Icons.chevron_right,
+                    color: AppColors.textSecondary,
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           if (data.isLoading)
@@ -72,7 +86,9 @@ class ReviewSection extends ConsumerWidget {
             ],
           ],
           const SizedBox(height: 12),
-          if (data.reviews.length > preview)
+          // Sempre que houver avaliação: a tela completa tem todas, com
+          // filtros de período e nota.
+          if (data.reviews.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.sm),
               child: PillButton(
@@ -158,7 +174,13 @@ class _EmptyReviews extends StatelessWidget {
             color: AppColors.tertiaryFixedDim,
           ),
           const SizedBox(height: 6),
-          Text('Ainda sem avaliações', style: AppText.labelLg),
+          Text(
+            isStore
+                ? 'Ainda sem avaliações'
+                : 'Esse produto ainda não possui avaliações',
+            textAlign: TextAlign.center,
+            style: AppText.labelLg,
+          ),
           const SizedBox(height: 2),
           Text(
             isStore

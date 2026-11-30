@@ -145,6 +145,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       child: RatingLabel(
                         rating: listing.rating,
                         count: listing.reviewCount,
+                        emptyLabel: RatingLabel.noProductReviews,
                         countSuffix: listing.reviewCount == 1
                             ? ' avaliação'
                             : ' avaliações',

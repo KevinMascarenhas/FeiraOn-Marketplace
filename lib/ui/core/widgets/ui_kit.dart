@@ -6,9 +6,11 @@ import '../../../data/providers.dart';
 import '../../../domain/models/listings.dart';
 import '../../../routing/routes.dart';
 import '../../cart/view_models/cart_view_model.dart';
+import '../../notifications/view_models/notifications_view_model.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text.dart';
+import 'feira_stripes.dart';
 import 'feiraon_logo.dart';
 import 'net_image.dart';
 
@@ -16,7 +18,8 @@ import 'net_image.dart';
 // Componentes reutilizados pelas telas do protótipo (design system).
 // =====================================================================
 
-/// Barra superior padrão: logo + título, notificações e avatar.
+/// Barra superior padrão: logo + título, notificações e avatar, sobre fundo
+/// branco e com as faixas vermelha e verde da bandeira de Feira na base.
 /// Com [showBack], mostra a seta de voltar antes do logo.
 class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   const AppTopBar({
@@ -37,13 +40,13 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   final String? avatarUrl;
 
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize => const Size.fromHeight(64 + FeiraStripes.height);
 
   @override
   Widget build(BuildContext context) {
     final notifications = showNotifications ?? !showBack;
     return Material(
-      color: AppColors.surface.withValues(alpha: 0.95),
+      color: AppColors.flagWhite,
       elevation: 0,
       child: DecoratedBox(
         decoration: const BoxDecoration(
@@ -57,73 +60,70 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
         ),
         child: SafeArea(
           bottom: false,
-          child: SizedBox(
-            height: 64,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.margin,
-              ),
-              child: Row(
-                children: [
-                  if (showBack) ...[
-                    Transform.translate(
-                      offset: const Offset(-8, 0),
-                      child: IconButton(
-                        tooltip: 'Voltar',
-                        icon: const Icon(Icons.arrow_back),
-                        onPressed: () => goBack(context),
-                      ),
-                    ),
-                  ],
-                  FeiraOnLogo(
-                    height: showBack ? 26 : 30,
-                    showSlogan: !showBack,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 64,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.margin,
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (eyebrow != null)
-                          Text(
-                            eyebrow!.toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.labelSm.copyWith(
-                              color: AppColors.primary,
-                            ),
+                  child: Row(
+                    children: [
+                      if (showBack) ...[
+                        Transform.translate(
+                          offset: const Offset(-8, 0),
+                          child: IconButton(
+                            tooltip: 'Voltar',
+                            icon: const Icon(Icons.arrow_back),
+                            onPressed: () => goBack(context),
                           ),
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.headlineSm,
                         ),
                       ],
-                    ),
-                  ),
-                  const _CartAction(),
-                  if (notifications)
-                    IconButton(
-                      tooltip: 'Notificações',
-                      icon: const Icon(Icons.notifications_outlined),
-                      color: AppColors.onSurfaceVariant,
-                      onPressed: () => showAppSnack(
-                        context,
-                        'Você não tem notificações novas.',
+                      FeiraOnLogo(
+                        height: showBack ? 26 : 30,
+                        showSlogan: !showBack,
                       ),
-                    ),
-                  // Foto do usuário logado (ícone padrão para visitantes).
-                  Consumer(
-                    builder: (context, ref, _) => UserAvatar(
-                      url: avatarUrl ?? ref.watch(currentUserPhotoProvider),
-                      onTap: () => context.go(Routes.profile),
-                    ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (eyebrow != null)
+                              Text(
+                                eyebrow!.toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.labelSm.copyWith(
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.headlineSm,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const _CartAction(),
+                      if (notifications) const _NotificationsAction(),
+                      // Foto do usuário logado (ícone padrão para visitantes).
+                      Consumer(
+                        builder: (context, ref, _) => UserAvatar(
+                          url: avatarUrl ?? ref.watch(currentUserPhotoProvider),
+                          onTap: () => context.go(Routes.profile),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
+              const FeiraStripes(),
+            ],
           ),
         ),
       ),
@@ -148,6 +148,29 @@ class _CartAction extends ConsumerWidget {
       icon: Badge(
         label: Text('$count'),
         child: const Icon(Icons.shopping_bag_outlined),
+      ),
+    );
+  }
+}
+
+/// Sino da barra superior, com o número de avisos não lidos.
+class _NotificationsAction extends ConsumerWidget {
+  const _NotificationsAction();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(unreadNotificationsProvider);
+    return IconButton(
+      tooltip: 'Notificações',
+      color: AppColors.onSurfaceVariant,
+      onPressed: () => context.push(Routes.notifications),
+      icon: Badge(
+        isLabelVisible: unread > 0,
+        backgroundColor: AppColors.flagRed,
+        label: Text(unread > 9 ? '9+' : '$unread'),
+        child: Icon(
+          unread > 0 ? Icons.notifications : Icons.notifications_outlined,
+        ),
       ),
     );
   }
@@ -611,12 +634,14 @@ class HorizontalList extends StatelessWidget {
 }
 
 /// Estrela + nota (+ quantidade de avaliações).
-/// Com `count: 0` mostra "Sem avaliações".
+/// Com `count: 0` mostra [emptyLabel] ("Sem avaliações" por padrão; para
+/// produtos use [RatingLabel.noProductReviews]).
 class RatingLabel extends StatelessWidget {
   const RatingLabel({
     required this.rating,
     this.count,
     this.countSuffix = '',
+    this.emptyLabel = 'Sem avaliações',
     this.starColor = AppColors.tertiaryFixedDim,
     this.style,
     super.key,
@@ -627,27 +652,40 @@ class RatingLabel extends StatelessWidget {
 
   /// Ex.: " avaliações" → "(124 avaliações)".
   final String countSuffix;
+
+  /// Texto quando ainda não há nenhuma avaliação.
+  final String emptyLabel;
   final Color starColor;
   final TextStyle? style;
+
+  static const noProductReviews = 'Esse produto ainda não possui avaliações';
 
   @override
   Widget build(BuildContext context) {
     final base = style ?? AppText.labelSm.copyWith(color: AppColors.onSurface);
-    // Loja/produto ainda sem nenhuma avaliação.
+    // Loja/produto ainda sem nenhuma avaliação: nada de nota "0.0".
+    // Text.rich quebra a linha quando o espaço é curto (cards estreitos).
     if (count == 0) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.star_outline_rounded, size: 15, color: starColor),
-          const SizedBox(width: 2),
-          Text(
-            'Sem avaliações',
-            style: base.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w400,
+      return Text.rich(
+        TextSpan(
+          children: [
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Icon(
+                Icons.star_outline_rounded,
+                size: 15,
+                color: starColor,
+              ),
             ),
-          ),
-        ],
+            TextSpan(text: ' $emptyLabel'),
+          ],
+        ),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: base.copyWith(
+          color: AppColors.textSecondary,
+          fontWeight: FontWeight.w400,
+        ),
       );
     }
     return Row(

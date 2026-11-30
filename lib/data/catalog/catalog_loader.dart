@@ -125,7 +125,7 @@ class CatalogLoader {
         ),
     ];
 
-    // Contagem real de lojas por categoria (quando houver lojas nela).
+    // Contagem real de lojas por categoria (0 quando não há nenhuma).
     final storesPerCategory = <String, int>{};
     for (final s in storeListings) {
       for (final c in s.store.categoryIds) {
@@ -137,7 +137,7 @@ class CatalogLoader {
         ListingCodec.categoryFromMap(
           c.id,
           c.data,
-          storeCount: storesPerCategory[c.id],
+          storeCount: storesPerCategory[c.id] ?? 0,
         ),
     ];
 
@@ -162,19 +162,39 @@ class CatalogLoader {
     );
   }
 
-  /// Se o polo não lista as lojas, usa as lojas com `hubId` igual.
+  /// Lojas do polo (se o polo não lista, usa as lojas com `hubId` igual) e
+  /// nota do polo: média das avaliações dessas lojas. Nada vem fixo do
+  /// documento do polo, então a nota sempre bate com as avaliações.
   static CommercialHub _withHubStores(
     CatalogDoc doc,
     List<StoreListing> stores,
   ) {
-    final hub = ListingCodec.hubFromMap(doc.id, doc.data);
-    if (hub.storeIds.isNotEmpty) return hub;
-    final ids = [
+    // Lojas listadas no polo + lojas que escolheram o polo no cadastro.
+    final ids = {
+      ...List<String>.from(doc.data['storeIds'] as List? ?? const []),
       for (final s in stores)
-        if (s.hubId == hub.id) s.id,
+        if (s.hubId == doc.id) s.id,
+    }.toList();
+    var count = 0;
+    var sum = 0.0;
+    for (final s in stores) {
+      if (s.reviewCount == 0 || !ids.contains(s.id)) continue;
+      count += s.reviewCount;
+      sum += s.rating * s.reviewCount;
+    }
+    // Só conta lojas que existem de verdade no catálogo.
+    final known = {for (final s in stores) s.id};
+    final present = [
+      for (final id in ids)
+        if (known.contains(id)) id,
     ];
-    if (ids.isEmpty) return hub;
-    return ListingCodec.hubFromMap(doc.id, {...doc.data, 'storeIds': ids});
+    return ListingCodec.hubFromMap(doc.id, {
+      ...doc.data,
+      'storeIds': present,
+      'storeCount': present.length,
+      'rating': count == 0 ? 0 : sum / count,
+      'reviewCount': count,
+    });
   }
 
   static int _sortOrder(CatalogDoc doc) =>

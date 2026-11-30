@@ -17,7 +17,7 @@ Relacionados: [Entidades e Dados](entidades-e-dados.md) · [System Design](syste
 | Banco de dados | **Cloud Firestore** | `cloud_firestore` ^6.0.1 | NoSQL em tempo real |
 | Arquivos | **Cloud Storage** | `firebase_storage` ^13.0.1 | Fotos de produtos e lojas |
 | Fase 2 | Cloud Functions, Cloud Messaging | — | Estoque automático e notificações push |
-| UI | Material 3, `google_fonts` (Poppins), `cached_network_image` | — | Tema verde e amarelo |
+| UI | Material 3, `google_fonts` (Poppins), `cached_network_image` | — | Tema verde e vermelho (bandeira de Feira de Santana) |
 | Formatação | `intl` | — | Moeda R$ e datas em pt-BR |
 | Qualidade | `flutter_lints` + `analysis_options.yaml` | ^6.0.0 | Padronização do código |
 

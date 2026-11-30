@@ -46,7 +46,8 @@ class HubScreen extends ConsumerWidget {
     final isFavorite = ref.watch(
       favoritesViewModelProvider.select((f) => f.isHub(hub.id)),
     );
-    final department = ref.watch(hubDepartmentViewModelProvider);
+    final categoryId = ref.watch(hubCategoryViewModelProvider);
+    final filter = ref.read(hubCategoryViewModelProvider.notifier);
 
     return Scaffold(
       appBar: appBar,
@@ -110,13 +111,19 @@ class HubScreen extends ConsumerWidget {
           ),
           _Hero(hub: hub),
           const SizedBox(height: AppSpacing.md),
-          _InfoCard(hub: hub),
-          if (hub.departments.isNotEmpty) ...[
+          _InfoCard(
+            hub: hub,
+            openCount: detail.allStores.where((s) => s.store.isOpen).length,
+          ),
+          // Departamentos = categorias que as lojas do polo vendem de
+          // verdade; o chip filtra a lista de lojas abaixo.
+          if (detail.categories.length > 1) ...[
             const SizedBox(height: AppSpacing.lg),
             SectionHeader(
               title: 'Departamentos',
               trailing: Text(
-                '${hub.departments.length + 1} seções',
+                '${detail.categories.length} '
+                '${detail.categories.length == 1 ? 'seção' : 'seções'}',
                 style: AppText.labelSm.copyWith(color: AppColors.textSecondary),
               ),
             ),
@@ -125,21 +132,17 @@ class HubScreen extends ConsumerWidget {
               spacing: AppSpacing.xs,
               children: [
                 FilterChipButton(
-                  label: 'Todas (${hub.storeCount})',
+                  label: 'Todas (${detail.allStores.length})',
                   icon: Icons.grid_view,
-                  selected: department == null,
-                  onTap: () => ref
-                      .read(hubDepartmentViewModelProvider.notifier)
-                      .select(null),
+                  selected: categoryId == null,
+                  onTap: () => filter.select(null),
                 ),
-                for (final item in hub.departments)
+                for (final category in detail.categories)
                   FilterChipButton(
-                    label: item.label,
-                    icon: appIcon(item.icon),
-                    selected: department == item.label,
-                    onTap: () => ref
-                        .read(hubDepartmentViewModelProvider.notifier)
-                        .select(item.label),
+                    label: '${category.name} (${category.storeCount})',
+                    icon: appIcon(category.icon),
+                    selected: categoryId == category.id,
+                    onTap: () => filter.select(category.id),
                   ),
               ],
             ),
@@ -187,25 +190,36 @@ class HubScreen extends ConsumerWidget {
               ],
             ),
           ],
-          if (detail.stores.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.lg),
-            SectionHeader(
-              title: 'Boxes e Lojas do ${hub.shortName}',
-              subtitle: 'Compre direto de quem vende no circuito',
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Padding(
-              padding: AppSpacing.horizontal,
-              child: Column(
-                children: [
-                  for (var i = 0; i < detail.stores.length; i++) ...[
-                    if (i > 0) const SizedBox(height: AppSpacing.sm),
-                    _BoxStoreCard(store: detail.stores[i]),
-                  ],
-                ],
-              ),
-            ),
-          ],
+          const SizedBox(height: AppSpacing.lg),
+          SectionHeader(
+            title: 'Boxes e Lojas do ${hub.shortName}',
+            subtitle: 'Compre direto de quem vende no circuito',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Padding(
+            padding: AppSpacing.horizontal,
+            child: detail.stores.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      detail.allStores.isEmpty
+                          ? 'Nenhuma loja deste polo está no FeiraOn ainda.'
+                          : 'Nenhuma loja do polo nesta categoria.',
+                      textAlign: TextAlign.center,
+                      style: AppText.bodyMd.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  )
+                : Column(
+                    children: [
+                      for (var i = 0; i < detail.stores.length; i++) ...[
+                        if (i > 0) const SizedBox(height: AppSpacing.sm),
+                        _BoxStoreCard(store: detail.stores[i]),
+                      ],
+                    ],
+                  ),
+          ),
           const SizedBox(height: AppSpacing.lg),
           const Padding(padding: AppSpacing.horizontal, child: _TipCard()),
         ],
@@ -313,9 +327,12 @@ class _Hero extends StatelessWidget {
 }
 
 class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.hub});
+  const _InfoCard({required this.hub, required this.openCount});
 
   final CommercialHub hub;
+
+  /// Lojas do polo abertas agora (dado real das lojas).
+  final int openCount;
 
   @override
   Widget build(BuildContext context) {
@@ -373,24 +390,25 @@ class _InfoCard extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    label: 'Lojas no polo',
+                    label: 'Lojas no FeiraOn',
                   ),
                   _Stat(
                     top: RatingLabel(
                       rating: hub.rating,
+                      count: hub.reviewCount,
                       style: AppText.labelLg,
                     ),
                     label: 'Avaliação',
                   ),
                   _Stat(
                     top: Text(
-                      '${hub.storeIds.length}',
+                      '$openCount',
                       style: AppText.labelLg.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    label: 'No FeiraOn',
+                    label: 'Abertas agora',
                   ),
                 ],
               ),

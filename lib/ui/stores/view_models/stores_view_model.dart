@@ -64,25 +64,54 @@ final storeFilterCategoriesProvider =
       (ref) => ref.watch(catalogRepositoryProvider).categories(),
     );
 
-final commercialHubsProvider = Provider.autoDispose<List<CommercialHub>>(
-  (ref) => ref.watch(catalogRepositoryProvider).hubs(),
-);
+/// Polos comerciais depois da busca e do filtro de segmento.
+///
+/// A busca acha o polo pelo nome, área, endereço, segmento ou pelo nome de
+/// uma loja dele; o segmento mostra só polos com lojas daquela categoria.
+final commercialHubsProvider = Provider.autoDispose<List<CommercialHub>>((
+  ref,
+) {
+  final state = ref.watch(storesViewModelProvider);
+  final catalog = ref.watch(catalogRepositoryProvider);
+  final terms = _terms(state.query);
+  return catalog.hubs().where((hub) {
+    final stores = catalog.storesByIds(hub.storeIds);
+    if (state.categoryId != null &&
+        !stores.any((s) => s.store.categoryIds.contains(state.categoryId))) {
+      return false;
+    }
+    if (terms.isEmpty) return true;
+    final haystack = normalizeText(
+      '${hub.name} ${hub.shortName} ${hub.area} ${hub.address} '
+      '${hub.segment} ${stores.map((s) => s.name).join(' ')}',
+    );
+    return terms.every(haystack.contains);
+  }).toList();
+});
+
+/// Palavras da busca, sem acento e em minúsculas.
+List<String> _terms(String query) => normalizeText(
+  query,
+).split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
 
 /// "Lojas em destaque" depois de busca, filtro e ordenação.
 final visibleStoresProvider = Provider.autoDispose<List<StoreListing>>((ref) {
   final state = ref.watch(storesViewModelProvider);
-  final query = normalizeText(state.query);
-  final stores = ref.watch(catalogRepositoryProvider).featuredStores().where((
-    s,
-  ) {
+  final catalog = ref.watch(catalogRepositoryProvider);
+  final terms = _terms(state.query);
+  final stores = catalog.featuredStores().where((s) {
     if (state.categoryId != null &&
         !s.store.categoryIds.contains(state.categoryId)) {
       return false;
     }
-    if (query.isEmpty) return true;
-    return normalizeText(
-      '${s.name} ${s.segment} ${s.neighborhood}',
-    ).contains(query);
+    if (terms.isEmpty) return true;
+    // A loja também aparece quando a busca é pelo polo dela.
+    final hub = s.hubId == null ? null : catalog.hubById(s.hubId!);
+    final haystack = normalizeText(
+      '${s.name} ${s.segment} ${s.neighborhood} ${s.store.description} '
+      '${hub?.name ?? ''} ${hub?.shortName ?? ''}',
+    );
+    return terms.every(haystack.contains);
   }).toList();
 
   switch (state.sort) {
@@ -91,7 +120,10 @@ final visibleStoresProvider = Provider.autoDispose<List<StoreListing>>((ref) {
     case StoreSort.rating:
       stores.sort((a, b) => b.rating.compareTo(a.rating));
     case StoreSort.distance:
-      stores.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+      // Lojas sem distância conhecida (sem localização) vão para o fim.
+      double key(StoreListing s) =>
+          s.distanceKm <= 0 ? double.infinity : s.distanceKm;
+      stores.sort((a, b) => key(a).compareTo(key(b)));
   }
   return stores;
 });

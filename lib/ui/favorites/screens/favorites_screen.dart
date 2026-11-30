@@ -561,7 +561,9 @@ class _StoreCard extends ConsumerWidget {
                       ),
                     ),
                     Pill(
-                      label: store.rating.toStringAsFixed(1),
+                      label: store.reviewCount == 0
+                          ? 'Nova'
+                          : store.rating.toStringAsFixed(1),
                       icon: Icons.star_rounded,
                       background: AppColors.tertiaryFixed,
                       foreground: AppColors.onTertiaryFixed,

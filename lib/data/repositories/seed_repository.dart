@@ -10,6 +10,10 @@ import '../services/firestore_service.dart';
 ///
 /// O arquivo é um mapa `caminho/do/documento -> campos`. Datas usam os
 /// marcadores `"__now__"`, `"__now-1d__"` e `"__now+60d__"`.
+///
+/// O seed não traz avaliações (lojas e produtos começam com nota zerada).
+/// Antes de gravar, apaga as avaliações que já existiam nas lojas e nos
+/// produtos do seed, para a nota bater com a lista de avaliações.
 class SeedRepository {
   SeedRepository(this._firestore);
 
@@ -29,6 +33,7 @@ class SeedRepository {
         ),
     ];
     try {
+      await _clearReviews(docs.keys);
       for (var start = 0; start < writes.length; start += 400) {
         final batch = _firestore.db.batch();
         for (final (ref, data) in writes.skip(start).take(400)) {
@@ -42,8 +47,34 @@ class SeedRepository {
         e.code == 'permission-denied'
             ? 'Só administradores podem importar os dados. Confira o seu '
                   '"role" em users/ no console do Firebase.'
-            : 'Não foi possível gravar os dados de demonstração.',
+            : 'Não foi possível gravar os dados de demonstração '
+                  '(${e.code}: ${e.message ?? 'sem detalhes'}).',
       );
+    }
+  }
+
+  /// Apaga `stores/{id}/reviews` e `products/{id}/reviews` dos documentos
+  /// do seed.
+  Future<void> _clearReviews(Iterable<String> paths) async {
+    final refs = <DocumentReference<Map<String, dynamic>>>[];
+    for (final path in paths) {
+      final parts = path.split('/');
+      if (parts.length != 2) continue;
+      final reviewsPath = switch (parts.first) {
+        FirestorePaths.stores => FirestorePaths.reviews(parts.last),
+        FirestorePaths.products => FirestorePaths.productReviews(parts.last),
+        _ => null,
+      };
+      if (reviewsPath == null) continue;
+      final snapshot = await _firestore.collection(reviewsPath).get();
+      refs.addAll(snapshot.docs.map((d) => d.reference));
+    }
+    for (var start = 0; start < refs.length; start += 400) {
+      final batch = _firestore.db.batch();
+      for (final ref in refs.skip(start).take(400)) {
+        batch.delete(ref);
+      }
+      await batch.commit();
     }
   }
 
