@@ -23,6 +23,13 @@ erDiagram
     CATEGORY ||--o{ PRODUCT : "classifica"
     ORDER ||--|{ ORDER_ITEM : "contém (embutido)"
     PRODUCT ||--o{ ORDER_ITEM : "referenciado por"
+    HUB ||--o{ STORE : "reúne (polo comercial)"
+    STORE ||--o| STORE_LEGAL : "private/legal (CNPJ ou CPF)"
+    STORE ||--o{ REVIEW : "recebe"
+    PRODUCT ||--o{ REVIEW : "recebe"
+    ORDER ||--o{ REVIEW : "origina (id = orderId)"
+    USER ||--o{ NOTIFICATION : "recebe"
+    USER ||--o{ MEDIA : "envia fotos"
 
     USER {
         string id PK "uid do Firebase Auth"
@@ -38,6 +45,12 @@ erDiagram
         string name
         bool isOpen
         bool isActive
+        bool verified "só pelo console"
+        string hubId FK
+        double latitude
+        double longitude
+        int ratingSum
+        int ratingCount
         int deliveryFeeCents
     }
     PRODUCT {
@@ -69,6 +82,34 @@ erDiagram
         int originalPriceCents
         int offerPriceCents
         timestamp endsAt
+    }
+    HUB {
+        string id PK
+        string name
+        int sortOrder
+    }
+    STORE_LEGAL {
+        string documentType "cnpj | cpf"
+        string document
+    }
+    REVIEW {
+        string id PK "orderId"
+        string customerId FK
+        int rating "1 a 5"
+        string comment
+        timestamp createdAt
+    }
+    NOTIFICATION {
+        string id PK
+        string orderId FK
+        string target "customer | seller"
+        bool read
+        timestamp createdAt
+    }
+    MEDIA {
+        string id PK
+        string ownerId FK
+        string data "base64"
     }
     ORDER_ITEM {
         string productId FK
@@ -286,7 +327,7 @@ stateDiagram-v2
 Documento com `kind` (`product`, `store` ou `hub`), `refId` (id do item), `productId` (só para produtos) e `createdAt`. O id do documento junta os dois (ex.: `product_air-force-1`), então favoritar de novo não duplica.
 
 ### 3.9.1 Polo comercial — `hubs/{hubId}`
-Polos como Feiraguai e Boulevard, mantidos pela administração. Campos de exibição: `name`, `shortName`, `area`, `address`, `coverUrl`, `segment`, `segmentIcon`, `description`, `rating`, `badge`, `openLabel`, `departments` (lista de `{label, icon}`), `offerProductIds`, `storeIds` e `sortOrder`. Se `storeIds` estiver vazio, o app usa as lojas com `hubId` igual ao do polo.
+Polos como Feiraguai e Boulevard, mantidos pela administração. Campos de exibição: `name`, `shortName`, `area`, `address`, `coverUrl`, `coverCredit` (crédito da foto, ver `docs/creditos-imagens.md`), `segment`, `segmentIcon`, `description`, `rating`, `badge`, `openLabel`, `departments` (lista de `{label, icon}`), `offerProductIds`, `storeIds` e `sortOrder`. Se `storeIds` estiver vazio, o app usa as lojas com `hubId` igual ao do polo.
 
 ### 3.9.2 Campos de vitrine
 Lojas e produtos podem ter campos extras usados só para exibir os cards do protótipo (todos opcionais, convertidos pelo `ListingCodec`):

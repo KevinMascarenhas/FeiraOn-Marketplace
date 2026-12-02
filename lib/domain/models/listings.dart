@@ -239,6 +239,7 @@ class CommercialHub {
     required this.storeCount,
     required this.segment,
     required this.segmentIcon,
+    this.coverCredit,
     this.address = '',
     this.description = '',
     this.rating = 0,
@@ -262,6 +263,9 @@ class CommercialHub {
   /// "Praça da Bandeira • Centro".
   final String area;
   final String coverUrl;
+
+  /// Crédito da foto de capa (ex.: "Foto: Jornal Grande Bahia").
+  final String? coverCredit;
   final int storeCount;
 
   /// "Box, Moda & Eletrônicos".

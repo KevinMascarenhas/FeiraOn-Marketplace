@@ -12,6 +12,7 @@ import '../ui/cart/screens/cart_screen.dart';
 import '../ui/categories/screens/categories_screen.dart';
 import '../ui/checkout/screens/checkout_screen.dart';
 import '../ui/core/widgets/app_shell.dart';
+import '../ui/core/widgets/wide_screen_frame.dart';
 import '../ui/favorites/screens/favorites_screen.dart';
 import '../ui/home/screens/home_screen.dart';
 import '../ui/notifications/screens/notifications_screen.dart';
@@ -32,6 +33,11 @@ import '../ui/store/screens/store_screen.dart';
 import '../ui/stores/screens/hub_screen.dart';
 import '../ui/stores/screens/stores_screen.dart';
 import 'routes.dart';
+
+/// No computador, telas de formulário e de leitura ficam numa coluna de
+/// [WideScreenFrame.readingWidth] px no centro. No celular não muda nada.
+Widget _narrow(Widget screen) =>
+    WideScreenFrame(maxWidth: WideScreenFrame.readingWidth, child: screen);
 
 /// Router único do app, exposto via Riverpod.
 ///
@@ -107,15 +113,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.reviewsPattern,
-        builder: (context, state) => ReviewsScreen(
+        builder: (context, state) => _narrow(ReviewsScreen(
           target: ReviewTarget.fromSlug(state.pathParameters['tipo']),
           targetId: state.pathParameters['id']!,
-        ),
+        )),
       ),
       GoRoute(
         path: Routes.productPattern,
         builder: (context, state) =>
-            ProductDetailScreen(productId: state.pathParameters['id']!),
+            _narrow(ProductDetailScreen(productId: state.pathParameters['id']!)),
       ),
       GoRoute(
         path: Routes.storePattern,
@@ -129,40 +135,40 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.cart,
-        builder: (context, state) => const CartScreen(),
+        builder: (context, state) => _narrow(const CartScreen()),
       ),
       // Aberta a visitantes: a tela mostra o convite para entrar.
       GoRoute(
         path: Routes.notifications,
-        builder: (context, state) => const NotificationsScreen(),
+        builder: (context, state) => _narrow(const NotificationsScreen()),
       ),
       GoRoute(
         path: Routes.login,
         builder: (context, state) =>
-            LoginScreen(redirectTo: state.uri.queryParameters['from']),
+            _narrow(LoginScreen(redirectTo: state.uri.queryParameters['from'])),
       ),
       GoRoute(
         path: Routes.checkout,
-        builder: (context, state) => const CheckoutScreen(),
+        builder: (context, state) => _narrow(const CheckoutScreen()),
       ),
       // Perfil
       GoRoute(
         path: Routes.profileEdit,
-        builder: (context, state) => const ProfileEditScreen(),
+        builder: (context, state) => _narrow(const ProfileEditScreen()),
       ),
       GoRoute(
         path: Routes.addresses,
-        builder: (context, state) => const AddressesScreen(),
+        builder: (context, state) => _narrow(const AddressesScreen()),
       ),
       GoRoute(
         path: Routes.addressNew,
-        builder: (context, state) => const AddressFormScreen(),
+        builder: (context, state) => _narrow(const AddressFormScreen()),
       ),
       GoRoute(
         path: Routes.addressEdit,
-        builder: (context, state) => AddressFormScreen(
+        builder: (context, state) => _narrow(AddressFormScreen(
           address: state.extra is Address ? state.extra as Address : null,
-        ),
+        )),
       ),
       // Área do lojista ("novo"/"nova" antes de ":id")
       GoRoute(
@@ -171,11 +177,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.sellerSignup,
-        builder: (context, state) => const SellerSignupScreen(),
+        builder: (context, state) => _narrow(const SellerSignupScreen()),
       ),
       GoRoute(
         path: Routes.sellerStore,
-        builder: (context, state) => const StoreSettingsScreen(),
+        builder: (context, state) => _narrow(const StoreSettingsScreen()),
       ),
       GoRoute(
         path: Routes.sellerProducts,
@@ -183,12 +189,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.sellerProductNew,
-        builder: (context, state) => const ProductFormScreen(),
+        builder: (context, state) => _narrow(const ProductFormScreen()),
       ),
       GoRoute(
         path: Routes.sellerProductPattern,
         builder: (context, state) =>
-            ProductFormScreen(productId: state.pathParameters['id']),
+            _narrow(ProductFormScreen(productId: state.pathParameters['id'])),
       ),
       GoRoute(
         path: Routes.sellerOrders,
@@ -201,12 +207,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.sellerOfferNew,
         builder: (context, state) =>
-            OfferFormScreen(productId: state.uri.queryParameters['produto']),
+            _narrow(OfferFormScreen(productId: state.uri.queryParameters['produto'])),
       ),
       GoRoute(
         path: Routes.sellerOfferPattern,
         builder: (context, state) =>
-            OfferFormScreen(offerId: state.pathParameters['id']),
+            _narrow(OfferFormScreen(offerId: state.pathParameters['id'])),
       ),
     ],
   );

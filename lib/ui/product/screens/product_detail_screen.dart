@@ -334,14 +334,18 @@ class _Gallery extends StatelessWidget {
         children: [
           Column(
             children: [
-              AspectRatio(
-                aspectRatio: 4 / 3,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: NetImage(
-                    url: images[index],
-                    fit: BoxFit.contain,
-                    radius: AppSpacing.radiusSm,
+              // No computador a foto não passa de 420 px de altura.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 420),
+                child: AspectRatio(
+                  aspectRatio: 4 / 3,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: NetImage(
+                      url: images[index],
+                      fit: BoxFit.contain,
+                      radius: AppSpacing.radiusSm,
+                    ),
                   ),
                 ),
               ),
@@ -559,8 +563,8 @@ class _SizePicker extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 6,
+          GridView.extent(
+            maxCrossAxisExtent: 56,
             mainAxisSpacing: AppSpacing.sm,
             crossAxisSpacing: AppSpacing.sm,
             childAspectRatio: 1.1,

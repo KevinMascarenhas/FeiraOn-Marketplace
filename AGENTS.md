@@ -8,9 +8,9 @@ Leia este arquivo inteiro antes de alterar qualquer código.
 **FeiraOn** é um app mobile de marketplace do comércio local de **Feira de Santana (BA)**: feirantes e lojistas publicam produtos e ofertas, e consumidores navegam, reservam e acompanham pedidos.
 Trabalho em grupo da disciplina de Desenvolvimento Mobile (faculdade).
 
-- **Plataformas:** Android e iOS
+- **Plataformas:** Android e web (celular e computador). A pasta `ios/` ainda não foi gerada (`flutter create . --platforms ios`)
 - **Idioma da interface:** português (pt-BR)
-- **Identidade visual:** verde e vermelho, das cores da bandeira de Feira de Santana (`AppColors.flagGreen`/`flagRed`): faixas vermelha e verde na base da barra superior (`FeiraStripes`), logo verde com "On" em vermelho e categorias em verde. Telas seguem o protótipo do Stitch
+- **Identidade visual:** verde e vermelho, das cores da bandeira de Feira de Santana (`AppColors.flagGreen`/`flagRed`): faixas vermelha e verde na base da barra superior (`FeiraStripes`), logo com o símbolo da caixa d'água de Feira (topo listrado verde e vermelho, `FeiraOnMark` em `ui/core/widgets/feiraon_logo.dart`; SVG e ícone em `assets/branding/`) + "Feira" verde e "On" vermelho e categorias em verde. Telas seguem o protótipo do Stitch
 - **Protótipos das telas:** feitos no Stitch AI, com referência em `docs/screens.md`
 
 ## Stack
@@ -23,6 +23,7 @@ Trabalho em grupo da disciplina de Desenvolvimento Mobile (faculdade).
 | Navegação | go_router |
 | Back-end | Firebase: Authentication (e-mail e senha) e Cloud Firestore (região `southamerica-east1`). Sem Cloud Storage: o projeto está no plano gratuito Spark |
 | UI | Material 3, Google Fonts (Plus Jakarta Sans), `cached_network_image` |
+| Aparelho | `geolocator` (GPS), `image_picker` (fotos), `url_launcher` (WhatsApp e mapa) |
 | Formatação | `intl` (moeda R$ e datas em pt-BR) |
 
 Não há API própria: o app fala direto com o Firebase, e a segurança fica nas Security Rules.
@@ -32,7 +33,8 @@ Não há API própria: o app fala direto com o Firebase, e a segurança fica nas
 - `docs/arquitetura.md`: decisões de arquitetura (ADRs), estrutura de pastas, convenções e como rodar
 - `docs/entidades-e-dados.md`: modelagem do Firestore (coleções, campos, regras de negócio, índices e regras de segurança)
 - `docs/system-design.md`: diagramas (visão geral, camadas MVVM e fluxo de compra), com a imagem em `docs/system-design.png`
-- `docs/screens.md`: protótipos das telas e mapeamento tela → rota → pasta
+- `docs/screens.md`: protótipos das telas, mapeamento tela → rota → pasta e como as telas ficam no computador
+- `docs/design.md`: referência conceitual da identidade visual (os valores do app estão em `lib/ui/core/theme/`)
 
 Ao mudar uma decisão de arquitetura ou o modelo de dados, **atualize o doc correspondente no mesmo commit**.
 
@@ -64,7 +66,7 @@ test/                         # espelha a estrutura de lib/
 docs/                         # documentação
 ```
 
-Funcionalidades em `lib/ui/`: `auth`, `home`, `categories`, `stores` (lojas e polos), `store`, `product`, `search`, `favorites`, `cart`, `checkout`, `orders`, `profile` e `seller` (área do lojista: painel, produtos, pedidos, ofertas e dados da loja).
+Funcionalidades em `lib/ui/`: `auth`, `home`, `categories`, `stores` (lojas e polos), `store`, `product`, `search`, `favorites`, `cart`, `checkout`, `orders`, `reviews`, `notifications`, `profile` e `seller` (área do lojista: painel, produtos, pedidos, ofertas e dados da loja).
 
 ## Regras de arquitetura (MVVM)
 
@@ -113,6 +115,8 @@ Fluxo de dependência: **View → ViewModel → Repository → Service → Fireb
 - Cores e espaçamentos sempre via `AppColors`, `AppSpacing` ou `Theme.of(context)`. Nada de `Color(0x...)` solto nas telas.
 - A categoria de produto se chama `ProductCategory` (o nome `Category` conflita com o Flutter).
 - Datas de criação/atualização usam `FieldValue.serverTimestamp()`.
+- **Telas responsivas (web no computador):** grades com `SliverGridDelegateWithMaxCrossAxisExtent` e `AppSpacing.gridTileMaxWidth`, nunca `crossAxisCount` fixo; layout de computador com `WideScreenFrame.isWide(context)`; tela nova de formulário ou de leitura entra no router envolvida em `_narrow(...)` (coluna de 720 px). Detalhes no ADR-10 de `docs/arquitetura.md`.
+- **Logo:** use `FeiraOnLogo` (símbolo + nome) ou `FeiraOnMark` (só o símbolo; `color:` para a versão de uma cor). Não desenhe o logo de outro jeito nas telas.
 
 ## Comandos
 
@@ -123,7 +127,8 @@ flutterfire configure          # gera lib/firebase_options.dart
 dart format .
 flutter analyze                # precisa passar sem erros antes de qualquer PR
 flutter test
-flutter run
+flutter run                    # Android
+flutter run -d chrome          # web
 ```
 
 ## Git
@@ -132,7 +137,7 @@ flutter run
 - Commits no padrão **Conventional Commits em português**: `feat:`, `fix:`, `docs:`, `refactor:`, `style:`, `test:`, `chore:`.
 - Um PR por card do Trello, com o link do card na descrição e pelo menos 1 aprovação.
 
-## Estado atual (nov/2026)
+## Estado atual (dez/2026)
 
 **Pronto:**
 - Arquitetura, stack, documentação e estrutura MVVM
@@ -145,7 +150,8 @@ flutter run
 - Ofertas (`offers`): preço riscado nos cards, preço da oferta no carrinho e "Ofertas perto de você"
 - Favoritos salvos no Firestore
 - Notificações dentro do app (`users/{uid}/notifications`): pedido novo avisa a loja, mudança de status avisa o cliente, cancelamento avisa a loja. Sino com contador na barra superior e tela `/notificacoes` (também pelo Perfil)
-- Web no computador: o app fica numa coluna central de até 1200 px (`WideScreenFrame`, no `builder` do `MaterialApp`)
+- Web no computador: coluna central de até 1200 px (`WideScreenFrame`); a partir de 840 px as abas viram menu lateral, as grades ganham mais colunas e formulários/telas de leitura ficam numa coluna de 720 px (`_narrow` no router)
+- Logo novo (dez/2026): símbolo da caixa d'água com o topo listrado de verde e vermelho (`FeiraOnMark`), também no ícone do Android (adaptativo e monocromático), na splash do Android e nos ícones da web. Arquivos em `assets/branding/`
 - Produto sem avaliação mostra "Esse produto ainda não possui avaliações" (`RatingLabel.noProductReviews`), nunca uma nota sem avaliações por trás
 - Tela de avaliações com todas as avaliações, filtro de período (7 dias, 30 dias, 3 meses, 1 ano) e de nota
 - Polo comercial no cadastro da loja; busca da aba Lojas acha polos; dentro do polo, chips de categoria filtram as lojas
@@ -169,7 +175,7 @@ flutter run
 - Pasta `ios/`
 
 **Atenção:**
-- O código da área do lojista, checkout, perfil e catálogo foi escrito sem rodar o Flutter. Rode `flutter pub get`, `dart format .`, `flutter analyze` e `flutter test` e corrija o que aparecer.
+- O código da área do lojista, checkout, perfil, catálogo, do logo novo e do layout para computador (dez/2026) foi escrito sem rodar o Flutter. Rode `flutter pub get`, `dart format .`, `flutter analyze` e `flutter test` e corrija o que aparecer.
 - Depois de mudar as regras, publique com `firebase deploy --only firestore` (ou cole o arquivo em Firestore > Regras no console).
 - **Fotos:** o Cloud Storage exige o plano Blaze (com cartão). No Spark, as fotos ficam em `media/` (até ~700 KB cada). Se o projeto for para o Blaze, dá para trocar o `MediaRepository` pelo Storage e publicar `storage.rules`.
 

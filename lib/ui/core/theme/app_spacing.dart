@@ -16,6 +16,10 @@ abstract final class AppSpacing {
   static const radiusLg = 16.0;
   static const radiusXl = 24.0;
 
+  /// Largura máxima de um card nas grades de produtos: 2 colunas no
+  /// celular e mais colunas conforme a tela cresce (computador).
+  static const gridTileMaxWidth = 220.0;
+
   static const screenPadding = EdgeInsets.all(md);
   static const horizontal = EdgeInsets.symmetric(horizontal: margin);
 }

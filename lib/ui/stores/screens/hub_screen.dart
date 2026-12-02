@@ -243,84 +243,104 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final credit = hub.coverCredit;
     return Padding(
       padding: AppSpacing.horizontal,
-      child: Container(
-        height: 208,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          boxShadow: AppShadows.md,
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            NetImage(url: hub.coverUrl, radius: AppSpacing.radiusMd),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                  colors: [
-                    AppColors.onSurface.withValues(alpha: 0.9),
-                    AppColors.onSurface.withValues(alpha: 0.3),
-                    Colors.transparent,
-                  ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          _heroImage(),
+          if (credit != null && credit.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                credit,
+                style: AppText.labelSm.copyWith(
+                  color: AppColors.onSurfaceVariant,
                 ),
               ),
             ),
-            Positioned(
-              top: 8,
-              left: 8,
-              right: 8,
-              child: Wrap(
-                spacing: 4,
-                runSpacing: 4,
-                children: [
-                  if (hub.historyLabel != null)
-                    Pill(
-                    label: hub.historyLabel!,
-                    icon: Icons.verified_outlined,
-                    background: AppColors.primaryContainer,
-                    foreground: Colors.white,
-                  ),
+        ],
+      ),
+    );
+  }
+
+  Widget _heroImage() {
+    return Container(
+      height: 208,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        boxShadow: AppShadows.md,
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          NetImage(url: hub.coverUrl, radius: AppSpacing.radiusMd),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              gradient: LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [
+                  AppColors.onSurface.withValues(alpha: 0.9),
+                  AppColors.onSurface.withValues(alpha: 0.3),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 8,
+            left: 8,
+            right: 8,
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                if (hub.historyLabel != null)
                   Pill(
-                    label: 'Feira de Santana • BA',
-                    icon: Icons.location_on_outlined,
-                    background: Colors.white.withValues(alpha: 0.9),
+                  label: hub.historyLabel!,
+                  icon: Icons.verified_outlined,
+                  background: AppColors.primaryContainer,
+                  foreground: Colors.white,
+                ),
+                Pill(
+                  label: 'Feira de Santana • BA',
+                  icon: Icons.location_on_outlined,
+                  background: Colors.white.withValues(alpha: 0.9),
+                  foreground: AppColors.onSurface,
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 8,
+            right: 8,
+            bottom: 8,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Pill(
+                    label: hub.openLabel,
+                    dot: true,
+                    background: Colors.white.withValues(alpha: 0.95),
                     foreground: AppColors.onSurface,
                   ),
-                ],
-              ),
-            ),
-            Positioned(
-              left: 8,
-              right: 8,
-              bottom: 8,
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Pill(
-                      label: hub.openLabel,
-                      dot: true,
-                      background: Colors.white.withValues(alpha: 0.95),
-                      foreground: AppColors.onSurface,
+                ),
+                const Spacer(),
+                if (hub.historyLabel != null)
+                  Pill(
+                    label: hub.historyLabel!,
+                    background: AppColors.tertiaryContainer.withValues(
+                      alpha: 0.9,
                     ),
+                    foreground: Colors.white,
                   ),
-                  const Spacer(),
-                  if (hub.historyLabel != null)
-                    Pill(
-                      label: hub.historyLabel!,
-                      background: AppColors.tertiaryContainer.withValues(
-                        alpha: 0.9,
-                      ),
-                      foreground: Colors.white,
-                    ),
-                ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -63,6 +64,20 @@ class NetImage extends ConsumerWidget {
               gaplessPlayback: true,
               errorBuilder: (_, _, _) => placeholder,
             );
+    } else if (kIsWeb) {
+      // No navegador, fotos de sites sem CORS (jornais, prefeitura...) não
+      // carregam pelo canvas; o `fallback` mostra essas como <img> comum.
+      image = Image.network(
+        link,
+        fit: fit,
+        width: width,
+        height: height,
+        gaplessPlayback: true,
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+        loadingBuilder: (_, child, progress) =>
+            progress == null ? child : placeholder,
+        errorBuilder: (_, _, _) => placeholder,
+      );
     } else {
       image = CachedNetworkImage(
         imageUrl: link,

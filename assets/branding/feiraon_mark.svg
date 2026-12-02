@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>FeiraOn</title>
+  <polygon points="8,16 21,16 45,46 40,46" fill="#009C4E"/>
+  <polygon points="21,16 34,16 50,46 45,46" fill="#D62B35"/>
+  <polygon points="34,16 47,16 55,46 50,46" fill="#009C4E"/>
+  <polygon points="47,16 60,16 60,46 55,46" fill="#D62B35"/>
+  <polygon points="60,16 73,16 65,46 60,46" fill="#009C4E"/>
+  <polygon points="73,16 86,16 70,46 65,46" fill="#D62B35"/>
+  <polygon points="86,16 99,16 75,46 70,46" fill="#009C4E"/>
+  <polygon points="99,16 112,16 80,46 75,46" fill="#D62B35"/>
+  <rect x="6" y="10" width="108" height="7" rx="3.5" fill="#006B35"/>
+  <rect x="38" y="44" width="44" height="5" rx="2.5" fill="#006B35"/>
+  <path d="M48 48h24v57H48zM60 56a1.5 1.5 0 0 0-1.5 1.5v37a1.5 1.5 0 0 0 3 0v-37A1.5 1.5 0 0 0 60 56z" fill="#006B35" fill-rule="evenodd"/>
+  <rect x="36" y="104" width="48" height="7" rx="3.5" fill="#006B35"/>
+</svg>
