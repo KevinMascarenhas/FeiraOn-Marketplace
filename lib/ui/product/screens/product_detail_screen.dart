@@ -18,6 +18,7 @@ import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../favorites/view_models/favorites_view_model.dart';
+import '../../favorites/widgets/price_alert_sheet.dart';
 import '../../reviews/widgets/review_section.dart';
 import '../../store/view_models/store_view_model.dart';
 import '../view_models/product_detail_view_model.dart';
@@ -179,6 +180,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         ),
                     ],
                   ),
+                  const SizedBox(height: AppSpacing.sm),
+                  // Alerta de preço: avisa no sino quando baixar.
+                  PriceAlertChip(listing: listing),
                   const SizedBox(height: AppSpacing.sm),
                   Wrap(
                     spacing: AppSpacing.sm,

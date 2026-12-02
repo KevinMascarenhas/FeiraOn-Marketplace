@@ -111,13 +111,14 @@ service cloud.firestore {
       }
 
       // Avisos dentro do app. O dono lê, marca como lido e apaga; quem cria
-      // é a outra parte de um pedido (cliente avisa a loja e vice-versa).
+      // é a outra parte de um pedido (cliente avisa a loja e vice-versa) ou
+      // o próprio cliente, quando um favorito chega ao preço do alerta.
       match /notifications/{notificationId} {
         allow read, delete: if signedIn() && uid() == userId;
         allow update: if signedIn()
           && uid() == userId
           && changed().hasOnly(['read']);
-        allow create: if canNotify(userId);
+        allow create: if canNotify(userId) || canNotifyPriceAlert(userId);
       }
     }
 
@@ -147,6 +148,28 @@ service cloud.firestore {
           )
           || isAdmin()
         );
+    }
+
+    // Aviso de preço: o próprio cliente se avisa, e só quando o produto
+    // está nos favoritos dele com alerta e o preço atual chegou ao alvo.
+    function canNotifyPriceAlert(userId) {
+      let data = request.resource.data;
+      let product = /databases/$(database)/documents/products/$(data.productId);
+      let favorite = /databases/$(database)/documents/users/$(userId)/favorites/$('product_' + data.productId);
+      return signedIn()
+        && uid() == userId
+        && data.keys().hasOnly(['title', 'body', 'productId', 'target', 'read',
+                                'createdAt'])
+        && data.title is string && data.title.size() <= 120
+        && data.body is string && data.body.size() <= 300
+        && data.read == false
+        && data.createdAt == request.time
+        && data.target == 'priceAlert'
+        && data.productId is string
+        && exists(product)
+        && exists(favorite)
+        && get(favorite).data.get('targetPriceCents', 0) is int
+        && get(product).data.priceCents <= get(favorite).data.get('targetPriceCents', 0);
     }
 
     // ------------------------------------------------------------------

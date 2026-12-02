@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../domain/models/order.dart' as model;
 import '../../utils/app_exception.dart';
@@ -56,9 +57,11 @@ class OrderRepository {
         'status': status.name,
         'updatedAt': FieldValue.serverTimestamp(),
       });
-    } on FirebaseException {
-      throw const AppException(
-        'Não foi possível atualizar o pedido. Verifique sua conexão.',
+    } on FirebaseException catch (e) {
+      // DIAGNÓSTICO TEMPORÁRIO: mostra o código real do Firebase.
+      debugPrint('updateStatus($orderId -> ${status.name}): ${e.code} ${e.message}');
+      throw AppException(
+        'Não foi possível atualizar o pedido [${e.code}]: ${e.message}',
       );
     }
   }
