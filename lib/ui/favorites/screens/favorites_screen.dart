@@ -14,6 +14,7 @@ import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../view_models/favorites_view_model.dart';
+import '../widgets/price_alert_sheet.dart';
 
 /// Protótipo: "Favoritos — FeiraOn".
 class FavoritesScreen extends ConsumerWidget {
@@ -418,6 +419,9 @@ class _ProductCard extends ConsumerWidget {
                             color: AppColors.textSecondary,
                           ),
                         ),
+                      const SizedBox(height: 6),
+                      // Alerta de preço do favorito (criar, mudar, remover).
+                      PriceAlertChip(listing: listing, compact: true),
                       const SizedBox(height: AppSpacing.sm),
                       Row(
                         children: [

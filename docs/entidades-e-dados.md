@@ -326,6 +326,8 @@ stateDiagram-v2
 ### 3.9 Favorito — `users/{uid}/favorites/{kind}_{refId}`
 Documento com `kind` (`product`, `store` ou `hub`), `refId` (id do item), `productId` (só para produtos) e `createdAt`. O id do documento junta os dois (ex.: `product_air-force-1`), então favoritar de novo não duplica.
 
+**Alerta de preço** (só produtos, opcional): `targetPriceCents` (avisar quando o preço for menor ou igual) e `alertedPriceCents` (preço do último aviso). Criado na folha "Avise-me quando baixar" (página do produto ou card de Favoritos); criar o alerta favorita o produto e desfavoritar apaga o alerta. Sem Cloud Functions, quem confere é o app do cliente (`PriceAlertWatcher`): a cada mudança do catálogo ou dos alertas, compara o preço atual com o alvo (`PriceAlert.decide`) e, numa transação, grava `alertedPriceCents` e o aviso no sino. Não repete o aviso para o mesmo preço; avisa de novo se cair mais, e se o preço voltar para cima do alvo o alerta é liberado. O aviso chega com o app aberto ou na próxima vez que o cliente abrir (não há push com o app fechado).
+
 ### 3.9.1 Polo comercial — `hubs/{hubId}`
 Polos como Feiraguai e Boulevard, mantidos pela administração. Campos de exibição: `name`, `shortName`, `area`, `address`, `coverUrl`, `coverCredit` (crédito da foto, ver `docs/creditos-imagens.md`), `segment`, `segmentIcon`, `description`, `rating`, `badge`, `openLabel`, `departments` (lista de `{label, icon}`), `offerProductIds`, `storeIds` e `sortOrder`. Se `storeIds` estiver vazio, o app usa as lojas com `hubId` igual ao do polo.
 
@@ -346,10 +348,11 @@ Lojas e produtos podem ter campos extras usados só para exibir os cards do prot
 `ownerId`, `contentType`, `data` (base64 da imagem já reduzida pelo app, até ~700 KB) e `createdAt`. Existe porque o plano Spark não inclui o Cloud Storage. Produtos e perfis guardam o endereço `media:<id>`.
 
 ### 3.11.1 Notificação — `users/{uid}/notifications/{id}` · `AppNotification`
-`title`, `body`, `orderId`, `target` (`customer` abre "Meus pedidos"; `seller` abre "Pedidos recebidos"), `read` e `createdAt` (servidor). Sem Cloud Functions: o próprio app grava o aviso logo depois de mexer no pedido, para a outra parte dele:
+`title`, `body`, `orderId` (aviso de pedido) ou `productId` (aviso de preço), `target` (`customer` abre "Meus pedidos"; `seller` abre "Pedidos recebidos"; `priceAlert` abre o produto), `read` e `createdAt` (servidor). Sem Cloud Functions: o próprio app grava o aviso logo depois de mexer no pedido, para a outra parte dele:
 - checkout → dono de cada loja ("Novo pedido #ABC123");
 - lojista muda o status → cliente ("Pedido #ABC123: Saiu para entrega");
-- cliente cancela → dono da loja.
+- cliente cancela → dono da loja;
+- favorito chega ao preço do alerta → o próprio cliente ("Baixou o preço: ...", ver 3.9).
 
 O aviso é um extra: se falhar, o pedido continua valendo (`NotificationRepository.send` não lança erro). O sino da barra superior mostra os não lidos; a tela fica em `/notificacoes`.
 
@@ -397,7 +400,7 @@ Implementadas em `firestore.rules` e `storage.rules` (raiz do projeto).
 | Coleção | Leitura | Escrita |
 |---|---|---|
 | `users/{uid}` (+ subcoleções) | só o próprio usuário | só o próprio usuário (o `role` só muda de `customer` para `seller`, junto com a criação da própria loja) |
-| `users/{uid}/notifications` | só o próprio usuário | criar: só a outra parte de um pedido (dono da loja → cliente, cliente → dono da loja), com `read: false` e `createdAt` do servidor; o dono só muda `read` ou apaga |
+| `users/{uid}/notifications` | só o próprio usuário | criar: só a outra parte de um pedido (dono da loja → cliente, cliente → dono da loja) ou o próprio usuário no aviso de preço (produto nos favoritos dele, com preço atual ≤ `targetPriceCents`), com `read: false` e `createdAt` do servidor; o dono só muda `read` ou apaga |
 | `categories` / `hubs` | pública | só `admin` |
 | `stores` | pública | só o dono (`ownerId`) ou `admin`; o dono não altera nota nem `isActive` |
 | `products` | pública | só o dono da loja (`storeId`) |

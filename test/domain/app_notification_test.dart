@@ -55,5 +55,35 @@ void main() {
       expect(back.read, isFalse);
       expect(back.createdAt, DateTime(2026, 11, 29, 10));
     });
+
+    test('aviso de pedido não grava productId', () {
+      final map = AppNotification.canceledByCustomer('abc123xyz').toMap();
+      expect(map['orderId'], 'abc123xyz');
+      expect(map.containsKey('productId'), isFalse);
+    });
+
+    test('alerta de preço avisa o cliente e abre o produto', () {
+      final n = AppNotification.priceDrop(
+        productId: 'p1',
+        productName: 'Tênis Runner',
+        storeName: 'Esporte & Cia',
+        priceCents: 7900,
+        targetPriceCents: 8000,
+      );
+      expect(n.target, NotificationTarget.priceAlert);
+      expect(n.title, 'Baixou o preço: Tênis Runner');
+      expect(n.body, startsWith('Esporte & Cia: agora por'));
+      expect(n.body, contains('79,00'));
+      expect(n.body, contains('80,00'));
+
+      final map = n.toMap();
+      expect(map['productId'], 'p1');
+      expect(map['target'], 'priceAlert');
+      expect(map.containsKey('orderId'), isFalse);
+
+      final back = AppNotification.fromMap('n2', map);
+      expect(back.productId, 'p1');
+      expect(back.target, NotificationTarget.priceAlert);
+    });
   });
 }

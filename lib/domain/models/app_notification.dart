@@ -7,7 +7,10 @@ enum NotificationTarget {
   customer,
 
   /// Lojista: pedido novo ou cancelado → "Pedidos recebidos".
-  seller;
+  seller,
+
+  /// Cliente: um produto favoritado chegou ao preço do alerta → produto.
+  priceAlert;
 
   static NotificationTarget fromName(String? value) => values.firstWhere(
     (t) => t.name == value,
@@ -17,14 +20,17 @@ enum NotificationTarget {
 
 /// Aviso dentro do app (`users/{uid}/notifications/{id}`).
 ///
-/// É gravado logo depois de criar ou mudar um pedido, por quem fez a ação,
-/// para a outra parte do pedido (as regras do Firestore conferem isso).
+/// Avisos de pedido são gravados logo depois de criar ou mudar um pedido,
+/// por quem fez a ação, para a outra parte do pedido. Avisos de preço são
+/// gravados pelo app do próprio cliente quando um favorito chega ao preço
+/// do alerta (as regras do Firestore conferem os dois casos).
 class AppNotification {
   const AppNotification({
     required this.title,
     required this.body,
-    required this.orderId,
     required this.target,
+    this.orderId = '',
+    this.productId = '',
     this.id = '',
     this.read = false,
     this.createdAt,
@@ -34,6 +40,9 @@ class AppNotification {
   final String title;
   final String body;
   final String orderId;
+
+  /// Produto do aviso de preço (vazio nos avisos de pedido).
+  final String productId;
   final NotificationTarget target;
   final bool read;
   final DateTime? createdAt;
@@ -44,19 +53,52 @@ class AppNotification {
         title: map['title'] as String? ?? '',
         body: map['body'] as String? ?? '',
         orderId: map['orderId'] as String? ?? '',
+        productId: map['productId'] as String? ?? '',
         target: NotificationTarget.fromName(map['target'] as String?),
         read: map['read'] as bool? ?? false,
         createdAt: map['createdAt'] as DateTime?,
       );
 
   /// Campos gravados; o `createdAt` é do servidor (repositório).
+  /// As regras só aceitam `orderId` em aviso de pedido e `productId` em
+  /// aviso de preço, por isso cada um só vai quando está preenchido.
   Map<String, dynamic> toMap() => {
     'title': title,
     'body': body,
-    'orderId': orderId,
+    if (orderId.isNotEmpty) 'orderId': orderId,
+    if (productId.isNotEmpty) 'productId': productId,
     'target': target.name,
     'read': read,
   };
+
+  // ---------------------------------------------------------------
+  // Aviso de preço (favoritos)
+  // ---------------------------------------------------------------
+
+  /// Para o cliente: o produto favoritado chegou ao preço que ele queria.
+  factory AppNotification.priceDrop({
+    required String productId,
+    required String productName,
+    required String storeName,
+    required int priceCents,
+    required int targetPriceCents,
+  }) {
+    final name = productName.length > 70
+        ? '${productName.substring(0, 69)}…'
+        : productName;
+    final store = storeName.length > 80
+        ? '${storeName.substring(0, 79)}…'
+        : storeName;
+    return AppNotification(
+      productId: productId,
+      target: NotificationTarget.priceAlert,
+      title: 'Baixou o preço: $name',
+      body:
+          '${store.isEmpty ? 'Agora' : '$store: agora'} por '
+          '${formatPrice(priceCents)}. Seu alerta era até '
+          '${formatPrice(targetPriceCents)}.',
+    );
+  }
 
   // ---------------------------------------------------------------
   // Textos dos avisos de pedido

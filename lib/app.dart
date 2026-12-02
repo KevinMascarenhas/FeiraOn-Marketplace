@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'routing/app_router.dart';
 import 'ui/core/theme/app_theme.dart';
 import 'ui/core/widgets/wide_screen_frame.dart';
+import 'ui/favorites/view_models/price_alerts_view_model.dart';
 
 class FeiraOnApp extends ConsumerWidget {
   const FeiraOnApp({super.key});
@@ -12,6 +13,8 @@ class FeiraOnApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    // Liga o vigia dos alertas de preço dos favoritos (sem servidor).
+    ref.watch(priceAlertWatcherProvider);
 
     return MaterialApp.router(
       title: 'FeiraOn',

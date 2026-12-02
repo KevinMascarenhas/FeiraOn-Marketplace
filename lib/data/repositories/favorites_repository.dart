@@ -1,5 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../domain/models/app_notification.dart';
+import '../../domain/models/price_alert.dart';
+import '../../utils/app_exception.dart';
 import '../services/firestore_service.dart';
 
 /// Tipo do item favoritado.
@@ -70,6 +73,113 @@ class FavoritesRepository {
       });
     }
     await batch.commit();
+  }
+
+  // ---------------------------------------------------------------
+  // Alertas de preço (campos extras no favorito do produto)
+  // ---------------------------------------------------------------
+
+  /// Alertas de preço do usuário, por id do produto.
+  Stream<Map<String, PriceAlert>> watchPriceAlerts(String uid) => _favorites(uid)
+      .where('kind', isEqualTo: FavoriteKind.product.name)
+      .snapshots()
+      .map(
+        (s) => {
+          for (final doc in s.docs)
+            if (PriceAlert.fromFavorite(doc.data()) case final alert?)
+              alert.productId: alert,
+        },
+      );
+
+  /// Cria ou muda o alerta. Se o produto ainda não estava nos favoritos,
+  /// ele é favoritado junto. Zera o último aviso, para o alerta novo
+  /// avisar mesmo que o preço atual já esteja no alvo.
+  Future<void> setPriceAlert(
+    String uid,
+    String productId,
+    int targetPriceCents,
+  ) async {
+    final doc = _favorites(uid).doc(docId(FavoriteKind.product, productId));
+    try {
+      final current = await doc.get();
+      await doc.set({
+        'kind': FavoriteKind.product.name,
+        'refId': productId,
+        'productId': productId,
+        if (!current.exists) 'createdAt': FieldValue.serverTimestamp(),
+        'targetPriceCents': targetPriceCents,
+        'alertedPriceCents': FieldValue.delete(),
+      }, SetOptions(merge: true));
+    } on FirebaseException {
+      throw const AppException(
+        'Não foi possível salvar o alerta. Verifique sua conexão.',
+      );
+    }
+  }
+
+  /// Remove o alerta e mantém o produto nos favoritos.
+  Future<void> removePriceAlert(String uid, String productId) async {
+    try {
+      await _favorites(uid).doc(docId(FavoriteKind.product, productId)).update({
+        'targetPriceCents': FieldValue.delete(),
+        'alertedPriceCents': FieldValue.delete(),
+      });
+    } on FirebaseException {
+      throw const AppException(
+        'Não foi possível remover o alerta. Verifique sua conexão.',
+      );
+    }
+  }
+
+  /// Envia o aviso de preço, se ainda for o caso.
+  ///
+  /// Numa transação: relê o favorito, confere a regra do alerta
+  /// (`PriceAlert.decide`), grava o preço avisado e cria o aviso em
+  /// `users/{uid}/notifications`. Assim dois aparelhos abertos ao mesmo
+  /// tempo não mandam o aviso duas vezes. Devolve `true` se avisou; nunca
+  /// lança erro (o alerta é um extra).
+  Future<bool> notifyPriceAlert(
+    String uid, {
+    required String productId,
+    required int priceCents,
+    required AppNotification notification,
+  }) async {
+    final favorite = _favorites(
+      uid,
+    ).doc(docId(FavoriteKind.product, productId));
+    final notificationDoc = _firestore
+        .collection(FirestorePaths.notifications(uid))
+        .doc();
+    try {
+      return await _firestore.db.runTransaction((tx) async {
+        final snapshot = await tx.get(favorite);
+        final alert = PriceAlert.fromFavorite(snapshot.data() ?? const {});
+        if (alert == null ||
+            alert.decide(priceCents) != PriceAlertAction.notify) {
+          return false;
+        }
+        tx.update(favorite, {'alertedPriceCents': priceCents});
+        tx.set(notificationDoc, {
+          ...notification.toMap(),
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+        return true;
+      });
+    } on FirebaseException {
+      return false;
+    }
+  }
+
+  /// O preço voltou para cima do alvo: libera o alerta para a próxima
+  /// queda.
+  Future<void> resetPriceAlert(String uid, String productId) async {
+    try {
+      await _favorites(uid).doc(docId(FavoriteKind.product, productId)).update({
+        'alertedPriceCents': FieldValue.delete(),
+      });
+    } on FirebaseException {
+      // Tenta de novo na próxima mudança do catálogo.
+    }
   }
 
   static FavoriteKind? _kindOf(String? name) {

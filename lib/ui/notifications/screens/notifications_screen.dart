@@ -14,7 +14,8 @@ import '../../core/widgets/ui_kit.dart';
 import '../../orders/view_models/orders_view_model.dart';
 import '../view_models/notifications_view_model.dart';
 
-/// Central de notificações: avisos de pedidos do cliente e do lojista.
+/// Central de notificações: avisos de pedidos do cliente e do lojista e
+/// alertas de preço dos favoritos.
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
 
@@ -35,7 +36,8 @@ class NotificationsScreen extends ConsumerWidget {
               icon: Icons.notifications_none,
               title: 'Entre para ver suas notificações',
               message:
-                  'Avisamos aqui quando seus pedidos mudarem de status.',
+                  'Avisamos aqui quando seus pedidos mudarem de status '
+                  'e quando um favorito baixar de preço.',
               actionLabel: 'Entrar ou criar conta',
               onAction: () => context.push(
                 Uri(
@@ -51,7 +53,8 @@ class NotificationsScreen extends ConsumerWidget {
                       icon: Icons.notifications_none,
                       title: 'Nenhuma notificação por aqui',
                       message:
-                          'Quando um pedido seu mudar de status, o aviso '
+                          'Quando um pedido seu mudar de status ou um '
+                          'favorito chegar ao preço do seu alerta, o aviso '
                           'aparece nesta tela.',
                     )
                   : _NotificationList(notifications: notifications),
@@ -116,7 +119,8 @@ class _NotificationList extends ConsumerWidget {
     if (error != null && context.mounted) showAppSnack(context, error);
   }
 
-  /// Marca como lido e abre a lista de pedidos certa.
+  /// Marca como lido e abre a lista de pedidos certa (ou o produto, no
+  /// alerta de preço).
   Future<void> _open(
     BuildContext context,
     WidgetRef ref,
@@ -131,6 +135,9 @@ class _NotificationList extends ConsumerWidget {
         context.go(Routes.orders);
       case NotificationTarget.seller:
         await context.push(Routes.sellerOrders);
+      case NotificationTarget.priceAlert:
+        if (notification.productId.isEmpty) return;
+        await context.push(Routes.product(notification.productId));
     }
   }
 }
@@ -144,7 +151,14 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unread = !notification.read;
-    final isSeller = notification.target == NotificationTarget.seller;
+    final (Color color, IconData icon) = switch (notification.target) {
+      NotificationTarget.customer => (AppColors.flagGreen, Icons.receipt_long),
+      NotificationTarget.seller => (AppColors.flagRed, Icons.storefront),
+      NotificationTarget.priceAlert => (
+        AppColors.flagGreen,
+        Icons.trending_down,
+      ),
+    };
     return AppCard(
       color: unread
           ? AppColors.secondaryFixed.withValues(alpha: 0.45)
@@ -158,11 +172,11 @@ class _NotificationTile extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: isSeller ? AppColors.flagRed : AppColors.flagGreen,
+              color: color,
               shape: BoxShape.circle,
             ),
             child: Icon(
-              isSeller ? Icons.storefront : Icons.receipt_long,
+              icon,
               color: AppColors.onPrimary,
               size: 20,
             ),
