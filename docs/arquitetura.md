@@ -1,7 +1,9 @@
 # Arquitetura e Stack — FeiraOn
 
 Documento de decisões de arquitetura do app FeiraOn (marketplace do comércio local de Feira de Santana – BA).
-Relacionados: [Entidades e Dados](entidades-e-dados.md) · [System Design](system-design.md)
+Relacionados: [Entidades e Dados](entidades-e-dados.md) · [System Design](system-design.md) · [Telas](screens.md) · [Design](design.md)
+
+Última revisão: dezembro de 2026.
 
 ---
 
@@ -9,17 +11,19 @@ Relacionados: [Entidades e Dados](entidades-e-dados.md) · [System Design](syste
 
 | Camada | Tecnologia | Versão (pubspec) | Para quê |
 |---|---|---|---|
-| Framework | **Flutter** (Dart ≥ 3.8) | stable | App Android e iOS com um só código |
+| Framework | **Flutter** (Dart ≥ 3.8) | stable | Android e web com um só código (iOS previsto; a pasta `ios/` ainda não existe) |
 | Arquitetura | **MVVM** | — | Separar tela, estado e dados |
 | Estado / DI | **Riverpod** (`flutter_riverpod`) | ^3.0.0 | ViewModels (`Notifier`) e injeção de dependências |
 | Navegação | **go_router** | ^16.2.0 | Rotas por URL, abas, guarda de login |
-| Autenticação | **Firebase Authentication** | `firebase_auth` ^6.0.2 | Login com e-mail e senha |
-| Banco de dados | **Cloud Firestore** | `cloud_firestore` ^6.0.1 | NoSQL em tempo real |
-| Arquivos | **Cloud Storage** | `firebase_storage` ^13.0.1 | Fotos de produtos e lojas |
-| Fase 2 | Cloud Functions, Cloud Messaging | — | Estoque automático e notificações push |
-| UI | Material 3, `google_fonts` (Poppins), `cached_network_image` | — | Tema verde e vermelho (bandeira de Feira de Santana) |
+| Autenticação | **Firebase Authentication** | `firebase_auth` ^6.0.2 | E-mail e senha, com confirmação de e-mail |
+| Banco de dados | **Cloud Firestore** | `cloud_firestore` ^6.0.1 | NoSQL em tempo real, região `southamerica-east1` (projeto `feira-on-project`) |
+| Fotos | Firestore (`media/`) + `image_picker` | ^1.1.2 | Foto reduzida e gravada em base64 (o plano Spark não inclui o Cloud Storage, ver ADR-09) |
+| Localização | `geolocator` | ^14.0.2 | "Lojas próximas" e posição da loja no cadastro |
+| Links externos | `url_launcher` | ^6.3.1 | WhatsApp das lojas e do suporte, mapa |
+| UI | Material 3, `google_fonts` (Plus Jakarta Sans), `cached_network_image` | — | Tema verde e vermelho (bandeira de Feira de Santana) |
 | Formatação | `intl` | — | Moeda R$ e datas em pt-BR |
 | Qualidade | `flutter_lints` + `analysis_options.yaml` | ^6.0.0 | Padronização do código |
+| Fase 2 | Cloud Functions, Cloud Messaging, Cloud Storage | — | Estoque automático, notificações push e fotos no Storage (exigem o plano Blaze) |
 
 ---
 
@@ -52,36 +56,45 @@ ref.read(cartViewModelProvider.notifier).add(product);      // chama ação
 ```
 
 ### ADR-03 — go_router para navegação
-**Decisão:** um único `GoRouter` (`lib/routing/app_router.dart`) exposto por provider, caminhos centralizados em `routes.dart`.
+**Decisão:** um único `GoRouter` (`lib/routing/app_router.dart`) exposto por provider, caminhos centralizados em `lib/routing/routes.dart`.
 
 | Rota | Tela | Login? |
 |---|---|---|
 | `/` | Início (aba) | não |
-| `/buscar` | Busca (aba) | não |
-| `/carrinho` | Carrinho (aba) | não |
+| `/categorias` | Categorias (aba) | não |
+| `/lojas` | Lojas e polos (aba) | não |
+| `/favoritos` | Favoritos (aba) | não |
+| `/pedidos` | Meus pedidos (aba) | não (visitante vê um convite para entrar) |
 | `/perfil` | Perfil (aba) | não |
+| `/buscar?q=&categoria=&aba=lojas` | Busca de produtos e lojas | não |
 | `/produto/:id` | Detalhe do produto | não |
 | `/loja/:id` | Página da loja | não |
+| `/polo/:id` | Polo comercial | não |
+| `/avaliacoes/:tipo/:id` | Avaliações (`tipo` = `produto` ou `loja`) | não |
+| `/carrinho` | Carrinho | não |
+| `/notificacoes` | Notificações | não (visitante vê um convite para entrar) |
 | `/login?from=` | Entrar / Criar conta | — |
 | `/checkout` | Finalizar compra | **sim** |
-| `/pedidos` | Meus pedidos | **sim** |
+| `/perfil/editar`, `/perfil/enderecos`, `/perfil/enderecos/novo`, `/perfil/enderecos/editar` | Perfil e endereços | **sim** |
+| `/vendedor`, `/vendedor/cadastro`, `/vendedor/loja`, `/vendedor/produtos…`, `/vendedor/pedidos`, `/vendedor/ofertas…` | Área do lojista | **sim** |
 
-As abas usam `StatefulShellRoute.indexedStack` (cada aba mantém sua pilha e rolagem).
+As abas usam `StatefulShellRoute.indexedStack` (cada aba mantém sua pilha e rolagem). No celular elas ficam numa barra inferior; no computador, num menu lateral (ADR-10).
 
-### ADR-04 — Login opcional (só na compra)
-**Decisão de produto:** o usuário navega, busca e monta o carrinho **sem conta**. O login só é pedido ao finalizar a compra.
+### ADR-04 — Login opcional (só quando precisa)
+**Decisão de produto:** o usuário navega, busca, favorita e monta o carrinho **sem conta**. O login só é pedido para finalizar a compra, mexer no perfil ou usar a área do lojista.
 
 **Como funciona:**
-1. Rotas protegidas ficam em `Routes.protected` (`/checkout`, `/pedidos`).
-2. O `redirect` do go_router manda o visitante para `/login?from=/checkout`.
-3. O router escuta o `authStateProvider` (`refreshListenable`); quando o login acontece, ele redireciona de volta para o `from`.
-4. O carrinho fica no estado do app (não no Firestore), então nada se perde no caminho.
+1. Rotas protegidas ficam em `Routes.protected` (`/checkout`, `/perfil/…` e `/vendedor…`).
+2. O `redirect` do go_router manda o visitante para `/login?from=<rota>`.
+3. O router escuta o login (`refreshListenable` + `authStateProvider`); quando ele acontece, volta para o `from`.
+4. O carrinho fica no estado do app (não no Firestore), então nada se perde no caminho. Favoritos do visitante vão para a conta ao entrar.
+5. Checkout, cadastro de loja e área do lojista também exigem **e-mail confirmado** (no app e nas regras, via `request.auth.token.email_verified`).
 
 ### ADR-05 — Firebase como back-end (BaaS)
-**Decisão:** não haverá API própria no MVP. O app fala direto com Firebase Auth, Firestore e Storage; a segurança fica nas **Security Rules**.
+**Decisão:** não há API própria no MVP. O app fala direto com Firebase Auth e Firestore; a segurança fica nas **Security Rules** (`firestore.rules`).
 
 **Por quê:** sem servidor para manter, plano gratuito (Spark) suficiente para o projeto, dados em tempo real (lojista vê o pedido na hora), integração oficial com Flutter (FlutterFire).
-**Trade-off:** consultas limitadas (sem busca textual nem JOIN) → resolvido com desnormalização e `searchKeywords` (ver [Entidades e Dados](entidades-e-dados.md)).
+**Trade-off:** consultas limitadas (sem busca textual nem JOIN) → resolvido com desnormalização, `searchKeywords` e o catálogo em memória (ADR-12). Sem Cloud Functions, o próprio app grava as notificações e as somas de avaliações, e as regras conferem.
 
 ### ADR-06 — Pagamento fora do app no MVP
 **Decisão:** o cliente escolhe Pix, dinheiro ou cartão, mas o pagamento é feito na entrega/retirada, combinado com o lojista. Integração com gateway (Mercado Pago etc.) fica para depois.
@@ -89,77 +102,94 @@ As abas usam `StatefulShellRoute.indexedStack` (cada aba mantém sua pilha e rol
 ### ADR-07 — Um pedido por loja
 O carrinho aceita produtos de várias lojas; no checkout ele é dividido e gera um pedido por loja, gravados juntos (batch atômico). Cada lojista gerencia só os seus pedidos.
 
-### ADR-08 — Tema centralizado (design.md)
-Cores, espaçamentos e fontes do `design.md` viram tokens em `lib/ui/core/theme/` (`AppColors`, `AppSpacing`, `AppTheme`). Nenhuma tela usa cor "solta" — sempre `AppColors.*` ou `Theme.of(context)`.
+### ADR-08 — Tema centralizado (protótipo do Stitch + cores de Feira)
+**Decisão:** as telas seguem o protótipo do Stitch, com a paleta puxada para o verde e o vermelho da bandeira de Feira de Santana. Cores, espaçamentos e textos viram tokens em `lib/ui/core/theme/` (`AppColors`, `AppSpacing`, `AppText`, `AppTheme`). Nenhuma tela usa cor "solta": sempre `AppColors.*` ou `Theme.of(context)`.
 
 | Token | Cor | Uso |
 |---|---|---|
-| `AppColors.green` | `#1E7B3A` | Primária: app bar, botões, preços |
-| `AppColors.yellow` | `#F9C80E` | Secundária: destaques, chips, badge do carrinho |
-| `AppColors.background` | `#FAFAF5` | Fundo das telas |
-| Fonte | Poppins | Todo o app |
+| `AppColors.primary` | `#006B35` | Verde principal: botões, preços, "Feira" no logo |
+| `AppColors.primaryContainer` | `#008744` | Item selecionado, destaques |
+| `AppColors.flagGreen` / `flagRed` | `#009C4E` / `#D62B35` | Faixas da barra superior (`FeiraStripes`), símbolo e "On" do logo |
+| `AppColors.surface` / `surfacePage` | `#EDF6EF` / `#E8F2EA` | Fundos levemente esverdeados (os cards são brancos) |
+| `AppColors.tertiaryFixedDim` | `#FFBA20` | Estrelas e notas |
+| `AppColors.statusAlert` | `#D7263D` | Descontos e favoritos |
+| Fonte | Plus Jakarta Sans | Todo o app (`AppText`) |
 
-> Ajustar os valores de `app_colors.dart` caso o `design.md` defina tons diferentes.
+O `design.md` ("Princesa do Sertão") é a referência conceitual da identidade; os valores que valem no app são os de `app_colors.dart`. A marca fica em `lib/ui/core/widgets/feiraon_logo.dart`: `FeiraOnLogo` (símbolo + "Feira" verde e "On" vermelho) e `FeiraOnMark` (o símbolo da caixa d'água com o topo listrado de verde e vermelho, como o toldo de uma barraca de feira, desenhado em código). O SVG e o ícone em 512 px ficam em `assets/branding/`; os ícones do Android (com ícone adaptativo e monocromático) e da web foram gerados a partir dele.
+
+### ADR-09 — Fotos sem Cloud Storage (plano Spark)
+**Decisão:** o Cloud Storage exige o plano Blaze (com cartão). No Spark, o app reduz a foto e grava em base64 em `media/{id}` (até ~700 KB); produtos e perfis guardam o endereço `media:<id>`, que o `NetImage` sabe abrir. Links `https://` também funcionam.
+**Se o projeto for para o Blaze:** troque o `MediaRepository` pelo Storage e publique o `storage.rules`, que já está pronto.
+
+### ADR-10 — Layout responsivo (web no computador)
+**Decisão:** o mesmo código atende celular e computador, mudando o layout pela largura.
+
+- `WideScreenFrame` (no `builder` do `MaterialApp`) mantém o app numa coluna central de até 1200 px (`WideScreenFrame.appWidth`) e ajusta o `MediaQuery` para as telas verem só a coluna.
+- A partir de 840 px (`WideScreenFrame.wideLayout`, teste com `WideScreenFrame.isWide(context)`), o `AppShell` troca a barra inferior por um menu lateral (`NavigationRail`).
+- **Grades** usam `SliverGridDelegateWithMaxCrossAxisExtent` com `AppSpacing.gridTileMaxWidth` (220 px): 2 colunas no celular, 4 ou 5 no computador. Não use `crossAxisCount` fixo.
+- **Telas de formulário e de leitura** (login, carrinho, checkout, produto, avaliações, notificações, perfil, endereços e formulários do lojista) ficam numa coluna de 720 px (`WideScreenFrame.readingWidth`): o router envolve essas rotas com `_narrow(...)`. Tela nova desse tipo: envolva a rota com `_narrow`.
+- Imagens com proporção fixa ganham altura máxima no computador (ex.: a galeria do produto vai até 420 px).
+
+### ADR-11 — Notificações dentro do app (sem push no MVP)
+**Decisão:** sem Cloud Functions, o próprio app grava o aviso em `users/{uid}/notifications` logo depois de mexer no pedido (pedido novo avisa a loja, mudança de status avisa o cliente, cancelamento avisa a loja). O sino da barra superior mostra os não lidos e a tela fica em `/notificacoes`. Se gravar o aviso falhar, o pedido continua valendo. Push (Cloud Messaging) fica para a fase 2.
+
+### ADR-12 — Catálogo em memória, sem números inventados
+**Decisão:** o `CatalogLoader` escuta em tempo real `stores`, `products`, `offers`, `categories` e `hubs` e monta o `CatalogRepository`, uma "foto" imutável do catálogo que todas as telas de vitrine leem. O catálogo de Feira de Santana cabe na memória (centenas de produtos), então busca, filtros e ordenação rodam no app.
+
+- Contagens (lojas por categoria e por polo), notas (`ratingSum / ratingCount`) e distâncias são sempre **calculadas dos dados reais**; campos como `storeCount`, `distanceKm` ou `rating` gravados no banco são ignorados.
+- Banner da Home e capa de Categorias vêm de `app_config/home`. Com o banco vazio, as telas mostram estados vazios.
 
 ---
 
 ## 3. Estrutura de pastas
 
 ```
-feiraon/
+FeiraOn-Marketplace/
 ├── lib/
 │   ├── main.dart                  # inicializa Firebase + ProviderScope
-│   ├── app.dart                   # MaterialApp.router, tema, idioma pt-BR
-│   ├── firebase_options.dart      # gerado pelo `flutterfire configure`
+│   ├── app.dart                   # MaterialApp.router, tema, idioma pt-BR, WideScreenFrame
+│   ├── firebase_options.dart      # gerado pelo `flutterfire configure` (não editar à mão)
 │   │
-│   ├── domain/
-│   │   └── models/                # MODEL — entidades puras (sem Firebase)
-│   │       ├── app_user.dart
-│   │       ├── address.dart
-│   │       ├── store.dart
-│   │       ├── product_category.dart
-│   │       ├── product.dart
-│   │       ├── cart_item.dart
-│   │       └── order.dart
+│   ├── domain/models/             # MODEL — entidades puras (sem Firebase)
+│   │   ├── app_user.dart, address.dart, coordinates.dart
+│   │   ├── store.dart, store_legal.dart, product.dart, product_category.dart
+│   │   ├── offer.dart, cart_item.dart, order.dart, review.dart
+│   │   ├── app_notification.dart, app_config.dart
+│   │   └── listings.dart          # modelos de vitrine (cards, polos)
 │   │
 │   ├── data/
-│   │   ├── services/              # wrappers dos SDKs Firebase
-│   │   │   ├── auth_service.dart
-│   │   │   ├── firestore_service.dart
-│   │   │   └── storage_service.dart
-│   │   ├── repositories/          # acesso a dados por entidade
-│   │   │   ├── auth_repository.dart
-│   │   │   ├── store_repository.dart
-│   │   │   ├── product_repository.dart
-│   │   │   ├── category_repository.dart
-│   │   │   └── order_repository.dart
+│   │   ├── catalog/               # CatalogLoader (Firestore → vitrine) e ListingCodec
+│   │   ├── services/              # auth_service, firestore_service (FirestorePaths), location_service
+│   │   ├── repositories/          # um por entidade: auth, user, address, store, product, category,
+│   │   │                          # offer, order, review, favorites, notification, media, config,
+│   │   │                          # catalog, seed
 │   │   └── providers.dart         # injeção de dependências (Riverpod)
 │   │
 │   ├── routing/
 │   │   ├── routes.dart            # caminhos e rotas protegidas
-│   │   └── app_router.dart        # GoRouter + redirect de login
+│   │   └── app_router.dart        # GoRouter, redirect de login e `_narrow` (coluna de leitura)
 │   │
 │   ├── ui/
-│   │   ├── core/                  # compartilhado entre telas
-│   │   │   ├── theme/             # app_colors, app_spacing, app_theme
-│   │   │   └── widgets/           # app_shell, product_card, empty_state…
-│   │   │
-│   │   ├── home/                  # uma pasta por funcionalidade:
-│   │   │   ├── view_models/       #   VIEWMODEL
-│   │   │   └── screens/           #   VIEW (telas *_screen.dart)
-│   │   ├── search/
-│   │   ├── store/
-│   │   ├── product/
-│   │   ├── cart/
-│   │   ├── checkout/
-│   │   ├── auth/
-│   │   ├── orders/
-│   │   └── profile/
+│   │   ├── core/
+│   │   │   ├── theme/             # app_colors, app_spacing, app_text, app_theme
+│   │   │   ├── view_models/       # estado compartilhado (localização do usuário)
+│   │   │   └── widgets/           # app_shell, ui_kit, feiraon_logo, wide_screen_frame,
+│   │   │                          # product_card, form_widgets, net_image, feira_stripes…
+│   │   ├── auth/  home/  categories/  stores/ (lojas e polos)  store/  product/
+│   │   ├── search/  favorites/  cart/  checkout/  orders/  reviews/
+│   │   ├── notifications/  profile/  seller/ (área do lojista)
+│   │   │   └── cada uma com screens/ (VIEW), view_models/ (VIEWMODEL) e, se precisar, widgets/
 │   │
-│   └── utils/                     # formatação de preço, texto, exceções
+│   └── utils/                     # formatters, text_utils, documents (CPF/CNPJ), app_exception
 │
+├── assets/
+│   ├── seed/seed_data.json        # dados de demonstração
+│   └── branding/                  # logo (SVG) e ícone em 512 px
 ├── test/                          # espelha a estrutura de lib/
+├── tools/seed/                    # seed.py e instruções
 ├── docs/                          # esta documentação
+├── android/  web/                 # plataformas (ios/ ainda não gerada)
+├── firestore.rules  firestore.indexes.json  storage.rules (pronto para o plano Blaze)
 ├── pubspec.yaml
 └── analysis_options.yaml
 ```
@@ -208,18 +238,28 @@ chore: atualiza dependências
 ## 5. Como rodar o projeto
 
 ```bash
-# 1. Gerar as pastas de plataforma (android/, ios/) — não sobrescreve lib/
-flutter create . --project-name feiraon --org br.com.feiraon --platforms android,ios
-
-# 2. Dependências
+# 1. Dependências
 flutter pub get
 
-# 3. Conectar ao Firebase (gera lib/firebase_options.dart)
+# 2. Firebase (só se precisar gerar de novo lib/firebase_options.dart)
 dart pub global activate flutterfire_cli
 flutterfire configure
 
+# 3. Regras e índices do Firestore
+firebase deploy --only firestore
+
 # 4. Rodar
-flutter run
+flutter run                 # Android (aparelho ou emulador)
+flutter run -d chrome       # web
+
+# Antes de abrir um PR
+dart format .
+flutter analyze
+flutter test
 ```
 
-No console do Firebase, ativar: **Authentication → E-mail/senha**, **Firestore Database** e **Storage**.
+No console do Firebase (projeto `feira-on-project`), ativar **Authentication → E-mail/senha** e **Firestore Database** (região `southamerica-east1`). O Storage não é usado no plano Spark (ADR-09).
+
+Para gerar a pasta do iOS quando for preciso: `flutter create . --platforms ios` (não sobrescreve `lib/`).
+
+**Dados de demonstração:** com uma conta `admin` (campo `role` em `users/{uid}`), toque em Perfil > "Importar dados de demonstração", ou use `tools/seed/seed.py` (ver `tools/seed/README.md`).

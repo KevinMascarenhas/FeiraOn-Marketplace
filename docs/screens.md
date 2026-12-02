@@ -21,6 +21,7 @@ As telas Flutter reproduzem o layout, as cores (tokens do design system em
 | Página da Loja | `/loja/:id` | `ui/store/screens/store_screen.dart` | `store_view_model.dart` |
 | Detalhes do Polo | `/polo/:id` | `ui/stores/screens/hub_screen.dart` | `hub_view_model.dart` |
 | Avaliações (sem protótipo) | `/avaliacoes/:tipo/:id` (`tipo` = `produto` ou `loja`) | `ui/reviews/screens/reviews_screen.dart` | `reviews_view_model.dart` |
+| Notificações (sem protótipo) | `/notificacoes` | `ui/notifications/screens/notifications_screen.dart` | `notifications_view_model.dart` |
 | Carrinho (sem protótipo) | `/carrinho` | `ui/cart/screens/cart_screen.dart` | `cart_view_model.dart` |
 | Login / Cadastro | `/login` | `ui/auth/screens/login_screen.dart` | `auth_view_model.dart` |
 | Checkout (sem protótipo) | `/checkout` | `ui/checkout/screens/checkout_screen.dart` | `checkout_view_model.dart` |
@@ -39,8 +40,21 @@ As telas da área do lojista e do checkout seguem o design system (`ui_kit.dart`
 
 `lib/ui/core/widgets/ui_kit.dart` reúne os componentes do design system: barra superior
 (`AppTopBar`), cards (`AppCard`), selos (`Pill`, `DiscountBadge`), chips de filtro,
-campo de busca, botões em pílula, nota/avaliação e favorito. A barra inferior de 6 abas
-fica em `app_shell.dart` e a marca em `feiraon_logo.dart`.
+campo de busca, botões em pílula, nota/avaliação e favorito. As 6 abas ficam em
+`app_shell.dart` (barra inferior no celular, menu lateral no computador). A marca fica em
+`feiraon_logo.dart`: `FeiraOnLogo` (símbolo + "Feira" verde e "On" vermelho) e `FeiraOnMark`
+(o símbolo da caixa d'água com o topo listrado de verde e vermelho).
+
+## Computador (web)
+
+O protótipo é de celular; no computador as mesmas telas se ajustam (detalhes no ADR-10 de
+`arquitetura.md`):
+
+- o app fica numa coluna central de até 1200 px (`WideScreenFrame`);
+- a partir de 840 px de largura, as abas viram um menu lateral;
+- as grades de produtos passam de 2 para 4 ou 5 colunas (cards de até 220 px);
+- login, carrinho, checkout, produto, avaliações, notificações, perfil, endereços e os
+  formulários do lojista ficam numa coluna de 720 px no centro.
 
 ## Dados das telas
 
