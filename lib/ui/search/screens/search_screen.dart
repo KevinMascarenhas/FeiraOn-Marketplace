@@ -273,8 +273,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: products.length,
                       gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: AppSpacing.gridTileMaxWidth,
                             mainAxisSpacing: 12,
                             crossAxisSpacing: 12,
                             mainAxisExtent: 236,

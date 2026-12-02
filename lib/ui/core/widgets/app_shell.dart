@@ -3,9 +3,13 @@ import 'package:go_router/go_router.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import 'wide_screen_frame.dart';
 
 /// Estrutura com a barra de navegação inferior do protótipo:
 /// Início, Categorias, Lojas, Favoritos, Pedidos e Perfil.
+///
+/// No computador ([WideScreenFrame.isWide]) as mesmas abas viram um menu
+/// lateral, e o conteúdo ganha a largura toda.
 class AppShell extends StatelessWidget {
   const AppShell({required this.navigationShell, super.key});
 
@@ -20,8 +24,58 @@ class AppShell extends StatelessWidget {
     (Icons.person_outline, Icons.person, 'Perfil'),
   ];
 
+  void _goTo(int index) => navigationShell.goBranch(
+    index,
+    initialLocation: index == navigationShell.currentIndex,
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (WideScreenFrame.isWide(context)) {
+      return Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              extended: true,
+              minExtendedWidth: 200,
+              backgroundColor: AppColors.surface,
+              indicatorColor: AppColors.secondaryContainer,
+              selectedIndex: navigationShell.currentIndex,
+              onDestinationSelected: _goTo,
+              selectedIconTheme: const IconThemeData(
+                color: AppColors.primaryContainer,
+              ),
+              unselectedIconTheme: const IconThemeData(
+                color: AppColors.onSurfaceVariant,
+              ),
+              selectedLabelTextStyle: AppText.labelMd.copyWith(
+                color: AppColors.primaryContainer,
+                fontWeight: FontWeight.w700,
+              ),
+              unselectedLabelTextStyle: AppText.labelMd.copyWith(
+                color: AppColors.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+              destinations: [
+                for (final item in _items)
+                  NavigationRailDestination(
+                    icon: Icon(item.$1),
+                    selectedIcon: Icon(item.$2),
+                    label: Text(item.$3),
+                  ),
+              ],
+            ),
+            const VerticalDivider(
+              width: 1,
+              thickness: 1,
+              color: AppColors.borderSubtle,
+            ),
+            Expanded(child: navigationShell),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: DecoratedBox(
@@ -48,10 +102,7 @@ class AppShell extends StatelessWidget {
                       selectedIcon: _items[i].$2,
                       label: _items[i].$3,
                       selected: i == navigationShell.currentIndex,
-                      onTap: () => navigationShell.goBranch(
-                        i,
-                        initialLocation: i == navigationShell.currentIndex,
-                      ),
+                      onTap: () => _goTo(i),
                     ),
                   ),
               ],
