@@ -175,38 +175,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 16,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              filters.districts.isEmpty
-                                  ? _neighborhoodsLabel(ref)
-                                  : filters.districts.join(' • ').toUpperCase(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.labelSm.copyWith(
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        onStores
-                            ? _storesLabel(stores.length)
-                            : _productsLabel(products.length),
-                        style: AppText.headlineSm,
-                      ),
-                    ],
+                  child: Text(
+                    onStores
+                        ? _storesLabel(stores.length)
+                        : _productsLabel(products.length),
+                    style: AppText.headlineSm,
                   ),
                 ),
                 if (!onStores) ...[
@@ -989,18 +962,6 @@ class _NoResults extends StatelessWidget {
 }
 
 /// Bairros com mais lojas no app (ex.: "CENTRO • KALILÂNDIA").
-String _neighborhoodsLabel(WidgetRef ref) {
-  final counts = <String, int>{};
-  for (final s in ref.watch(catalogRepositoryProvider).allStores()) {
-    counts.update(s.neighborhood, (n) => n + 1, ifAbsent: () => 1);
-  }
-  final top = counts.keys.toList()
-    ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
-  return top.isEmpty
-      ? 'FEIRA DE SANTANA'
-      : top.take(3).join(' • ').toUpperCase();
-}
-
 class _HelpCard extends ConsumerWidget {
   const _HelpCard();
 
