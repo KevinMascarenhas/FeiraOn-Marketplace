@@ -63,9 +63,9 @@ ref.read(cartViewModelProvider.notifier).add(product);      // chama ação
 | `/` | Início (aba) | não |
 | `/categorias` | Categorias (aba) | não |
 | `/lojas` | Lojas e polos (aba) | não |
-| `/favoritos` | Favoritos (aba) | não |
-| `/pedidos` | Meus pedidos (aba) | não (visitante vê um convite para entrar) |
 | `/perfil` | Perfil (aba) | não |
+| `/perfil/favoritos` | Favoritos (dentro da aba Perfil) | não |
+| `/perfil/pedidos` | Meus pedidos (dentro da aba Perfil) | não (visitante vê um convite para entrar) |
 | `/buscar?q=&categoria=&aba=lojas` | Busca de produtos e lojas | não |
 | `/produto/:id` | Detalhe do produto | não |
 | `/loja/:id` | Página da loja | não |
@@ -78,13 +78,13 @@ ref.read(cartViewModelProvider.notifier).add(product);      // chama ação
 | `/perfil/editar`, `/perfil/enderecos`, `/perfil/enderecos/novo`, `/perfil/enderecos/editar` | Perfil e endereços | **sim** |
 | `/vendedor`, `/vendedor/cadastro`, `/vendedor/loja`, `/vendedor/produtos…`, `/vendedor/pedidos`, `/vendedor/ofertas…` | Área do lojista | **sim** |
 
-As abas usam `StatefulShellRoute.indexedStack` (cada aba mantém sua pilha e rolagem). No celular elas ficam numa barra inferior; no computador, num menu lateral (ADR-10).
+As abas usam `StatefulShellRoute.indexedStack` (cada aba mantém sua pilha e rolagem): Início, Categorias, Lojas e Perfil. Favoritos e Pedidos são rotas filhas do Perfil, então abrem com a barra visível e o Perfil marcado. No celular elas ficam numa barra inferior; no computador, num menu lateral (ADR-10).
 
 ### ADR-04 — Login opcional (só quando precisa)
 **Decisão de produto:** o usuário navega, busca, favorita e monta o carrinho **sem conta**. O login só é pedido para finalizar a compra, mexer no perfil ou usar a área do lojista.
 
 **Como funciona:**
-1. Rotas protegidas ficam em `Routes.protected` (`/checkout`, `/perfil/…` e `/vendedor…`).
+1. Rotas protegidas ficam em `Routes.protected` (`/checkout`, `/perfil/editar`, `/perfil/enderecos…` e `/vendedor…`).
 2. O `redirect` do go_router manda o visitante para `/login?from=<rota>`.
 3. O router escuta o login (`refreshListenable` + `authStateProvider`); quando ele acontece, volta para o `from`.
 4. O carrinho fica no estado do app (não no Firestore), então nada se perde no caminho. Favoritos do visitante vão para a conta ao entrar.

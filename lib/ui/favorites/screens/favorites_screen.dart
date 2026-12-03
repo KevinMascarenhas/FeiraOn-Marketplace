@@ -33,6 +33,7 @@ class FavoritesScreen extends ConsumerWidget {
       appBar: const AppTopBar(
         title: 'Favoritos',
         eyebrow: 'Feira de Santana - BA',
+        showBack: true,
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.lg),

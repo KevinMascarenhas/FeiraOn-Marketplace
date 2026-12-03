@@ -30,7 +30,7 @@ class OrdersScreen extends ConsumerWidget {
     final loading = ref.watch(customerOrdersProvider).isLoading;
 
     return Scaffold(
-      appBar: const AppTopBar(title: 'Pedidos'),
+      appBar: const AppTopBar(title: 'Pedidos', showBack: true),
       body: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         children: [
