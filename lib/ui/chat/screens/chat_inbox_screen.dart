@@ -8,14 +8,14 @@ import '../../../routing/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
-import '../../core/widgets/async_value_view.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../view_models/chat_view_models.dart';
 
-/// Aba "Chat": conversas do cliente com as lojas e, para o lojista, as
-/// conversas dos clientes com a loja dele.
+/// Aba "Chat": uma lista só com as conversas do usuário com as lojas e,
+/// para o lojista, as dos clientes com a loja dele (marcadas "Cliente da
+/// sua loja").
 class ChatInboxScreen extends ConsumerWidget {
   const ChatInboxScreen({super.key});
 
@@ -50,105 +50,51 @@ class _Inbox extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasStore = ref.watch(hasStoreChatsProvider);
-    final tab = hasStore
-        ? ref.watch(chatInboxViewModelProvider)
-        : InboxTab.mine;
-    final onStoreTab = tab == InboxTab.store;
-    final chats = ref.watch(
-      onStoreTab ? storeChatsProvider : customerChatsProvider,
-    );
+    final uid = ref.watch(authStateProvider.select((s) => s.value?.uid));
+    final chats = ref.watch(inboxChatsProvider);
 
-    return Column(
-      children: [
-        if (hasStore)
-          _TabChips(
-            selected: tab,
-            mineUnread: unreadTotal(
-              mine: ref.watch(customerChatsProvider).value ?? const [],
-              store: const [],
+    return chats.when(
+      // Enquanto tenta de novo, mantém a lista ou o erro na tela em vez de
+      // piscar o carregando.
+      skipLoadingOnReload: true,
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => EmptyState(
+        icon: Icons.cloud_off,
+        title: 'Não foi possível abrir o chat',
+        message: '$error',
+        actionLabel: 'Tentar novamente',
+        onAction: () => ref
+          ..invalidate(customerChatsProvider)
+          ..invalidate(storeChatsProvider),
+      ),
+      data: (list) => list.isEmpty
+          ? EmptyState(
+              icon: Icons.chat_bubble_outline,
+              title: 'Nenhuma conversa ainda',
+              message:
+                  'Abra a página de uma loja e toque em "Conversar" para '
+                  'tirar suas dúvidas. Se você tem loja, as mensagens dos '
+                  'clientes também aparecem aqui.',
+              actionLabel: 'Ver lojas',
+              onAction: () => context.go(Routes.stores),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.margin,
+                AppSpacing.md,
+                AppSpacing.margin,
+                AppSpacing.lg,
+              ),
+              itemCount: list.length,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+              itemBuilder: (context, i) {
+                final chat = list[i];
+                return _ChatTile(
+                  chat: chat,
+                  role: chat.roleOf(uid ?? '') ?? ChatRole.customer,
+                );
+              },
             ),
-            storeUnread: unreadTotal(
-              mine: const [],
-              store: ref.watch(storeChatsProvider).value ?? const [],
-            ),
-            onSelect: ref.read(chatInboxViewModelProvider.notifier).select,
-          ),
-        Expanded(
-          child: AsyncValueView<List<Chat>>(
-            value: chats,
-            data: (list) => list.isEmpty
-                ? EmptyState(
-                    icon: onStoreTab
-                        ? Icons.storefront_outlined
-                        : Icons.chat_bubble_outline,
-                    title: onStoreTab
-                        ? 'Nenhum cliente falou com a sua loja ainda'
-                        : 'Nenhuma conversa ainda',
-                    message: onStoreTab
-                        ? 'Quando um cliente mandar mensagem pela página da '
-                              'loja, a conversa aparece aqui.'
-                        : 'Abra a página de uma loja e toque em '
-                              '"Conversar" para tirar suas dúvidas.',
-                    actionLabel: onStoreTab ? null : 'Ver lojas',
-                    onAction: onStoreTab
-                        ? null
-                        : () => context.go(Routes.stores),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.margin,
-                      AppSpacing.sm,
-                      AppSpacing.margin,
-                      AppSpacing.lg,
-                    ),
-                    itemCount: list.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppSpacing.sm),
-                    itemBuilder: (context, i) => _ChatTile(
-                      chat: list[i],
-                      role: onStoreTab ? ChatRole.store : ChatRole.customer,
-                    ),
-                  ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TabChips extends StatelessWidget {
-  const _TabChips({
-    required this.selected,
-    required this.mineUnread,
-    required this.storeUnread,
-    required this.onSelect,
-  });
-
-  final InboxTab selected;
-  final int mineUnread;
-  final int storeUnread;
-  final ValueChanged<InboxTab> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return HorizontalList(
-      children: [
-        FilterChipButton(
-          label: 'Minha loja',
-          icon: Icons.storefront_outlined,
-          count: storeUnread == 0 ? null : storeUnread,
-          selected: selected == InboxTab.store,
-          onTap: () => onSelect(InboxTab.store),
-        ),
-        FilterChipButton(
-          label: 'Minhas compras',
-          icon: Icons.shopping_bag_outlined,
-          count: mineUnread == 0 ? null : mineUnread,
-          selected: selected == InboxTab.mine,
-          onTap: () => onSelect(InboxTab.mine),
-        ),
-      ],
     );
   }
 }
@@ -214,6 +160,13 @@ class _ChatTile extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (role == ChatRole.store)
+                  Text(
+                    'Cliente da sua loja',
+                    style: AppText.labelSm.copyWith(
+                      color: AppColors.secondary,
+                    ),
+                  ),
                 const SizedBox(height: 2),
                 Row(
                   children: [

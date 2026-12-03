@@ -366,7 +366,7 @@ Uma conversa por par cliente-loja, com id fixo (`Chat.idFor`): abrir o chat pela
 - **Conversa** (`chats/{id}`): `storeId`, `storeName`, `storeLogoUrl`, `sellerId` (dono da loja, conferido nas regras na criação), `customerId`, `customerName`, `customerPhotoUrl`, `lastMessage` (até 120 caracteres, numa linha), `lastSenderId`, `lastMessageAt` (servidor), `customerUnread` e `storeUnread` (não lidas de cada lado).
 - **Mensagem** (`chats/{id}/messages/{id}`): `senderId`, `text` (1 a 1000 caracteres) e `createdAt` (servidor). Só texto. Não é editada nem apagada.
 
-Só o cliente começa a conversa (botão "Conversar" na página da loja); a conversa é criada junto com a primeira mensagem. O dono da loja responde pela aba Chat ("Minha loja").
+Só o cliente começa a conversa (botão "Conversar" na página da loja); a conversa é criada junto com a primeira mensagem. O dono da loja responde pela mesma aba Chat: a caixa de entrada é uma lista só, com as conversas como cliente e as da loja (marcadas "Cliente da sua loja"), da mais recente para a mais antiga.
 
 **Dentro do plano gratuito (Spark):** sem Cloud Functions e sem Storage, tudo pelo app e pelas regras:
 - enviar = 1 batch com 2 gravações (mensagem + resumo da conversa, com `FieldValue.increment` nas não lidas do outro lado);

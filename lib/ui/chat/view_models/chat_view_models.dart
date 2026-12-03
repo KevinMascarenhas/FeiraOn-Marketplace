@@ -35,12 +35,6 @@ final storeChatsProvider = StreamProvider<List<Chat>>((ref) {
   return ref.watch(chatRepositoryProvider).watchStoreChats(sellerId);
 });
 
-/// `true` quando o usuário logado tem loja (mostra a aba "Minha loja").
-final hasStoreChatsProvider = Provider<bool>((ref) {
-  final user = ref.watch(currentUserProvider).value;
-  return user != null && user.isSeller && user.storeId != null;
-});
-
 /// Total de mensagens não lidas (selo da aba "Chat").
 final unreadChatsProvider = Provider<int>((ref) {
   final mine = ref.watch(customerChatsProvider).value ?? const <Chat>[];
@@ -65,22 +59,63 @@ String chatTimeLabel(DateTime? date, {DateTime? now}) {
   return DateFormat('dd/MM').format(date);
 }
 
-/// Abas da caixa de entrada de quem também é lojista.
-enum InboxTab { mine, store }
-
-/// Aba escolhida na caixa de entrada. O lojista abre em "Minha loja".
-class ChatInboxViewModel extends Notifier<InboxTab> {
-  @override
-  InboxTab build() =>
-      ref.read(hasStoreChatsProvider) ? InboxTab.store : InboxTab.mine;
-
-  void select(InboxTab tab) => state = tab;
+/// Separador de dia na conversa: "Hoje", "Ontem", "28 de novembro" ou,
+/// em outro ano, "28 de novembro de 2025". Sem hora do servidor ainda
+/// (mensagem saindo) conta como hoje.
+String chatDayLabel(DateTime? date, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final day = date ?? today;
+  final days = DateTime(today.year, today.month, today.day)
+      .difference(DateTime(day.year, day.month, day.day))
+      .inDays;
+  if (days == 0) return 'Hoje';
+  if (days == 1) return 'Ontem';
+  return day.year == today.year
+      ? DateFormat("d 'de' MMMM", 'pt_BR').format(day)
+      : DateFormat("d 'de' MMMM 'de' y", 'pt_BR').format(day);
 }
 
-final chatInboxViewModelProvider =
-    NotifierProvider.autoDispose<ChatInboxViewModel, InboxTab>(
-      ChatInboxViewModel.new,
-    );
+/// Mesmo dia do calendário (`null` = agora, mensagem saindo).
+bool sameChatDay(DateTime? a, DateTime? b, {DateTime? now}) {
+  final x = a ?? now ?? DateTime.now();
+  final y = b ?? now ?? DateTime.now();
+  return x.year == y.year && x.month == y.month && x.day == y.day;
+}
+
+/// Caixa de entrada única: as conversas como cliente e as da loja do
+/// lojista juntas, da mais recente para a mais antiga.
+///
+/// Mostra o que já chegou mesmo se uma das duas listas ainda estiver
+/// carregando; o erro só aparece quando nenhuma das duas tem dados.
+final inboxChatsProvider = Provider<AsyncValue<List<Chat>>>(
+  (ref) => mergeInbox(
+    ref.watch(customerChatsProvider),
+    ref.watch(storeChatsProvider),
+  ),
+);
+
+/// Junta as duas listas da caixa de entrada (ver [inboxChatsProvider]).
+AsyncValue<List<Chat>> mergeInbox(
+  AsyncValue<List<Chat>> mine,
+  AsyncValue<List<Chat>> store,
+) {
+  if (!mine.hasValue && !store.hasValue) {
+    final failed = mine.hasError ? mine : (store.hasError ? store : null);
+    if (failed != null) {
+      return AsyncError(failed.error!, failed.stackTrace ?? StackTrace.empty);
+    }
+    return const AsyncLoading();
+  }
+  final chats = [...?mine.value, ...?store.value]
+    ..sort((a, b) {
+      // Sem hora do servidor ainda = acabou de chegar: vai para o topo.
+      final at = a.lastMessageAt, bt = b.lastMessageAt;
+      if (at == null) return bt == null ? 0 : -1;
+      if (bt == null) return 1;
+      return bt.compareTo(at);
+    });
+  return AsyncData(chats);
+}
 
 // =============================================================
 // Conversa
