@@ -10,6 +10,8 @@ import '../domain/models/review.dart';
 import '../ui/auth/screens/login_screen.dart';
 import '../ui/cart/screens/cart_screen.dart';
 import '../ui/categories/screens/categories_screen.dart';
+import '../ui/chat/screens/chat_inbox_screen.dart';
+import '../ui/chat/screens/chat_screen.dart';
 import '../ui/checkout/screens/checkout_screen.dart';
 import '../ui/core/widgets/app_shell.dart';
 import '../ui/core/widgets/wide_screen_frame.dart';
@@ -91,6 +93,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [tab(Routes.stores, const StoresScreen())],
           ),
+          StatefulShellBranch(
+            routes: [tab(Routes.chat, const ChatInboxScreen())],
+          ),
           // Favoritos e Pedidos ficam dentro da aba Perfil: a barra continua
           // visível, o Perfil fica marcado e o voltar retorna ao perfil.
           StatefulShellBranch(
@@ -143,6 +148,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.hubPattern,
         builder: (context, state) =>
             HubScreen(hubId: state.pathParameters['id']!),
+      ),
+      // Chat cliente-loja (exige login). "loja" antes de ":id".
+      GoRoute(
+        path: Routes.chatWithStorePattern,
+        builder: (context, state) =>
+            _narrow(ChatScreen(storeId: state.pathParameters['storeId'])),
+      ),
+      GoRoute(
+        path: Routes.chatPattern,
+        builder: (context, state) =>
+            _narrow(ChatScreen(chatId: state.pathParameters['id'])),
       ),
       GoRoute(
         path: Routes.cart,

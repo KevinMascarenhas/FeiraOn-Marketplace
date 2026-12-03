@@ -4,6 +4,7 @@ abstract final class Routes {
   static const home = '/';
   static const categories = '/categorias';
   static const stores = '/lojas';
+  static const chat = '/chat';
   static const profile = '/perfil';
 
   // Dentro da aba Perfil (rotas filhas, abertas a visitantes)
@@ -21,6 +22,18 @@ abstract final class Routes {
   static const productPattern = '/produto/:id';
   static const storePattern = '/loja/:id';
   static const hubPattern = '/polo/:id';
+
+  // Chat cliente-loja (exigem login). "loja" antes de ":id".
+  static const conversation = '/conversa';
+  static const chatWithStorePattern = '/conversa/loja/:storeId';
+  static const chatPattern = '/conversa/:id';
+
+  /// Conversa do usuário logado com a loja (abre pela página da loja e
+  /// cria a conversa na primeira mensagem).
+  static String chatWithStore(String storeId) => '/conversa/loja/$storeId';
+
+  /// Conversa já existente (caixa de entrada).
+  static String chatConversation(String chatId) => '/conversa/$chatId';
 
   static String product(String id) => '/produto/$id';
   static String store(String id) => '/loja/$id';
@@ -75,7 +88,15 @@ abstract final class Routes {
   ///
   /// `/perfil/favoritos` e `/perfil/pedidos` ficam abertas: o visitante
   /// favorita sem conta, e em Pedidos a tela mostra um convite para entrar.
-  static const protected = [checkout, profileEdit, addresses, seller];
+  /// A aba `/chat` também (convite para entrar); a conversa (`/conversa`)
+  /// exige login.
+  static const protected = [
+    checkout,
+    profileEdit,
+    addresses,
+    seller,
+    conversation,
+  ];
 
   static bool requiresAuth(String location) =>
       protected.any((path) => location.startsWith(path));
