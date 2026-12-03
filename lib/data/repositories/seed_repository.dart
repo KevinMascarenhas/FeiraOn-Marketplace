@@ -13,7 +13,8 @@ import '../services/firestore_service.dart';
 ///
 /// O seed não traz avaliações (lojas e produtos começam com nota zerada).
 /// Antes de gravar, apaga as avaliações que já existiam nas lojas e nos
-/// produtos do seed, para a nota bater com a lista de avaliações.
+/// produtos do seed, para a nota bater com a lista de avaliações. Lojas que
+/// já existem mantêm o `ownerId` atual (o dono não volta a ser "demo").
 class SeedRepository {
   SeedRepository(this._firestore);
 
@@ -34,6 +35,7 @@ class SeedRepository {
     ];
     try {
       await _clearReviews(docs.keys);
+      await _keepStoreOwners(writes);
       for (var start = 0; start < writes.length; start += 400) {
         final batch = _firestore.db.batch();
         for (final (ref, data) in writes.skip(start).take(400)) {
@@ -50,6 +52,27 @@ class SeedRepository {
             : 'Não foi possível gravar os dados de demonstração '
                   '(${e.code}: ${e.message ?? 'sem detalhes'}).',
       );
+    }
+  }
+
+  /// Lojas que já existem continuam com o dono atual: sem isso, importar de
+  /// novo voltava o `ownerId` para "demo" e o lojista perdia a permissão de
+  /// mudar o status dos pedidos (PERMISSION_DENIED).
+  Future<void> _keepStoreOwners(
+    List<(DocumentReference<Map<String, dynamic>>, Map<String, dynamic>)>
+    writes,
+  ) async {
+    for (final (ref, data) in writes) {
+      if (ref.parent.id != FirestorePaths.stores) continue;
+      final current = await ref.get();
+      keepOwner(data, current.data()?['ownerId']);
+    }
+  }
+
+  /// Troca o `ownerId` do seed pelo dono atual da loja, se ela já tiver um.
+  static void keepOwner(Map<String, dynamic> seed, Object? currentOwner) {
+    if (currentOwner is String && currentOwner.isNotEmpty) {
+      seed['ownerId'] = currentOwner;
     }
   }
 

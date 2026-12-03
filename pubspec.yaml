@@ -42,3 +42,5 @@ flutter:
   # Seed importado pelo admin (Perfil > Importar dados de demonstração).
   assets:
     - assets/seed/seed_data.json
+    # Logo do FeiraOn (o mesmo do ícone do app).
+    - assets/branding/feiraon_logo.png
