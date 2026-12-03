@@ -4,9 +4,13 @@ abstract final class Routes {
   static const home = '/';
   static const categories = '/categorias';
   static const stores = '/lojas';
-  static const favorites = '/favoritos';
-  static const orders = '/pedidos';
   static const profile = '/perfil';
+
+  // Dentro da aba Perfil (rotas filhas, abertas a visitantes)
+  static const favoritesSegment = 'favoritos';
+  static const ordersSegment = 'pedidos';
+  static const favorites = '$profile/$favoritesSegment';
+  static const orders = '$profile/$ordersSegment';
 
   // Telas empilhadas
   static const search = '/buscar';
@@ -67,11 +71,11 @@ abstract final class Routes {
 
   /// Rotas que exigem login. O resto do app é aberto a visitantes:
   /// o login só é pedido quando o usuário vai finalizar a compra, editar
-  /// o perfil ou usar a área do lojista.
+  /// o perfil, mexer nos endereços ou usar a área do lojista.
   ///
-  /// `/pedidos` (aba) fica aberta: para visitantes a tela mostra um
-  /// convite para entrar, em vez de redirecionar ao trocar de aba.
-  static const protected = [checkout, '/perfil/', seller];
+  /// `/perfil/favoritos` e `/perfil/pedidos` ficam abertas: o visitante
+  /// favorita sem conta, e em Pedidos a tela mostra um convite para entrar.
+  static const protected = [checkout, profileEdit, addresses, seller];
 
   static bool requiresAuth(String location) =>
       protected.any((path) => location.startsWith(path));

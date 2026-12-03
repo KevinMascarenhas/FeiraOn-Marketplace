@@ -86,7 +86,7 @@ Fluxo de dependência: **View → ViewModel → Repository → Service → Fireb
 
 ## Regras de negócio importantes
 
-- **Login opcional:** o visitante navega, busca, favorita e monta o carrinho sem conta. O login só é exigido nas rotas de `Routes.protected` (`/checkout`, `/perfil/...` e `/vendedor/...`). O `redirect` do go_router manda para `/login?from=<rota>` e volta depois do login. A aba `/pedidos` fica aberta e mostra um convite para entrar.
+- **Login opcional:** o visitante navega, busca, favorita e monta o carrinho sem conta. O login só é exigido nas rotas de `Routes.protected` (`/checkout`, `/perfil/editar`, `/perfil/enderecos...` e `/vendedor/...`). O `redirect` do go_router manda para `/login?from=<rota>` e volta depois do login. `/perfil/favoritos` e `/perfil/pedidos` ficam abertas (Pedidos mostra um convite para entrar).
 - **Catálogo:** as telas leem o `CatalogRepository`, uma "foto" do catálogo que o `CatalogLoader` monta em tempo real a partir de `stores`, `products`, `offers`, `categories` e `hubs`. **Não há dado fixo no app:** banner da Home e capa de Categorias vêm de `app_config/home`; contagens, bairros, taxas e prazos são calculados dos dados. Busca e filtros rodam no app em cima dessa foto.
 - **Fotos (plano Spark, sem Storage):** o app reduz a foto e grava em base64 em `media/{id}`; produtos e perfil guardam `media:<id>`, que o `NetImage` sabe abrir. Links `https://` também funcionam.
 - **E-mail confirmado:** o cadastro dispara o link de confirmação do Firebase Auth. Checkout, cadastro de loja e área do lojista exigem e-mail confirmado (app e `firestore.rules`, via `request.auth.token.email_verified`).

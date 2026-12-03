@@ -91,14 +91,25 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [tab(Routes.stores, const StoresScreen())],
           ),
+          // Favoritos e Pedidos ficam dentro da aba Perfil: a barra continua
+          // visível, o Perfil fica marcado e o voltar retorna ao perfil.
           StatefulShellBranch(
-            routes: [tab(Routes.favorites, const FavoritesScreen())],
-          ),
-          StatefulShellBranch(
-            routes: [tab(Routes.orders, const OrdersScreen())],
-          ),
-          StatefulShellBranch(
-            routes: [tab(Routes.profile, const ProfileScreen())],
+            routes: [
+              GoRoute(
+                path: Routes.profile,
+                builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  GoRoute(
+                    path: Routes.favoritesSegment,
+                    builder: (context, state) => const FavoritesScreen(),
+                  ),
+                  GoRoute(
+                    path: Routes.ordersSegment,
+                    builder: (context, state) => const OrdersScreen(),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),

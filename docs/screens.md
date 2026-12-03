@@ -13,8 +13,8 @@ As telas Flutter reproduzem o layout, as cores (tokens do design system em
 | Home | `/` (aba Início) | `ui/home/screens/home_screen.dart` | `home_view_model.dart` |
 | Categorias | `/categorias` (aba) | `ui/categories/screens/categories_screen.dart` | `categories_view_model.dart` |
 | Lojas | `/lojas` (aba) | `ui/stores/screens/stores_screen.dart` | `stores_view_model.dart` |
-| Favoritos | `/favoritos` (aba) | `ui/favorites/screens/favorites_screen.dart` | `favorites_view_model.dart` |
-| Meus Pedidos | `/pedidos` (aba) | `ui/orders/screens/orders_screen.dart` | `orders_view_model.dart` |
+| Favoritos | `/perfil/favoritos` (dentro do Perfil) | `ui/favorites/screens/favorites_screen.dart` | `favorites_view_model.dart` |
+| Meus Pedidos | `/perfil/pedidos` (dentro do Perfil) | `ui/orders/screens/orders_screen.dart` | `orders_view_model.dart` |
 | Perfil | `/perfil` (aba) | `ui/profile/screens/profile_screen.dart` | `profile_view_model.dart` |
 | Busca e Resultados (abas Produtos / Lojas + folha "Filtros") | `/buscar?q=&categoria=&aba=lojas` | `ui/search/screens/search_screen.dart` (+ `widgets/search_filters_sheet.dart`) | `search_view_model.dart` |
 | Detalhes do Produto | `/produto/:id` | `ui/product/screens/product_detail_screen.dart` | `product_detail_view_model.dart` |
@@ -40,7 +40,7 @@ As telas da área do lojista e do checkout seguem o design system (`ui_kit.dart`
 
 `lib/ui/core/widgets/ui_kit.dart` reúne os componentes do design system: barra superior
 (`AppTopBar`), cards (`AppCard`), selos (`Pill`, `DiscountBadge`), chips de filtro,
-campo de busca, botões em pílula, nota/avaliação e favorito. As 6 abas ficam em
+campo de busca, botões em pílula, nota/avaliação e favorito. As 4 abas (Início, Categorias, Lojas e Perfil) ficam em
 `app_shell.dart` (barra inferior no celular, menu lateral no computador). A marca fica em
 `feiraon_logo.dart`: `FeiraOnLogo` (símbolo + "Feira" verde e "On" vermelho) e `FeiraOnMark`
 (o símbolo da caixa d'água com o topo listrado de verde e vermelho).

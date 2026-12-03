@@ -6,7 +6,8 @@ import '../theme/app_text.dart';
 import 'wide_screen_frame.dart';
 
 /// Estrutura com a barra de navegação inferior do protótipo:
-/// Início, Categorias, Lojas, Favoritos, Pedidos e Perfil.
+/// Início, Categorias, Lojas e Perfil. Favoritos e Pedidos ficam dentro
+/// do Perfil (rotas filhas da aba).
 ///
 /// No computador ([WideScreenFrame.isWide]) as mesmas abas viram um menu
 /// lateral, e o conteúdo ganha a largura toda.
@@ -19,8 +20,6 @@ class AppShell extends StatelessWidget {
     (Icons.home_outlined, Icons.home, 'Início'),
     (Icons.grid_view, Icons.grid_view_rounded, 'Categorias'),
     (Icons.storefront_outlined, Icons.storefront, 'Lojas'),
-    (Icons.favorite_border, Icons.favorite, 'Favoritos'),
-    (Icons.receipt_long_outlined, Icons.receipt_long, 'Pedidos'),
     (Icons.person_outline, Icons.person, 'Perfil'),
   ];
 
