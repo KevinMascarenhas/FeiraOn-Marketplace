@@ -337,7 +337,7 @@ Polos como Feiraguai e Boulevard, mantidos pela administração. Campos de exibi
 
 ### 3.9.2 Campos de vitrine
 Lojas e produtos podem ter campos extras usados só para exibir os cards do protótipo (todos opcionais, convertidos pelo `ListingCodec`):
-- **Loja:** `segment`, `initials`, `neighborhood`, `distanceKm`, `openLabel`, `tag`, `logoBadge`, `icon`, `coverUrl`, `about`, `hubId`, `boxLocation`, `isFeatured`, `sortOrder`.
+- **Loja:** `segment`, `initials`, `neighborhood`, `distanceKm`, `openLabel`, `tag`, `logoBadge`, `icon`, `coverUrl`, `about`, `hubId`, `boxLocation`, `isFeatured`, `sortOrder`. O `isFeatured` só coloca a loja no topo de "Lojas em destaque" (aba Lojas, ordenação "Relevância"); lojas sem o campo continuam na lista e na busca.
 - **Produto:** `thumbUrl`, `ratingSum`/`ratingCount` (somados pelas avaliações; `rating`/`reviewCount` só em documentos antigos), `categoryLabel`, `shortInfo`, `cardBadge`, `searchNote`, `boxNote`, `favoriteNote`, `sizes`, `defaultSize`, `specs`, `sortOrder`.
 
 ### 3.10 Avaliação — `stores/{storeId}/reviews/{orderId}` e `products/{productId}/reviews/{orderId}` · `Review`

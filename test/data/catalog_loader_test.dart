@@ -9,8 +9,12 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final now = DateTime(2026, 11, 20, 10);
 
-  CatalogDoc store(String id, {String? hubId, List<String> cats = const []}) =>
-      (
+  CatalogDoc store(
+    String id, {
+    String? hubId,
+    List<String> cats = const [],
+    bool featured = false,
+  }) => (
         id: id,
         data: {
           'ownerId': 'u-$id',
@@ -20,6 +24,7 @@ void main() {
           'neighborhood': 'Centro',
           'distanceKm': 1.5,
           'hubId': ?hubId,
+          if (featured) 'isFeatured': true,
         },
       );
 
@@ -172,6 +177,28 @@ void main() {
       expect(hub.storeCount, 1);
       expect(hub.rating, 0);
       expect(hub.reviewCount, 0);
+    });
+
+    test('Lojas em destaque mostra todas as lojas, destaques primeiro', () {
+      List<String> featuredIds(List<CatalogDoc> stores) => CatalogLoader.build(
+        stores: stores,
+        products: const [],
+        offers: const [],
+        categories: const [],
+        hubs: const [],
+        now: now,
+      ).featuredStores().map((s) => s.id).toList();
+
+      // Loja cadastrada pelo app (sem isFeatured) não some da lista.
+      final ids = featuredIds([
+        store('nova'),
+        store('s1', featured: true),
+        store('s2'),
+      ]);
+      expect(ids.first, 's1');
+      expect(ids, unorderedEquals(['s1', 'nova', 's2']));
+      // Sem nenhuma loja em destaque, todas aparecem.
+      expect(featuredIds([store('a'), store('b')]), unorderedEquals(['a', 'b']));
     });
 
     test('Firestore vazio gera catálogo vazio', () {
