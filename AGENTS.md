@@ -106,6 +106,7 @@ Fluxo de dependência: **View → ViewModel → Repository → Service → Fireb
 - **Sem números inventados:** contagem de lojas por categoria e por polo, nota (de lojas, produtos e polos) e distância são sempre calculadas dos dados reais. Campos como `storeCount`, `distanceKm` ou `rating` gravados no banco são ignorados.
 - **Localização:** a loja marca a posição pelo GPS no cadastro (`latitude`/`longitude`); o usuário libera a dele em "Lojas próximas" (Início), que mostra só lojas a até 2 km. Pacote `geolocator`; a posição do usuário fica em `userPositionProvider` e o `catalogRepositoryProvider` calcula as distâncias.
 - **Categorias:** "O que você vende?" no cadastro da loja é a escolha entre as categorias do banco (`categories`); a primeira escolhida vira o ramo principal (`segment`).
+- **Bairros:** a lista oficial dos 50 bairros de Feira de Santana (LC 018/2004 + LC 075/2013) fica fixa em `feiraDistricts` (`domain/models/feira_districts.dart`) — é a única lista fixa do app. O cadastro da loja escolhe o bairro dela (`showDistrictPicker`, sem texto livre) e o filtro "Bairro" da busca usa a mesma lista; a comparação ignora acento e maiúsculas (`sameDistrict`). Polos (Feiraguai etc.) não são bairros.
 
 ## Convenções de código
 
@@ -160,7 +161,7 @@ flutter run -d chrome          # web
 - Verificação de e-mail (link do Firebase Auth) exigida para comprar e vender
 - Avaliações de lojas **e produtos** (`stores/{id}/reviews`, `products/{id}/reviews`), uma por pedido entregue: seção na página do produto e na aba da loja, tela `/avaliacoes/:tipo/:id` com filtro por estrelas, e botão "Avaliar" para quem tem pedido entregue ainda sem avaliação. A nota exibida é sempre `ratingSum / ratingCount`
 - Busca de produtos **e lojas** (abas "Produtos" e "Lojas" em `/buscar`); categorias abrem a busca na aba "Lojas" (`?aba=lojas`)
-- Folha "Filtros" da busca: ordenação (inclusive "mais avaliados"), categoria, faixa de preço, nota mínima, quantidade de avaliações, distância, bairro, loja aberta/entrega/retirada, desconto/estoque. Lógica em funções puras (`SearchFilters`, `filterProducts`, `filterStores`) em `search_view_model.dart`
+- Folha "Filtros" da busca: ordenação (inclusive "mais avaliados"), categoria, faixa de preço, nota mínima, quantidade de avaliações, distância, bairro, loja aberta/entrega/retirada, desconto/estoque. Lógica em funções puras (`SearchFilters`, `filterProducts`, `filterStores`) em `search_view_model.dart`. Faixa de preço em passos (`PriceScale`: até R$ 5.000+); bairro escolhido numa folha com busca
 - WhatsApp da loja, do suporte e mapa abrem fora do app (`url_launcher`)
 - `firestore.rules` e `firestore.indexes.json` publicados no console (nov/2026). `storage.rules` fica pronto para quando o projeto for para o plano Blaze
 - Seed em `assets/seed/seed_data.json`: Perfil > "Importar dados de demonstração" (só `role: admin`) ou `tools/seed/seed.py` (ver `tools/seed/README.md`)

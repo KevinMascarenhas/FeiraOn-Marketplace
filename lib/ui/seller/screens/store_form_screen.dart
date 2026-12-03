@@ -15,6 +15,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/view_models/user_location_view_model.dart';
+import '../../core/widgets/district_picker.dart';
 import '../../core/widgets/form_widgets.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../view_models/seller_view_models.dart';
@@ -101,6 +102,17 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
   late bool _pickup = _store?.offersPickup ?? true;
   late bool _open = _store?.isOpen ?? true;
   bool _legalFilled = false;
+
+  Future<void> _pickDistrict() async {
+    final current = _neighborhood.text.trim();
+    final picked = await showDistrictPicker(
+      context,
+      multiple: false,
+      selected: {if (current.isNotEmpty) current},
+    );
+    if (picked == null || picked.isEmpty || !mounted) return;
+    setState(() => _neighborhood.text = picked.first);
+  }
 
   @override
   void dispose() {
@@ -265,10 +277,14 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
                       const SizedBox(width: 12),
                       Expanded(
                         flex: 2,
+                        // Escolha da lista oficial de bairros de Feira, para a
+                        // loja aparecer no filtro "Bairro" da busca.
                         child: AppTextField(
                           label: 'Bairro',
                           controller: _neighborhood,
-                          textCapitalization: TextCapitalization.words,
+                          readOnly: true,
+                          onTap: _pickDistrict,
+                          suffixIcon: const Icon(Icons.keyboard_arrow_down),
                         ),
                       ),
                     ],

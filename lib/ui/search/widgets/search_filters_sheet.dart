@@ -8,6 +8,7 @@ import '../../../utils/formatters.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/widgets/district_picker.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../view_models/search_view_model.dart';
 
@@ -54,7 +55,6 @@ class _SearchFiltersSheetState extends ConsumerState<_SearchFiltersSheet> {
   Widget build(BuildContext context) {
     final catalog = ref.watch(catalogRepositoryProvider);
     final categories = catalog.categories();
-    final districts = catalog.districts();
 
     // Barra de preço em passos (ver PriceScale): precisa nos valores baixos
     // e com teto de pelo menos R$ 5.000.
@@ -237,20 +237,39 @@ class _SearchFiltersSheetState extends ConsumerState<_SearchFiltersSheet> {
                   ],
                 ),
                 const _SectionTitle('Bairro'),
+                // Lista oficial dos bairros de Feira (com busca) numa folha
+                // própria; aqui ficam só os escolhidos (tocar tira).
                 _ChipWrap(
                   children: [
-                    for (final district in districts)
+                    for (final district in _filters.districts)
                       FilterChipButton(
                         label: district,
                         icon: Icons.location_on_outlined,
-                        selected: _filters.districts.contains(district),
-                        unselectedColor: AppColors.surfaceContainerLow,
-                        onTap: () {
-                          final selected = {..._filters.districts};
-                          if (!selected.remove(district)) selected.add(district);
-                          _update(_filters.copyWith(districts: selected));
-                        },
+                        trailingIcon: Icons.close,
+                        selected: true,
+                        onTap: () => _update(
+                          _filters.copyWith(
+                            districts: {..._filters.districts}..remove(district),
+                          ),
+                        ),
                       ),
+                    FilterChipButton(
+                      label: _filters.districts.isEmpty
+                          ? 'Todos os bairros'
+                          : 'Escolher bairros',
+                      icon: Icons.search,
+                      trailingIcon: Icons.keyboard_arrow_down,
+                      selected: false,
+                      unselectedColor: AppColors.surfaceContainerLow,
+                      onTap: () async {
+                        final picked = await showDistrictPicker(
+                          context,
+                          selected: _filters.districts,
+                        );
+                        if (picked == null || !mounted) return;
+                        _update(_filters.copyWith(districts: picked));
+                      },
+                    ),
                   ],
                 ),
                 const _SectionTitle('Loja'),

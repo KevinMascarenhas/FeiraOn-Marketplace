@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers.dart';
 import '../../../data/repositories/catalog_repository.dart';
+import '../../../domain/models/feira_districts.dart';
 import '../../../domain/models/listings.dart';
 
 /// Parâmetros com que a busca foi aberta
@@ -66,7 +67,7 @@ class SearchFilters {
   /// Distância máxima da loja (km).
   final double? maxDistanceKm;
 
-  /// Bairros escolhidos (vazio = todos).
+  /// Bairros escolhidos, da lista oficial `feiraDistricts` (vazio = todos).
   final Set<String> districts;
   final bool onlyDiscount;
   final bool onlyInStock;
@@ -150,7 +151,8 @@ class SearchFilters {
         (store.distanceKm <= 0 || store.distanceKm > maxDistanceKm!)) {
       return false;
     }
-    if (districts.isNotEmpty && !districts.contains(store.district)) {
+    if (districts.isNotEmpty &&
+        !districts.any((d) => sameDistrict(d, store.district))) {
       return false;
     }
     if (openNow && !store.store.isOpen) return false;
