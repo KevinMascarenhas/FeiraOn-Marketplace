@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../data/providers.dart';
 import '../../../domain/models/listings.dart';
 import '../../../domain/models/review.dart';
 import '../../../domain/models/store.dart';
@@ -51,6 +52,9 @@ class StoreScreen extends ConsumerWidget {
     final following = ref.watch(
       favoritesViewModelProvider.select((f) => f.isStore(store.id)),
     );
+    final isOwner =
+        ref.watch(authStateProvider.select((s) => s.value?.uid)) ==
+        store.store.ownerId;
 
     return Scaffold(
       appBar: appBar,
@@ -63,16 +67,38 @@ class StoreScreen extends ConsumerWidget {
           _Identity(store: store),
           Padding(
             padding: AppSpacing.horizontal,
-            child: PillButton(
-              label: 'Ver no mapa',
-              icon: Icons.map_outlined,
-              height: 48,
-              radius: AppSpacing.radiusMd,
-              background: AppColors.surfaceContainer,
-              foreground: AppColors.primary,
-              shadow: const [],
-              style: AppText.labelLg,
-              onPressed: () => openMap(context, storeAddressText(store)),
+            child: Row(
+              children: [
+                // Chat dentro do app (no lugar do antigo botão de WhatsApp).
+                // Visitante: a rota pede login e volta para a conversa.
+                // Dono da loja: abre as conversas dos clientes.
+                Expanded(
+                  child: PillButton(
+                    label: isOwner ? 'Ver conversas' : 'Conversar',
+                    icon: Icons.chat_bubble_outline,
+                    height: 48,
+                    radius: AppSpacing.radiusMd,
+                    style: AppText.labelLg,
+                    onPressed: () => isOwner
+                        ? context.go(Routes.chat)
+                        : context.push(Routes.chatWithStore(store.id)),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: PillButton(
+                    label: 'Ver no mapa',
+                    icon: Icons.map_outlined,
+                    height: 48,
+                    radius: AppSpacing.radiusMd,
+                    background: AppColors.surfaceContainer,
+                    foreground: AppColors.primary,
+                    shadow: const [],
+                    style: AppText.labelLg,
+                    onPressed: () => openMap(context, storeAddressText(store)),
+                  ),
+                ),
+              ],
             ),
           ),
           Padding(

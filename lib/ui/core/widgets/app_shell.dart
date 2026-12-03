@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../chat/view_models/chat_view_models.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'wide_screen_frame.dart';
 
 /// Estrutura com a barra de navegação inferior do protótipo:
-/// Início, Categorias, Lojas e Perfil. Favoritos e Pedidos ficam dentro
-/// do Perfil (rotas filhas da aba).
+/// Início, Categorias, Lojas, Chat e Perfil. Favoritos e Pedidos ficam
+/// dentro do Perfil (rotas filhas da aba). A aba Chat mostra o total de
+/// mensagens não lidas.
 ///
 /// No computador ([WideScreenFrame.isWide]) as mesmas abas viram um menu
 /// lateral, e o conteúdo ganha a largura toda.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
@@ -20,8 +23,12 @@ class AppShell extends StatelessWidget {
     (Icons.home_outlined, Icons.home, 'Início'),
     (Icons.grid_view, Icons.grid_view_rounded, 'Categorias'),
     (Icons.storefront_outlined, Icons.storefront, 'Lojas'),
+    (Icons.chat_bubble_outline, Icons.chat_bubble, 'Chat'),
     (Icons.person_outline, Icons.person, 'Perfil'),
   ];
+
+  /// Posição da aba Chat em [_items] (mesma ordem das branches do router).
+  static const _chatIndex = 3;
 
   void _goTo(int index) => navigationShell.goBranch(
     index,
@@ -29,7 +36,10 @@ class AppShell extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unreadChats = ref.watch(unreadChatsProvider);
+    int badgeFor(int index) => index == _chatIndex ? unreadChats : 0;
+
     if (WideScreenFrame.isWide(context)) {
       return Scaffold(
         body: Row(
@@ -56,11 +66,17 @@ class AppShell extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
               destinations: [
-                for (final item in _items)
+                for (var i = 0; i < _items.length; i++)
                   NavigationRailDestination(
-                    icon: Icon(item.$1),
-                    selectedIcon: Icon(item.$2),
-                    label: Text(item.$3),
+                    icon: _CountBadge(
+                      count: badgeFor(i),
+                      child: Icon(_items[i].$1),
+                    ),
+                    selectedIcon: _CountBadge(
+                      count: badgeFor(i),
+                      child: Icon(_items[i].$2),
+                    ),
+                    label: Text(_items[i].$3),
                   ),
               ],
             ),
@@ -100,6 +116,7 @@ class AppShell extends StatelessWidget {
                       icon: _items[i].$1,
                       selectedIcon: _items[i].$2,
                       label: _items[i].$3,
+                      badge: badgeFor(i),
                       selected: i == navigationShell.currentIndex,
                       onTap: () => _goTo(i),
                     ),
@@ -120,11 +137,15 @@ class _NavItem extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.badge = 0,
   });
 
   final IconData icon;
   final IconData selectedIcon;
   final String label;
+
+  /// Selo com o número de não lidas (0 = sem selo).
+  final int badge;
   final bool selected;
   final VoidCallback onTap;
 
@@ -136,14 +157,17 @@ class _NavItem extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      label: label,
+      label: badge > 0 ? '$label, $badge não lidas' : label,
       child: InkResponse(
         onTap: onTap,
         radius: 32,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(selected ? selectedIcon : icon, size: 24, color: color),
+            _CountBadge(
+              count: badge,
+              child: Icon(selected ? selectedIcon : icon, size: 24, color: color),
+            ),
             const SizedBox(height: 2),
             Text(
               label,
@@ -159,4 +183,20 @@ class _NavItem extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ícone com o selo vermelho de não lidas (some quando [count] é 0).
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({required this.count, required this.child});
+
+  final int count;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Badge(
+    isLabelVisible: count > 0,
+    backgroundColor: AppColors.flagRed,
+    label: Text(count > 99 ? '99+' : '$count'),
+    child: child,
+  );
 }
