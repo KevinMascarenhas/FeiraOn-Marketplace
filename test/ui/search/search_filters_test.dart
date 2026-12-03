@@ -3,6 +3,7 @@ import 'package:feiraon/data/repositories/catalog_repository.dart';
 import 'package:feiraon/domain/models/coordinates.dart';
 import 'package:feiraon/domain/models/review.dart';
 import 'package:feiraon/ui/search/view_models/search_view_model.dart';
+import 'package:feiraon/ui/stores/view_models/stores_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Catálogo pequeno montado direto dos mapas do Firestore.
@@ -195,6 +196,35 @@ void main() {
       });
       expect(p.rating, 0);
       expect(p.reviewCount, 0);
+    });
+  });
+
+  group('filtros da aba Lojas', () {
+    List<String> ids(
+      SearchFilters filters, {
+      String query = '',
+      String? categoryId,
+    }) => filterStoreList(
+      catalog,
+      query: query,
+      categoryId: categoryId,
+      filters: filters,
+    ).map((s) => s.id).toList();
+
+    test('sem filtros mostra todas as lojas', () {
+      expect(ids(const SearchFilters()), unorderedEquals(['king', 'tech', 'nova']));
+    });
+
+    test('filtro de bairro vale para a busca da aba', () {
+      const centro = SearchFilters(districts: {'centro'});
+      expect(ids(centro), ['nova']);
+      expect(ids(centro, query: 'king'), isEmpty);
+    });
+
+    test('filtros se somam ao segmento escolhido nos chips', () {
+      const nota4 = SearchFilters(minRating: 4);
+      expect(ids(nota4, categoryId: 'moda'), ['king']);
+      expect(ids(nota4, categoryId: 'eletronicos'), isEmpty);
     });
   });
 
