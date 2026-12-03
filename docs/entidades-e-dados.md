@@ -138,6 +138,8 @@ offers/{offerId}
 media/{mediaId}
 app_config/home
 orders/{orderId}
+chats/{storeId}_{customerId}
+ └── messages/{messageId}      (subcoleção — mensagens do chat)
 ```
 
 **Por que `products` fica na raiz e não dentro de `stores`?**
@@ -358,6 +360,22 @@ Lojas e produtos podem ter campos extras usados só para exibir os cards do prot
 
 O aviso é um extra: se falhar, o pedido continua valendo (`NotificationRepository.send` não lança erro). O sino da barra superior mostra os não lidos; a tela fica em `/notificacoes`.
 
+### 3.11.2 Chat cliente-loja — `chats/{storeId}_{customerId}` e `chats/{id}/messages/{id}` · `Chat`, `ChatMessage`
+Uma conversa por par cliente-loja, com id fixo (`Chat.idFor`): abrir o chat pela página da loja sempre cai na mesma conversa, sem query.
+
+- **Conversa** (`chats/{id}`): `storeId`, `storeName`, `storeLogoUrl`, `sellerId` (dono da loja, conferido nas regras na criação), `customerId`, `customerName`, `customerPhotoUrl`, `lastMessage` (até 120 caracteres, numa linha), `lastSenderId`, `lastMessageAt` (servidor), `customerUnread` e `storeUnread` (não lidas de cada lado).
+- **Mensagem** (`chats/{id}/messages/{id}`): `senderId`, `text` (1 a 1000 caracteres) e `createdAt` (servidor). Só texto. Não é editada nem apagada.
+
+Só o cliente começa a conversa (botão "Conversar" na página da loja); a conversa é criada junto com a primeira mensagem. O dono da loja responde pela aba Chat ("Minha loja").
+
+**Dentro do plano gratuito (Spark):** sem Cloud Functions e sem Storage, tudo pelo app e pelas regras:
+- enviar = 1 batch com 2 gravações (mensagem + resumo da conversa, com `FieldValue.increment` nas não lidas do outro lado);
+- a caixa de entrada lê só os resumos (30 conversas mais recentes de cada lado), nunca as mensagens;
+- a conversa aberta escuta só as 40 últimas mensagens ("Ver mensagens anteriores" carrega mais 40);
+- marcar como lida só grava quando há não lidas;
+- as regras reconhecem o cliente pelo fim do id e o lojista pelo `sellerId` do documento, sem ler a loja a cada mensagem;
+- sem fotos nas mensagens (base64 por mensagem gastaria a cota de 1 GiB) e sem push (exigiria Cloud Functions/Blaze). O aviso de mensagem nova é o selo de não lidas na aba Chat.
+
 ### 3.12 Conteúdo do app — `app_config/home`
 `heroBanner` (`badge`, `title`, `subtitle`, `imageUrl`), `categoriesCover` (`imageUrl`, fundo do topo de Categorias; o `badge` não é mais exibido) e `supportWhatsapp`. Editado pelo admin no console; substitui os textos e imagens que eram fixos no código.
 
@@ -390,6 +408,8 @@ O aviso é um extra: se falhar, o pedido continua valendo (`NotificationReposito
 | `offers` | `storeId` ↑, `endsAt` ↓ | Ofertas da loja (painel do lojista) |
 | `orders` | `customerId` ↑, `createdAt` ↓ | Meus pedidos |
 | `orders` | `storeId` ↑, `createdAt` ↓ | Painel do lojista |
+| `chats` | `customerId` ↑, `lastMessageAt` ↓ | Chat: conversas do cliente |
+| `chats` | `sellerId` ↑, `lastMessageAt` ↓ | Chat: conversas da loja |
 
 > O próprio Firestore mostra no console um link para criar o índice quando uma query precisar dele.
 
@@ -408,4 +428,5 @@ Implementadas em `firestore.rules` e `storage.rules` (raiz do projeto).
 | `products` | pública | só o dono da loja (`storeId`) |
 | `offers` | pública | só o dono da loja (`storeId`); `offerPriceCents < originalPriceCents` |
 | `orders` | cliente do pedido ou dono da loja | criar: cliente logado (`customerId == auth.uid`, status `pending`); atualizar status: dono da loja (menos `delivered`); cliente: cancelar enquanto `pending` e marcar `delivered` a partir de `outForDelivery`/`readyForPickup` |
+| `chats/{id}` (+ `messages`) | só o cliente e o dono da loja da conversa | criar: só o cliente, com o id `{storeId}_{uid}`, `sellerId` igual ao dono da loja e nunca com a própria loja; atualizar: participantes, só o resumo (última mensagem e não lidas); mensagens: participantes, só texto de 1 a 1000 caracteres, `senderId` = quem envia e hora do servidor; ninguém edita nem apaga |
 | `stores/{id}/private/legal` | dono da loja ou `admin` | dono/admin; `cnpj` com 14 caracteres (letras A-Z só nos 12 primeiros) ou `cpf` com 11 números. O campo `verified` da loja só o `admin` muda |
