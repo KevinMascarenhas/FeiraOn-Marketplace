@@ -56,17 +56,17 @@ class _SearchFiltersSheetState extends ConsumerState<_SearchFiltersSheet> {
     final categories = catalog.categories();
     final districts = catalog.districts();
 
-    // Limite da barra de preço: maior preço arredondado para cima (R$ 50).
-    final maxPriceCents = math.max(
-      5000,
-      (catalog.maxProductPriceCents() / 5000).ceil() * 5000,
+    // Barra de preço em passos (ver PriceScale): precisa nos valores baixos
+    // e com teto de pelo menos R$ 5.000.
+    final scale = PriceScale.forCatalog(catalog.maxProductPriceCents());
+    final lowIndex = scale.indexOfMin(_filters.minPriceCents);
+    final highIndex = math.max(
+      lowIndex,
+      scale.indexOfMax(_filters.maxPriceCents),
     );
-    final maxReais = maxPriceCents / 100;
-    final low = math.min((_filters.minPriceCents ?? 0) / 100, maxReais);
-    final high = math.max(
-      low,
-      math.min((_filters.maxPriceCents ?? maxPriceCents) / 100, maxReais),
-    );
+    String priceLabel(int index) => index >= scale.lastIndex
+        ? '${formatPrice(scale.priceAt(index))}+'
+        : formatPrice(scale.priceAt(index));
 
     final productCount = filterProducts(
       catalog,
@@ -163,36 +163,29 @@ class _SearchFiltersSheetState extends ConsumerState<_SearchFiltersSheet> {
                 ),
                 Row(
                   children: [
-                    Text(
-                      formatPrice((low * 100).round()),
-                      style: AppText.labelMd,
-                    ),
+                    Text(priceLabel(lowIndex), style: AppText.labelMd),
                     const Spacer(),
-                    Text(
-                      high >= maxReais
-                          ? '${formatPrice(maxPriceCents)}+'
-                          : formatPrice((high * 100).round()),
-                      style: AppText.labelMd,
-                    ),
+                    Text(priceLabel(highIndex), style: AppText.labelMd),
                   ],
                 ),
                 RangeSlider(
-                  values: RangeValues(low, high),
-                  max: maxReais,
-                  divisions: (maxReais / 10).round(),
+                  values: RangeValues(
+                    lowIndex.toDouble(),
+                    highIndex.toDouble(),
+                  ),
+                  max: scale.lastIndex.toDouble(),
+                  divisions: scale.lastIndex,
                   activeColor: AppColors.primaryContainer,
                   inactiveColor: AppColors.surfaceContainer,
                   labels: RangeLabels(
-                    formatPrice((low * 100).round()),
-                    formatPrice((high * 100).round()),
+                    priceLabel(lowIndex),
+                    priceLabel(highIndex),
                   ),
                   onChanged: (range) => _update(
                     _filters.copyWith(
                       minPriceCents: () =>
-                          range.start <= 0 ? null : (range.start * 100).round(),
-                      maxPriceCents: () => range.end >= maxReais
-                          ? null
-                          : (range.end * 100).round(),
+                          scale.minCentsAt(range.start.round()),
+                      maxPriceCents: () => scale.maxCentsAt(range.end.round()),
                     ),
                   ),
                 ),

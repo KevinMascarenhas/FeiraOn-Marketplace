@@ -198,6 +198,39 @@ void main() {
     });
   });
 
+  group('escala de preço', () {
+    final scale = PriceScale.forCatalog(25000); // catálogo até R$ 250
+
+    test('vai de R\$ 0 a pelo menos R\$ 5.000, em passos crescentes', () {
+      expect(scale.stopsCents.first, 0);
+      expect(scale.stopsCents.last, 500000);
+      expect(scale.stopsCents, contains(1000)); // R$ 10
+      expect(scale.stopsCents, contains(25000)); // atalho "Até R$ 250"
+      expect(scale.stopsCents, contains(150000)); // R$ 1.500
+      expect(scale.stopsCents, isNot(contains(1500))); // R$ 15 não é ponto
+    });
+
+    test('cresce até cobrir o produto mais caro', () {
+      final big = PriceScale.forCatalog(1250000); // R$ 12.500
+      expect(big.stopsCents.last, 1300000);
+    });
+
+    test('pontas da barra desligam o filtro', () {
+      expect(scale.minCentsAt(0), isNull);
+      expect(scale.maxCentsAt(scale.lastIndex), isNull);
+      expect(scale.indexOfMin(null), 0);
+      expect(scale.indexOfMax(null), scale.lastIndex);
+    });
+
+    test('preço do filtro volta para o ponto certo da barra', () {
+      final i = scale.indexOfMax(SearchFilters.quickMaxPriceCents);
+      expect(scale.maxCentsAt(i), SearchFilters.quickMaxPriceCents);
+      // Fora dos pontos: mínimo arredonda para baixo, máximo para cima.
+      expect(scale.priceAt(scale.indexOfMin(1234)), 1000);
+      expect(scale.priceAt(scale.indexOfMax(1234)), 2000);
+    });
+  });
+
   test('ReviewTarget.fromSlug converte a rota', () {
     expect(ReviewTarget.fromSlug('produto'), ReviewTarget.product);
     expect(ReviewTarget.fromSlug('loja'), ReviewTarget.store);
