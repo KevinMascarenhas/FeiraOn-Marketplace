@@ -10,7 +10,6 @@ class Store {
     this.description = '',
     this.logoUrl,
     this.bannerUrl,
-    this.whatsapp,
     this.address,
     this.categoryIds = const [],
     this.offersDelivery = true,
@@ -37,7 +36,6 @@ class Store {
   final String description;
   final String? logoUrl;
   final String? bannerUrl;
-  final String? whatsapp;
   final Address? address;
   final List<String> categoryIds;
   final bool offersDelivery;
@@ -78,7 +76,6 @@ class Store {
     description: map['description'] as String? ?? '',
     logoUrl: map['logoUrl'] as String?,
     bannerUrl: map['bannerUrl'] as String?,
-    whatsapp: map['whatsapp'] as String?,
     address: map['address'] == null
         ? null
         : Address.fromMap(map['address'] as Map<String, dynamic>),
@@ -115,7 +112,6 @@ class Store {
     String? description,
     String? logoUrl,
     String? bannerUrl,
-    String? whatsapp,
     Address? address,
     List<String>? categoryIds,
     bool? offersDelivery,
@@ -134,7 +130,6 @@ class Store {
     description: description ?? this.description,
     logoUrl: logoUrl ?? this.logoUrl,
     bannerUrl: bannerUrl ?? this.bannerUrl,
-    whatsapp: whatsapp ?? this.whatsapp,
     address: address ?? this.address,
     categoryIds: categoryIds ?? this.categoryIds,
     offersDelivery: offersDelivery ?? this.offersDelivery,
@@ -158,7 +153,6 @@ class Store {
     'description': description,
     'logoUrl': logoUrl,
     'bannerUrl': bannerUrl,
-    'whatsapp': whatsapp,
     'address': address?.toMap(),
     'categoryIds': categoryIds,
     'offersDelivery': offersDelivery,

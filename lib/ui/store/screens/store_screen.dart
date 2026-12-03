@@ -69,7 +69,7 @@ class StoreScreen extends ConsumerWidget {
             padding: AppSpacing.horizontal,
             child: Row(
               children: [
-                // Chat dentro do app (no lugar do antigo botão de WhatsApp).
+                // Chat dentro do app com a loja.
                 // Visitante: a rota pede login e volta para a conversa.
                 // Dono da loja: abre as conversas dos clientes.
                 Expanded(

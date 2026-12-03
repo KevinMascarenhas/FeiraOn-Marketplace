@@ -137,7 +137,6 @@ void main() {
       List<String> cats = const ['hortifruti'],
       bool delivery = true,
       bool pickup = true,
-      String whatsapp = '',
       String fee = '5,00',
       String document = '529.982.247-25',
     }) => StoreForm(
@@ -145,7 +144,6 @@ void main() {
       segment: 'Hortifruti',
       document: document,
       description: '',
-      whatsapp: whatsapp,
       street: 'Centro de Abastecimento',
       number: '12',
       neighborhood: 'Centro',
@@ -158,9 +156,8 @@ void main() {
 
     test('aceita loja completa e converte valores', () {
       expect(validateStoreForm(form()), isNull);
-      final store = storeFromForm(form(whatsapp: '(75) 99999-0000'));
+      final store = storeFromForm(form());
       expect(store.deliveryFeeCents, 500);
-      expect(store.whatsapp, '75999990000');
       expect(store.address?.neighborhood, 'Centro');
     });
 
@@ -170,7 +167,6 @@ void main() {
         validateStoreForm(form(delivery: false, pickup: false)),
         isNotNull,
       );
-      expect(validateStoreForm(form(whatsapp: '123')), isNotNull);
     });
 
     test('exige CPF ou CNPJ válido e descobre o tipo sozinho', () {

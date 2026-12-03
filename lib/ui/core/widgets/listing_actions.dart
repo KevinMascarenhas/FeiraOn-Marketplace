@@ -59,6 +59,6 @@ void toggleFavoriteStore(
   );
 }
 
-/// Recursos que ainda não existem no app (WhatsApp, mapa, avaliações...).
+/// Recursos que ainda não existem no app (mapa, avaliações...).
 void showComingSoon(BuildContext context, String feature) =>
     showAppSnack(context, '$feature estará disponível em breve.');

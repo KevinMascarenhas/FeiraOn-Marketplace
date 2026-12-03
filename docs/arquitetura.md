@@ -19,7 +19,7 @@ Relacionados: [Entidades e Dados](entidades-e-dados.md) · [System Design](syste
 | Banco de dados | **Cloud Firestore** | `cloud_firestore` ^6.0.1 | NoSQL em tempo real, região `southamerica-east1` (projeto `feira-on-project`) |
 | Fotos | Firestore (`media/`) + `image_picker` | ^1.1.2 | Foto reduzida e gravada em base64 (o plano Spark não inclui o Cloud Storage, ver ADR-09) |
 | Localização | `geolocator` | ^14.0.2 | "Lojas próximas" e posição da loja no cadastro |
-| Links externos | `url_launcher` | ^6.3.1 | WhatsApp das lojas e do suporte, mapa |
+| Links externos | `url_launcher` | ^6.3.1 | Mapa (abrir o endereço no app de mapas) |
 | UI | Material 3, `google_fonts` (Plus Jakarta Sans), `cached_network_image` | — | Tema verde e vermelho (bandeira de Feira de Santana) |
 | Formatação | `intl` | — | Moeda R$ e datas em pt-BR |
 | Qualidade | `flutter_lints` + `analysis_options.yaml` | ^6.0.0 | Padronização do código |
@@ -142,7 +142,7 @@ O `design.md` ("Princesa do Sertão") é a referência conceitual da identidade;
 - Banner da Home e capa de Categorias vêm de `app_config/home`. Com o banco vazio, as telas mostram estados vazios.
 
 ### ADR-13 — Chat cliente-loja no Firestore, dentro do plano Spark
-**Contexto:** o cliente precisava falar com a loja sem sair do app (o botão de WhatsApp da página da loja saiu) e o projeto fica no plano gratuito Spark (sem Cloud Functions e sem Storage; 50 mil leituras e 20 mil gravações por dia).
+**Contexto:** o cliente precisava falar com a loja sem sair do app (o WhatsApp saiu do app: página da loja, página do produto, Meus pedidos e suporte) e o projeto fica no plano gratuito Spark (sem Cloud Functions e sem Storage; 50 mil leituras e 20 mil gravações por dia).
 
 **Decisão:** uma conversa por par cliente-loja em `chats/{storeId}_{customerId}` (id fixo, sem query para achar), com o resumo (última mensagem e não lidas de cada lado) no próprio documento e as mensagens em `messages`. Enviar é 1 batch de 2 gravações; a caixa de entrada escuta só os resumos (30 conversas); a conversa escuta as 40 últimas mensagens; marcar como lida só grava quando há não lidas. Só texto, sem push: o aviso de mensagem nova é o selo da aba Chat. As regras conferem o dono da loja uma vez, na criação (`sellerId`), e depois só olham o documento da conversa. Detalhes em `docs/entidades-e-dados.md` (3.11.2).
 
