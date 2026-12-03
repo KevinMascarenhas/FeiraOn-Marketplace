@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers.dart';
 import '../../../data/repositories/catalog_repository.dart';
+import '../../../domain/models/feira_districts.dart';
 import '../../../domain/models/listings.dart';
 
 /// Parâmetros com que a busca foi aberta
@@ -66,7 +67,7 @@ class SearchFilters {
   /// Distância máxima da loja (km).
   final double? maxDistanceKm;
 
-  /// Bairros escolhidos (vazio = todos).
+  /// Bairros escolhidos, da lista oficial `feiraDistricts` (vazio = todos).
   final Set<String> districts;
   final bool onlyDiscount;
   final bool onlyInStock;
@@ -150,7 +151,8 @@ class SearchFilters {
         (store.distanceKm <= 0 || store.distanceKm > maxDistanceKm!)) {
       return false;
     }
-    if (districts.isNotEmpty && !districts.contains(store.district)) {
+    if (districts.isNotEmpty &&
+        !districts.any((d) => sameDistrict(d, store.district))) {
       return false;
     }
     if (openNow && !store.store.isOpen) return false;
@@ -186,6 +188,65 @@ class SearchFilters {
     delivery: delivery ?? this.delivery,
     pickup: pickup ?? this.pickup,
   );
+}
+
+/// Escala da barra "Faixa de preço": passos pequenos nos valores baixos e
+/// maiores conforme o preço sobe, para caber de uma camiseta a uma moto.
+///
+/// Passos: de R$ 10 em R$ 10 até R$ 100, de R$ 50 em R$ 50 até R$ 1.000,
+/// de R$ 500 em R$ 500 até R$ 5.000 e, se algum produto custar mais, de
+/// R$ 1.000 em R$ 1.000 até cobrir o mais caro. O último ponto é "sem
+/// limite" (R$ 5.000,00+).
+class PriceScale {
+  PriceScale._(this.stopsCents);
+
+  /// [maxProductPriceCents]: preço do produto mais caro do catálogo.
+  factory PriceScale.forCatalog(int maxProductPriceCents) {
+    final stops = <int>[
+      for (var reais = 0; reais <= 100; reais += 10) reais * 100,
+      for (var reais = 150; reais <= 1000; reais += 50) reais * 100,
+      for (var reais = 1500; reais <= minTopReais; reais += 500) reais * 100,
+    ];
+    while (stops.last < maxProductPriceCents) {
+      stops.add(stops.last + 100000); // + R$ 1.000
+    }
+    return PriceScale._(List.unmodifiable(stops));
+  }
+
+  /// Teto mínimo da barra, mesmo com o catálogo só de itens baratos.
+  static const minTopReais = 5000;
+
+  /// Pontos da barra, em centavos, do menor (R$ 0) ao maior.
+  final List<int> stopsCents;
+
+  int get lastIndex => stopsCents.length - 1;
+
+  int priceAt(int index) => stopsCents[index.clamp(0, lastIndex)];
+
+  /// Ponto da barra para o preço mínimo (`null` = sem mínimo → 0).
+  int indexOfMin(int? cents) {
+    if (cents == null) return 0;
+    var index = 0;
+    for (var i = 0; i <= lastIndex; i++) {
+      if (stopsCents[i] <= cents) index = i;
+    }
+    return index;
+  }
+
+  /// Ponto da barra para o preço máximo (`null` = sem máximo → último).
+  int indexOfMax(int? cents) {
+    if (cents == null) return lastIndex;
+    for (var i = 0; i <= lastIndex; i++) {
+      if (stopsCents[i] >= cents) return i;
+    }
+    return lastIndex;
+  }
+
+  /// Preço mínimo do filtro (o primeiro ponto desliga o mínimo).
+  int? minCentsAt(int index) => index <= 0 ? null : priceAt(index);
+
+  /// Preço máximo do filtro (o último ponto desliga o máximo).
+  int? maxCentsAt(int index) => index >= lastIndex ? null : priceAt(index);
 }
 
 class SearchState {

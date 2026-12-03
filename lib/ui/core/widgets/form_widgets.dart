@@ -62,6 +62,8 @@ class AppTextField extends StatelessWidget {
     this.helperText,
     this.errorText,
     this.suffixIcon,
+    this.readOnly = false,
+    this.onTap,
     super.key,
   });
 
@@ -84,6 +86,10 @@ class AppTextField extends StatelessWidget {
   final String? errorText;
   final Widget? suffixIcon;
 
+  /// Campo só de escolha (ex.: bairro): não abre o teclado e chama [onTap].
+  final bool readOnly;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -94,6 +100,8 @@ class AppTextField extends StatelessWidget {
         inputFormatters: inputFormatters,
         maxLines: maxLines,
         enabled: enabled,
+        readOnly: readOnly,
+        onTap: onTap,
         onChanged: onChanged,
         textCapitalization: textCapitalization,
         style: AppText.bodyMd,

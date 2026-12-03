@@ -13,6 +13,7 @@ import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../favorites/view_models/favorites_view_model.dart';
+import '../../search/widgets/search_filters_sheet.dart';
 import '../view_models/stores_view_model.dart';
 
 /// Protótipo: "Lojas — FeiraOn".
@@ -84,13 +85,22 @@ class StoresScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                CircleIconButton(
-                  icon: Icons.tune,
-                  color: AppColors.primary,
-                  background: AppColors.surfaceContainerLow,
-                  size: 48,
-                  tooltip: 'Ordenar lojas',
-                  onPressed: viewModel.cycleSort,
+                // Filtra a busca ao lado (lojas e polos). A ordem da lista
+                // fica só no botão "Relevância" de "Lojas em destaque".
+                Badge(
+                  isLabelVisible: !state.filters.isEmpty,
+                  label: Text('${state.filters.activeCount}'),
+                  backgroundColor: AppColors.flagRed,
+                  child: CircleIconButton(
+                    icon: Icons.tune,
+                    color: AppColors.primary,
+                    background: state.filters.isEmpty
+                        ? AppColors.surfaceContainerLow
+                        : AppColors.secondaryContainer,
+                    size: 48,
+                    tooltip: 'Filtrar lojas',
+                    onPressed: () => _openFilters(context, ref, state),
+                  ),
                 ),
               ],
             ),
@@ -188,12 +198,21 @@ class StoresScreen extends ConsumerWidget {
             child: stores.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
-                    child: Text(
-                      'Nenhuma loja encontrada com esses filtros.',
-                      textAlign: TextAlign.center,
-                      style: AppText.bodyMd.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
+                    child: Column(
+                      children: [
+                        Text(
+                          'Nenhuma loja encontrada com esses filtros.',
+                          textAlign: TextAlign.center,
+                          style: AppText.bodyMd.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        if (!state.filters.isEmpty)
+                          TextButton(
+                            onPressed: viewModel.clearFilters,
+                            child: const Text('Limpar filtros'),
+                          ),
+                      ],
                     ),
                   )
                 : Column(
@@ -213,6 +232,26 @@ class StoresScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _openFilters(
+    BuildContext context,
+    WidgetRef ref,
+    StoresState state,
+  ) async {
+    final catalog = ref.read(catalogRepositoryProvider);
+    final filters = await showStoreFiltersSheet(
+      context,
+      filters: state.filters,
+      countStores: (draft) => filterStoreList(
+        catalog,
+        query: state.query,
+        categoryId: state.categoryId,
+        filters: draft,
+      ).length,
+    );
+    if (filters == null) return; // fechou sem aplicar
+    ref.read(storesViewModelProvider.notifier).applyFilters(filters);
   }
 }
 
