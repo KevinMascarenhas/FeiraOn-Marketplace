@@ -59,6 +59,29 @@ String chatTimeLabel(DateTime? date, {DateTime? now}) {
   return DateFormat('dd/MM').format(date);
 }
 
+/// Separador de dia na conversa: "Hoje", "Ontem", "28 de novembro" ou,
+/// em outro ano, "28 de novembro de 2025". Sem hora do servidor ainda
+/// (mensagem saindo) conta como hoje.
+String chatDayLabel(DateTime? date, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final day = date ?? today;
+  final days = DateTime(today.year, today.month, today.day)
+      .difference(DateTime(day.year, day.month, day.day))
+      .inDays;
+  if (days == 0) return 'Hoje';
+  if (days == 1) return 'Ontem';
+  return day.year == today.year
+      ? DateFormat("d 'de' MMMM", 'pt_BR').format(day)
+      : DateFormat("d 'de' MMMM 'de' y", 'pt_BR').format(day);
+}
+
+/// Mesmo dia do calendário (`null` = agora, mensagem saindo).
+bool sameChatDay(DateTime? a, DateTime? b, {DateTime? now}) {
+  final x = a ?? now ?? DateTime.now();
+  final y = b ?? now ?? DateTime.now();
+  return x.year == y.year && x.month == y.month && x.day == y.day;
+}
+
 /// Caixa de entrada única: as conversas como cliente e as da loja do
 /// lojista juntas, da mais recente para a mais antiga.
 ///

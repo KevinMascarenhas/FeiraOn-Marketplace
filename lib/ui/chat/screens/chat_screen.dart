@@ -296,75 +296,163 @@ class _MessageList extends StatelessWidget {
           );
         }
         final message = messages[i];
-        // Mensagem mais antiga = item seguinte (lista invertida).
-        final previous = i + 1 < messages.length ? messages[i + 1] : null;
-        final grouped = previous != null && previous.senderId == message.senderId;
-        return Padding(
-          padding: EdgeInsets.only(top: grouped ? 4 : 12),
-          child: _Bubble(message: message, mine: message.senderId == uid),
+        // Lista invertida: i + 1 é a mensagem anterior (mais antiga, acima)
+        // e i - 1 a seguinte (mais nova, abaixo).
+        final older = i + 1 < messages.length ? messages[i + 1] : null;
+        final newer = i > 0 ? messages[i - 1] : null;
+        final newDay =
+            older == null || !sameChatDay(older.createdAt, message.createdAt);
+        final grouped =
+            older != null && !newDay && older.senderId == message.senderId;
+        // A hora fica só na última de uma sequência do mesmo remetente no
+        // mesmo minuto; pendente sempre mostra o relógio.
+        final showTime =
+            message.createdAt == null ||
+            newer == null ||
+            newer.senderId != message.senderId ||
+            !_sameMinute(newer.createdAt, message.createdAt);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (newDay) _DaySeparator(label: chatDayLabel(message.createdAt)),
+            Padding(
+              padding: EdgeInsets.only(top: grouped ? 3 : 10),
+              child: _Bubble(
+                message: message,
+                mine: message.senderId == uid,
+                showTime: showTime,
+              ),
+            ),
+          ],
         );
       },
     );
   }
+
+  static bool _sameMinute(DateTime? a, DateTime? b) =>
+      a != null &&
+      b != null &&
+      a.year == b.year &&
+      a.month == b.month &&
+      a.day == b.day &&
+      a.hour == b.hour &&
+      a.minute == b.minute;
 }
 
+/// "Hoje", "Ontem", "28 de novembro"... no meio da conversa.
+class _DaySeparator extends StatelessWidget {
+  const _DaySeparator({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: 2),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainer,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            label,
+            style: AppText.labelSm.copyWith(color: AppColors.onSurfaceVariant),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Balão só com o texto; hora e situação (relógio = enviando, check =
+/// enviada) ficam embaixo, fora do balão.
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.mine});
+  const _Bubble({
+    required this.message,
+    required this.mine,
+    required this.showTime,
+  });
 
   final ChatMessage message;
   final bool mine;
+  final bool showTime;
 
   @override
   Widget build(BuildContext context) {
     final created = message.createdAt;
-    final time = created == null
-        ? 'Enviando…'
-        : '${DateFormat('dd/MM').format(created)} às '
-              '${DateFormat('HH:mm').format(created)}';
-    const radius = Radius.circular(AppSpacing.radiusLg);
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.75,
-        ),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-          decoration: BoxDecoration(
-            color: mine ? AppColors.primaryContainer : AppColors.surfaceCard,
-            borderRadius: BorderRadius.only(
-              topLeft: radius,
-              topRight: radius,
-              bottomLeft: mine ? radius : const Radius.circular(4),
-              bottomRight: mine ? const Radius.circular(4) : radius,
-            ),
-            boxShadow: AppShadows.sm,
+    // Sem hora do servidor = ainda não chegou ao Firebase.
+    final pending = created == null;
+    const radius = Radius.circular(18);
+    const tail = Radius.circular(6);
+
+    return Column(
+      crossAxisAlignment: mine
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * 0.75,
           ),
-          child: Column(
-            crossAxisAlignment: mine
-                ? CrossAxisAlignment.end
-                : CrossAxisAlignment.start,
-            children: [
-              SelectableText(
+          child: AnimatedOpacity(
+            opacity: pending ? 0.75 : 1,
+            duration: const Duration(milliseconds: 200),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: mine ? AppColors.primaryContainer : AppColors.surfaceCard,
+                borderRadius: BorderRadius.only(
+                  topLeft: radius,
+                  topRight: radius,
+                  bottomLeft: mine ? radius : tail,
+                  bottomRight: mine ? tail : radius,
+                ),
+                border: mine
+                    ? null
+                    : Border.all(color: AppColors.borderSubtle),
+              ),
+              child: SelectableText(
                 message.text,
                 style: AppText.bodyMd.copyWith(
+                  height: 1.35,
                   color: mine ? Colors.white : AppColors.onSurface,
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                time,
-                style: AppText.labelSm.copyWith(
-                  fontSize: 10,
-                  color: mine
-                      ? Colors.white.withValues(alpha: 0.8)
-                      : AppColors.textSecondary,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+        if (showTime)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, left: 4, right: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  created == null
+                      ? 'Enviando'
+                      : DateFormat('HH:mm').format(created),
+                  style: AppText.labelSm.copyWith(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                if (mine) ...[
+                  const SizedBox(width: 4),
+                  Icon(
+                    pending ? Icons.schedule : Icons.check,
+                    size: 14,
+                    semanticLabel: pending ? 'Enviando' : 'Enviada',
+                    color: pending
+                        ? AppColors.textSecondary
+                        : AppColors.primaryContainer,
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

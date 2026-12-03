@@ -2,6 +2,7 @@ import 'package:feiraon/domain/models/chat.dart';
 import 'package:feiraon/ui/chat/view_models/chat_view_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 Chat _chat(
   String id, {
@@ -21,6 +22,8 @@ Chat _chat(
 );
 
 void main() {
+  setUpAll(() => initializeDateFormatting('pt_BR'));
+
   test('selo da aba Chat soma o lado certo de cada conversa', () {
     final mine = [
       _chat('a', customerUnread: 2, storeUnread: 9),
@@ -88,6 +91,36 @@ void main() {
         AsyncData([old]),
       );
       expect(partial.value!.single.id, 'antiga');
+    });
+  });
+
+  group('separador de dia da conversa', () {
+    final now = DateTime(2026, 12, 3, 10);
+
+    test('hoje, ontem e datas por extenso', () {
+      expect(chatDayLabel(DateTime(2026, 12, 3, 0, 1), now: now), 'Hoje');
+      expect(chatDayLabel(null, now: now), 'Hoje');
+      expect(chatDayLabel(DateTime(2026, 12, 2, 23), now: now), 'Ontem');
+      expect(
+        chatDayLabel(DateTime(2026, 11, 28), now: now),
+        '28 de novembro',
+      );
+      expect(
+        chatDayLabel(DateTime(2025, 11, 28), now: now),
+        '28 de novembro de 2025',
+      );
+    });
+
+    test('mesmo dia ignora a hora; pendente conta como agora', () {
+      expect(
+        sameChatDay(DateTime(2026, 12, 3, 1), DateTime(2026, 12, 3, 23)),
+        isTrue,
+      );
+      expect(
+        sameChatDay(DateTime(2026, 12, 2, 23), DateTime(2026, 12, 3, 1)),
+        isFalse,
+      );
+      expect(sameChatDay(null, DateTime(2026, 12, 3, 9), now: now), isTrue);
     });
   });
 }
