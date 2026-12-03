@@ -63,37 +63,16 @@ class StoreScreen extends ConsumerWidget {
           _Identity(store: store),
           Padding(
             padding: AppSpacing.horizontal,
-            child: Row(
-              children: [
-                Expanded(
-                  child: PillButton(
-                    label: 'Chamar no WhatsApp',
-                    icon: Icons.chat_outlined,
-                    height: 48,
-                    radius: AppSpacing.radiusMd,
-                    style: AppText.labelLg,
-                    onPressed: () => openWhatsApp(
-                      context,
-                      store.store.whatsapp,
-                      message: 'Olá! Vi a ${store.name} no FeiraOn.',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: PillButton(
-                    label: 'Ver no mapa',
-                    icon: Icons.map_outlined,
-                    height: 48,
-                    radius: AppSpacing.radiusMd,
-                    background: AppColors.surfaceContainer,
-                    foreground: AppColors.primary,
-                    shadow: const [],
-                    style: AppText.labelLg,
-                    onPressed: () => openMap(context, storeAddressText(store)),
-                  ),
-                ),
-              ],
+            child: PillButton(
+              label: 'Ver no mapa',
+              icon: Icons.map_outlined,
+              height: 48,
+              radius: AppSpacing.radiusMd,
+              background: AppColors.surfaceContainer,
+              foreground: AppColors.primary,
+              shadow: const [],
+              style: AppText.labelLg,
+              onPressed: () => openMap(context, storeAddressText(store)),
             ),
           ),
           Padding(
