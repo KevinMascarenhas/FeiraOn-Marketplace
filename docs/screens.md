@@ -32,7 +32,7 @@ Ainda sem tela no app: Painel do Vendedor, Meus Produtos e Adicionar Produto (á
 (`AppTopBar`), cards (`AppCard`), selos (`Pill`, `DiscountBadge`), chips de filtro,
 campo de busca, botões em pílula, nota/avaliação e favorito. As 4 abas principais ficam
 na barra inferior em `app_shell.dart`; Favoritos e Meus Pedidos são acessados pelo Perfil.
-A marca fica em `feiraon_logo.dart`.
+A marca fica em `feiraon_logo.dart` e usa `assets/branding/feiraon_icon_512.png`.
 
 ## Dados das telas
 

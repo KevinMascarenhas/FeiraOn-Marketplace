@@ -74,10 +74,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
                       ),
                     ),
                   ],
-                  FeiraOnLogo(
-                    height: showBack ? 26 : 30,
-                    showSlogan: !showBack,
-                  ),
+                  FeiraOnLogo(height: showBack ? 26 : 30),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Column(

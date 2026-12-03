@@ -608,7 +608,7 @@ class _LocalCommerceCard extends StatelessWidget {
         children: [
           const Row(
             children: [
-              FeiraOnLogo(height: 24, showSlogan: false),
+              FeiraOnLogo(height: 24),
               SizedBox(width: AppSpacing.sm),
               Pill(label: 'Comércio Local'),
               Spacer(),
