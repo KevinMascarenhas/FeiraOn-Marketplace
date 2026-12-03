@@ -137,7 +137,6 @@ class StoreForm {
     required this.offersPickup,
     required this.deliveryFee,
     required this.minOrder,
-    required this.documentType,
     required this.document,
     this.isOpen = true,
     this.hubId,
@@ -161,9 +160,11 @@ class StoreForm {
   final String minOrder;
   final bool isOpen;
 
-  /// CNPJ ou CPF da loja (obrigatório; fica na área privada).
-  final StoreDocumentType documentType;
+  /// CPF ou CNPJ da loja, como foi digitado (obrigatório; fica na área
+  /// privada). O tipo é descoberto pelo conteúdo, ver [StoreLegal.fromInput].
   final String document;
+
+  StoreDocumentType get documentType => StoreDocumentType.detect(document);
 
   /// Polo comercial escolhido (`null` = nenhum).
   final String? hubId;
@@ -173,8 +174,7 @@ class StoreForm {
   final double? latitude;
   final double? longitude;
 
-  StoreLegal get legal =>
-      StoreLegal(documentType: documentType, document: onlyDigits(document));
+  StoreLegal get legal => StoreLegal.fromInput(document);
 }
 
 /// Valida o formulário e devolve a mensagem do primeiro erro.
@@ -183,8 +183,12 @@ String? validateStoreForm(StoreForm form) {
   if (form.categoryIds.isEmpty || form.segment.trim().isEmpty) {
     return 'Escolha o que a loja vende (pelo menos uma opção).';
   }
-  if (onlyDigits(form.document).isEmpty) {
-    return 'Informe o ${form.documentType.label} da loja.';
+  if (normalizeDocument(form.document).isEmpty) {
+    return 'Informe o CPF ou o CNPJ da loja.';
+  }
+  if (!isDocumentComplete(form.document)) {
+    return 'Documento incompleto: o CPF tem 11 números e o CNPJ, 14 '
+        'caracteres.';
   }
   if (!form.legal.isValid) {
     return '${form.documentType.label} inválido. Confira os números.';

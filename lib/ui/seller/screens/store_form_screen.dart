@@ -7,6 +7,8 @@ import '../../../data/providers.dart';
 import '../../../domain/models/store.dart';
 import '../../../domain/models/store_legal.dart';
 import '../../../routing/routes.dart';
+import '../../../utils/document_input_formatter.dart';
+import '../../../utils/documents.dart';
 import '../../../utils/formatters.dart';
 import '../../auth/widgets/verify_email_panel.dart';
 import '../../core/theme/app_colors.dart';
@@ -73,7 +75,6 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
   late final Store? _store = widget.existing;
   late final _name = TextEditingController(text: _store?.name);
   final _document = TextEditingController();
-  StoreDocumentType _documentType = StoreDocumentType.cnpj;
   late String? _hubId = _store?.hubId;
   late double? _latitude = _store?.latitude;
   late double? _longitude = _store?.longitude;
@@ -131,10 +132,7 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
       if (legal.hasValue) {
         _legalFilled = true;
         final value = legal.value;
-        if (value != null) {
-          _documentType = value.documentType;
-          _document.text = value.document;
-        }
+        if (value != null) _document.text = value.formatted;
       }
     }
 
@@ -213,33 +211,9 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
                       color: AppColors.textSecondary,
                     ),
                   ),
-                  SegmentedButton<StoreDocumentType>(
-                    segments: [
-                      for (final type in StoreDocumentType.values)
-                        ButtonSegment(
-                          value: type,
-                          label: Text(type.label),
-                        ),
-                    ],
-                    selected: {_documentType},
-                    onSelectionChanged: (value) =>
-                        setState(() => _documentType = value.first),
-                  ),
-                  AppTextField(
-                    label: _documentType == StoreDocumentType.cnpj
-                        ? 'CNPJ (empresa ou MEI)'
-                        : 'CPF (vendedor sem empresa aberta)',
-                    hint: _documentType == StoreDocumentType.cnpj
-                        ? '00.000.000/0000-00'
-                        : '000.000.000-00',
+                  _DocumentField(
                     controller: _document,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(
-                        _documentType == StoreDocumentType.cnpj ? 14 : 11,
-                      ),
-                    ],
+                    onChanged: () => setState(() {}),
                   ),
                 ],
               ),
@@ -419,7 +393,6 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
       deliveryFee: _fee.text,
       minOrder: _minOrder.text,
       isOpen: _open,
-      documentType: _documentType,
       document: _document.text,
       hubId: _hubId,
       latitude: _latitude,
@@ -436,6 +409,46 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
       showAppSnack(context, 'Dados da loja atualizados.');
       goBack(context);
     }
+  }
+}
+
+/// Campo único de CPF ou CNPJ: descobre o tipo pelo que é digitado, coloca
+/// a máscara e avisa na hora se o documento completo é inválido.
+class _DocumentField extends StatelessWidget {
+  const _DocumentField({required this.controller, required this.onChanged});
+
+  final TextEditingController controller;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = controller.text;
+    final kind = StoreDocumentType.detect(text);
+    final complete = isDocumentComplete(text);
+    final valid = complete && isValidDocument(text);
+    return AppTextField(
+      label: 'CPF ou CNPJ',
+      hint: '000.000.000-00 ou 00.000.000/0000-00',
+      controller: controller,
+      // Teclado de texto: o CNPJ novo pode ter letras.
+      keyboardType: TextInputType.visiblePassword,
+      textCapitalization: TextCapitalization.characters,
+      inputFormatters: const [DocumentInputFormatter()],
+      onChanged: (_) => onChanged(),
+      helperText: text.isEmpty
+          ? 'CPF para quem vende sem empresa aberta; CNPJ para empresa '
+                'ou MEI (aceita o CNPJ novo, com letras).'
+          : complete
+          ? (valid ? '${kind.label} válido' : null)
+          : '${normalizeDocument(text).length} caracteres. O CPF tem 11 '
+                'números e o CNPJ, 14 caracteres.',
+      errorText: complete && !valid
+          ? '${kind.label} inválido. Confira os números.'
+          : null,
+      suffixIcon: valid
+          ? const Icon(Icons.check_circle, color: AppColors.primary)
+          : null,
+    );
   }
 }
 

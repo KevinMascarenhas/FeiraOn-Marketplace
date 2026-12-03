@@ -205,10 +205,12 @@ Também é **embutido** (cópia) em `stores.address` e `orders.address`.
 | Campo | Tipo | Descrição |
 |---|---|---|
 | `documentType` | string | `cnpj` (empresa/MEI) ou `cpf` (vendedor sem empresa) |
-| `document` | string | Só dígitos (14 ou 11), validados pelos dígitos verificadores no app |
+| `document` | string | Sem pontuação. CPF: 11 números. CNPJ: 14 caracteres, os 12 primeiros podem ter letras maiúsculas (CNPJ alfanumérico, emitido desde 31/07/2026) e os 2 últimos são números. Dígitos verificadores conferidos no app (módulo 11, cada caractere vale o código ASCII − 48) |
 | `updatedAt` | timestamp | |
 
 Gravado no mesmo batch que cria a loja: as regras não deixam criar loja sem ele.
+
+No formulário há um campo único "CPF ou CNPJ": o tipo é descoberto pelo conteúdo (até 11 números = CPF; letra ou mais de 11 caracteres = CNPJ) e a máscara é aplicada enquanto se digita (`DocumentInputFormatter`, em `lib/utils/document_input_formatter.dart`).
 
 > Distância e contagens (lojas por categoria/polo, nota do polo) **não** são campos: o app calcula dos dados. `distanceKm`, `storeCount` e `rating` antigos no banco são ignorados.
 
@@ -326,7 +328,7 @@ stateDiagram-v2
 ### 3.9 Favorito — `users/{uid}/favorites/{kind}_{refId}`
 Documento com `kind` (`product`, `store` ou `hub`), `refId` (id do item), `productId` (só para produtos) e `createdAt`. O id do documento junta os dois (ex.: `product_air-force-1`), então favoritar de novo não duplica.
 
-**Alerta de preço** (só produtos, opcional): `targetPriceCents` (avisar quando o preço for menor ou igual) e `alertedPriceCents` (preço do último aviso). Criado na folha "Avise-me quando baixar" (página do produto ou card de Favoritos); criar o alerta favorita o produto e desfavoritar apaga o alerta. Sem Cloud Functions, quem confere é o app do cliente (`PriceAlertWatcher`): a cada mudança do catálogo ou dos alertas, compara o preço atual com o alvo (`PriceAlert.decide`) e, numa transação, grava `alertedPriceCents` e o aviso no sino. Não repete o aviso para o mesmo preço; avisa de novo se cair mais, e se o preço voltar para cima do alvo o alerta é liberado. O aviso chega com o app aberto ou na próxima vez que o cliente abrir (não há push com o app fechado).
+**Alerta de preço** (só produtos, opcional): `targetPriceCents` (avisar quando o preço for menor ou igual) e `alertedPriceCents` (preço do último aviso). Criado na folha "Avise-me quando o preço cair" (botão grande na página do produto ou selo no card de Favoritos); criar o alerta favorita o produto e desfavoritar apaga o alerta. Sem Cloud Functions, quem confere é o app do cliente (`PriceAlertWatcher`): a cada mudança do catálogo ou dos alertas, compara o preço atual com o alvo (`PriceAlert.decide`) e, numa transação, grava `alertedPriceCents` e o aviso no sino. Não repete o aviso para o mesmo preço; avisa de novo se cair mais, e se o preço voltar para cima do alvo o alerta é liberado. O aviso chega com o app aberto ou na próxima vez que o cliente abrir (não há push com o app fechado).
 
 ### 3.9.1 Polo comercial — `hubs/{hubId}`
 Polos como Feiraguai e Boulevard, mantidos pela administração. Campos de exibição: `name`, `shortName`, `area`, `address`, `coverUrl`, `coverCredit` (crédito da foto, ver `docs/creditos-imagens.md`), `segment`, `segmentIcon`, `description`, `rating`, `badge`, `openLabel`, `departments` (lista de `{label, icon}`), `offerProductIds`, `storeIds` e `sortOrder`. Se `storeIds` estiver vazio, o app usa as lojas com `hubId` igual ao do polo.
@@ -406,4 +408,4 @@ Implementadas em `firestore.rules` e `storage.rules` (raiz do projeto).
 | `products` | pública | só o dono da loja (`storeId`) |
 | `offers` | pública | só o dono da loja (`storeId`); `offerPriceCents < originalPriceCents` |
 | `orders` | cliente do pedido ou dono da loja | criar: cliente logado (`customerId == auth.uid`, status `pending`); atualizar status: dono da loja (menos `delivered`); cliente: cancelar enquanto `pending` e marcar `delivered` a partir de `outForDelivery`/`readyForPickup` |
-| `stores/{id}/private/legal` | dono da loja ou `admin` | dono/admin; `cnpj` com 14 dígitos ou `cpf` com 11. O campo `verified` da loja só o `admin` muda |
+| `stores/{id}/private/legal` | dono da loja ou `admin` | dono/admin; `cnpj` com 14 caracteres (letras A-Z só nos 12 primeiros) ou `cpf` com 11 números. O campo `verified` da loja só o `admin` muda |

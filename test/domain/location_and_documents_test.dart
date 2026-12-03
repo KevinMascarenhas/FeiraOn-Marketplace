@@ -30,6 +30,35 @@ void main() {
       expect(isValidCnpj('11.222.333/0001-82'), isFalse);
       expect(formatDocument('11222333000181'), '11.222.333/0001-81');
     });
+
+    test('CNPJ alfanumérico (letras nas 12 primeiras posições)', () {
+      // Exemplo oficial da Receita Federal.
+      expect(isValidCnpj('12.ABC.345/01DE-35'), isTrue);
+      expect(isValidCnpj('12abc34501de35'), isTrue);
+      expect(isValidCnpj('12.ABC.345/01DE-36'), isFalse);
+      // Dígito verificador nunca é letra.
+      expect(isValidCnpj('12ABC34501DEAB'), isFalse);
+      expect(formatDocument('12abc34501de35'), '12.ABC.345/01DE-35');
+    });
+
+    test('máscara enquanto digita e detecção do tipo', () {
+      expect(maskDocument('529'), '529');
+      expect(maskDocument('5299822'), '529.982.2');
+      expect(maskDocument('52998224725'), '529.982.247-25');
+      // 12º caractere: a máscara vira de CNPJ.
+      expect(maskDocument('112223330001'), '11.222.333/0001');
+      expect(maskDocument('11222333000181'), '11.222.333/0001-81');
+      expect(maskDocument('12abc'), '12.ABC');
+      // Corta em 14 e não aceita letra nos dígitos verificadores.
+      expect(maskDocument('1122233300018199'), '11.222.333/0001-81');
+      expect(maskDocument('12ABC34501DEX3'), '12.ABC.345/01DE-3');
+      expect(detectDocumentKind('529.982.247-25'), DocumentKind.cpf);
+      expect(detectDocumentKind('11.222.333/0001-81'), DocumentKind.cnpj);
+      expect(detectDocumentKind('12A'), DocumentKind.cnpj);
+      expect(detectDocumentKind(''), isNull);
+      expect(isDocumentComplete('529.982.247-2'), isFalse);
+      expect(isDocumentComplete('529.982.247-25'), isTrue);
+    });
   });
 
   group('Lojas próximas', () {

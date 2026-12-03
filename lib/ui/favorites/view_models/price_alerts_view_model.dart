@@ -22,7 +22,7 @@ final priceAlertProvider = Provider.family<PriceAlert?, String>(
   ),
 );
 
-/// Cria, muda e remove alertas (folha "Avise-me quando baixar").
+/// Cria, muda e remove alertas (folha "Avise-me quando o preço cair").
 class PriceAlertsViewModel extends Notifier<void> {
   @override
   void build() {}
