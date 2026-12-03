@@ -128,7 +128,6 @@ class StoreForm {
     required this.name,
     required this.segment,
     required this.description,
-    required this.whatsapp,
     required this.street,
     required this.number,
     required this.neighborhood,
@@ -147,7 +146,6 @@ class StoreForm {
   final String name;
   final String segment;
   final String description;
-  final String whatsapp;
   final String street;
   final String number;
   final String neighborhood;
@@ -199,10 +197,6 @@ String? validateStoreForm(StoreForm form) {
   if (form.street.trim().isEmpty || form.neighborhood.trim().isEmpty) {
     return 'Informe rua e bairro da loja.';
   }
-  final digits = form.whatsapp.replaceAll(RegExp(r'\D'), '');
-  if (digits.isNotEmpty && (digits.length < 10 || digits.length > 11)) {
-    return 'WhatsApp deve ter DDD + número.';
-  }
   if (form.deliveryFee.trim().isNotEmpty &&
       parseCents(form.deliveryFee) == null) {
     return 'Taxa de entrega inválida.';
@@ -215,7 +209,6 @@ String? validateStoreForm(StoreForm form) {
 
 /// Converte o formulário na loja (mantendo os campos de [base]).
 Store storeFromForm(StoreForm form, {Store? base, String ownerId = ''}) {
-  final digits = form.whatsapp.replaceAll(RegExp(r'\D'), '');
   final address = Address(
     label: 'Loja',
     street: form.street.trim(),
@@ -227,7 +220,6 @@ Store storeFromForm(StoreForm form, {Store? base, String ownerId = ''}) {
   return store.copyWith(
     name: form.name.trim(),
     description: form.description.trim(),
-    whatsapp: digits.isEmpty ? null : digits,
     address: address,
     categoryIds: form.categoryIds,
     offersDelivery: form.offersDelivery,

@@ -27,7 +27,7 @@ dependencies:
   google_fonts: ^6.3.0
   cached_network_image: ^3.4.1
   image_picker: ^1.1.2 # fotos de produtos e perfil (salvas no Firestore)
-  url_launcher: ^6.3.1 # WhatsApp e mapa das lojas
+  url_launcher: ^6.3.1 # mapa das lojas
   geolocator: ^14.0.2 # GPS: "Lojas próximas" e localização da loja
   intl: any # versão fixada pelo flutter_localizations
 

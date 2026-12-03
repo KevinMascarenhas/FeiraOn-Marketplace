@@ -186,7 +186,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Conteúdo da Home e de Categorias (banner, capa, WhatsApp do suporte).
+    // Conteúdo da Home e de Categorias (banner e capa).
     match /app_config/{docId} {
       allow read: if true;
       allow write: if isAdmin();

@@ -244,14 +244,14 @@ void main() {
     );
 
     test(
-      'signUp cria conta com WhatsApp opcional preenchido ou vazio',
+      'signUp cria conta com telefone opcional preenchido ou vazio',
       () async {
         final vm = container.read(authViewModelProvider.notifier);
 
         final resultWithPhone = await vm.signUp(
           name: '  João Feirense ',
           email: ' joao@feiraon.com ',
-          whatsapp: ' (75) 99999-0000 ',
+          phone: ' (75) 99999-0000 ',
           password: '123456',
           confirmPassword: '123456',
         );
@@ -264,7 +264,7 @@ void main() {
         final resultWithoutPhone = await vm.signUp(
           name: 'Ana',
           email: 'ana@feiraon.com',
-          whatsapp: '   ',
+          phone: '   ',
           password: '123456',
           confirmPassword: '123456',
         );
