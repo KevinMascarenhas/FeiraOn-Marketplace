@@ -115,7 +115,7 @@ O carrinho aceita produtos de várias lojas; no checkout ele é dividido e gera 
 | `AppColors.statusAlert` | `#D7263D` | Descontos e favoritos |
 | Fonte | Plus Jakarta Sans | Todo o app (`AppText`) |
 
-O `design.md` ("Princesa do Sertão") é a referência conceitual da identidade; os valores que valem no app são os de `app_colors.dart`. A marca fica em `lib/ui/core/widgets/feiraon_logo.dart`: `FeiraOnLogo` (símbolo + "Feira" verde e "On" vermelho) e `FeiraOnMark` (o símbolo da caixa d'água com o topo listrado de verde e vermelho, como o toldo de uma barraca de feira, desenhado em código). O SVG e o ícone em 512 px ficam em `assets/branding/`; os ícones do Android (com ícone adaptativo e monocromático) e da web foram gerados a partir dele.
+O `design.md` ("Princesa do Sertão") é a referência conceitual da identidade; os valores que valem no app são os de `app_colors.dart`. A marca fica em `lib/ui/core/widgets/feiraon_logo.dart`: `FeiraOnLogo` (símbolo + "Feira" verde e "On" vermelho) e `FeiraOnMark` (a arte do logo, `assets/branding/feiraon_logo.png`, com cantos arredondados). Os ícones do Android (adaptativo) e da web e a imagem do splash foram gerados a partir dessa arte; o ícone monocromático do Android continua sendo o símbolo antigo em vetor (`assets/branding/feiraon_mark.svg`).
 
 ### ADR-09 — Fotos sem Cloud Storage (plano Spark)
 **Decisão:** o Cloud Storage exige o plano Blaze (com cartão). No Spark, o app reduz a foto e grava em base64 em `media/{id}` (até ~700 KB); produtos e perfis guardam o endereço `media:<id>`, que o `NetImage` sabe abrir. Links `https://` também funcionam.

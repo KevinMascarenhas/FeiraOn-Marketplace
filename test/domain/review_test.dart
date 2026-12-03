@@ -70,6 +70,16 @@ void main() {
     expect((out['d'] as Map)['e'], 3);
   });
 
+  test('SeedRepository mantém o dono atual da loja', () {
+    final loja = <String, dynamic>{'ownerId': 'demo', 'name': 'King Modas'};
+    SeedRepository.keepOwner(loja, 'uid-do-lojista');
+    expect(loja['ownerId'], 'uid-do-lojista');
+
+    final nova = <String, dynamic>{'ownerId': 'demo'};
+    SeedRepository.keepOwner(nova, null);
+    expect(nova['ownerId'], 'demo');
+  });
+
   group('textos de entrega da loja', () {
     const base = Store(id: 's1', ownerId: 'u1', name: 'Loja');
 

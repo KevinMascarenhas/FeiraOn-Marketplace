@@ -43,7 +43,7 @@ As telas da área do lojista e do checkout seguem o design system (`ui_kit.dart`
 campo de busca, botões em pílula, nota/avaliação e favorito. As 4 abas (Início, Categorias, Lojas e Perfil) ficam em
 `app_shell.dart` (barra inferior no celular, menu lateral no computador). A marca fica em
 `feiraon_logo.dart`: `FeiraOnLogo` (símbolo + "Feira" verde e "On" vermelho) e `FeiraOnMark`
-(o símbolo da caixa d'água com o topo listrado de verde e vermelho).
+(a arte do logo, `assets/branding/feiraon_logo.png`, com cantos arredondados).
 
 ## Computador (web)
 
