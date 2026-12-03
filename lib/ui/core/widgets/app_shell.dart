@@ -14,7 +14,7 @@ class AppShell extends StatelessWidget {
     (Icons.home_outlined, Icons.home, 'Início', 0),
     (Icons.grid_view, Icons.grid_view_rounded, 'Categorias', 1),
     (Icons.storefront_outlined, Icons.storefront, 'Lojas', 2),
-    (Icons.person_outline, Icons.person, 'Perfil', 5),
+    (Icons.person_outline, Icons.person, 'Perfil', 3),
   ];
 
   @override

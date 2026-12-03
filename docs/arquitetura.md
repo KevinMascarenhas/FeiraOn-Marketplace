@@ -60,13 +60,13 @@ ref.read(cartViewModelProvider.notifier).add(product);      // chama ação
 | `/buscar` | Busca (aba) | não |
 | `/carrinho` | Carrinho (aba) | não |
 | `/perfil` | Perfil (aba) | não |
+| `/favoritos` | Favoritos (atalho em Perfil) | não |
+| `/pedidos` | Meus pedidos (atalho em Perfil) | **sim** |
 | `/produto/:id` | Detalhe do produto | não |
 | `/loja/:id` | Página da loja | não |
 | `/login?from=` | Entrar / Criar conta | — |
 | `/checkout` | Finalizar compra | **sim** |
-| `/pedidos` | Meus pedidos | **sim** |
-
-As abas usam `StatefulShellRoute.indexedStack` (cada aba mantém sua pilha e rolagem).
+As quatro abas principais usam `StatefulShellRoute.indexedStack` (cada aba mantém sua pilha e rolagem). Favoritos e Meus Pedidos compartilham o ramo do Perfil e são abertos pelos atalhos nessa tela.
 
 ### ADR-04 — Login opcional (só na compra)
 **Decisão de produto:** o usuário navega, busca e monta o carrinho **sem conta**. O login só é pedido ao finalizar a compra.

@@ -130,7 +130,7 @@ flutter run
 - Models de todas as entidades, exceto `Offer` (modelada só no doc)
 - Services e repositórios: auth, stores, products, categories, orders
 - Providers de injeção de dependências
-- Router com 6 abas (`StatefulShellRoute`) e guarda de login
+- Router com 4 abas principais (`StatefulShellRoute`); Favoritos e Meus Pedidos ficam no ramo do Perfil
 - Tema e componentes iguais ao protótipo do Stitch (tokens em `lib/ui/core/theme/`, componentes em `lib/ui/core/widgets/ui_kit.dart`)
 - Telas recriadas a partir do Stitch: Home, Categorias, Lojas, Detalhes do Polo, Página da Loja, Detalhes do Produto, Busca, Favoritos, Meus Pedidos e Perfil (ver `docs/screens.md`)
 - `CartViewModel` e `FavoritesViewModel` (globais)

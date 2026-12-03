@@ -61,7 +61,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      // Abas: cada uma guarda a própria pilha de navegação.
+      // Abas principais; Favoritos e Pedidos ficam no ramo do Perfil.
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell),
         branches: [
@@ -73,13 +73,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [tab(Routes.stores, const StoresScreen())],
           ),
           StatefulShellBranch(
-            routes: [tab(Routes.favorites, const FavoritesScreen())],
-          ),
-          StatefulShellBranch(
-            routes: [tab(Routes.orders, const OrdersScreen())],
-          ),
-          StatefulShellBranch(
-            routes: [tab(Routes.profile, const ProfileScreen())],
+            routes: [
+              tab(Routes.profile, const ProfileScreen()),
+              tab(Routes.favorites, const FavoritesScreen()),
+              tab(Routes.orders, const OrdersScreen()),
+            ],
           ),
         ],
       ),

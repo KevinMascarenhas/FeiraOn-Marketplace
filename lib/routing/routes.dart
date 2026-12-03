@@ -1,9 +1,10 @@
 /// Caminhos de navegação do app (go_router).
 abstract final class Routes {
-  // Abas (barra inferior)
+  // Abas principais da barra inferior.
   static const home = '/';
   static const categories = '/categorias';
   static const stores = '/lojas';
+  // Acessadas pelos atalhos na tela de Perfil.
   static const favorites = '/favoritos';
   static const orders = '/pedidos';
   static const profile = '/perfil';

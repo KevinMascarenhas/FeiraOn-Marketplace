@@ -13,8 +13,8 @@ As telas Flutter reproduzem o layout, as cores (tokens do design system em
 | Home | `/` (aba Início) | `ui/home/screens/home_screen.dart` | `home_view_model.dart` |
 | Categorias | `/categorias` (aba) | `ui/categories/screens/categories_screen.dart` | `categories_view_model.dart` |
 | Lojas | `/lojas` (aba) | `ui/stores/screens/stores_screen.dart` | `stores_view_model.dart` |
-| Favoritos | `/favoritos` (aba) | `ui/favorites/screens/favorites_screen.dart` | `favorites_view_model.dart` |
-| Meus Pedidos | `/pedidos` (aba) | `ui/orders/screens/orders_screen.dart` | `orders_view_model.dart` |
+| Favoritos | `/favoritos` (atalho em Perfil) | `ui/favorites/screens/favorites_screen.dart` | `favorites_view_model.dart` |
+| Meus Pedidos | `/pedidos` (atalho em Perfil) | `ui/orders/screens/orders_screen.dart` | `orders_view_model.dart` |
 | Perfil | `/perfil` (aba) | `ui/profile/screens/profile_screen.dart` | `profile_view_model.dart` |
 | Busca e Resultados | `/buscar?q=&categoria=` | `ui/search/screens/search_screen.dart` | `search_view_model.dart` |
 | Detalhes do Produto | `/produto/:id` | `ui/product/screens/product_detail_screen.dart` | `product_detail_view_model.dart` |
@@ -30,8 +30,9 @@ Ainda sem tela no app: Painel do Vendedor, Meus Produtos e Adicionar Produto (á
 
 `lib/ui/core/widgets/ui_kit.dart` reúne os componentes do design system: barra superior
 (`AppTopBar`), cards (`AppCard`), selos (`Pill`, `DiscountBadge`), chips de filtro,
-campo de busca, botões em pílula, nota/avaliação e favorito. A barra inferior de 6 abas
-fica em `app_shell.dart` e a marca em `feiraon_logo.dart`.
+campo de busca, botões em pílula, nota/avaliação e favorito. As 4 abas principais ficam
+na barra inferior em `app_shell.dart`; Favoritos e Meus Pedidos são acessados pelo Perfil.
+A marca fica em `feiraon_logo.dart`.
 
 ## Dados das telas
 
