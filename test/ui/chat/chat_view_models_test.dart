@@ -1,9 +1,16 @@
 import 'package:feiraon/domain/models/chat.dart';
 import 'package:feiraon/ui/chat/view_models/chat_view_models.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Chat _chat(String id, {int customerUnread = 0, int storeUnread = 0}) => Chat(
+Chat _chat(
+  String id, {
+  int customerUnread = 0,
+  int storeUnread = 0,
+  DateTime? at,
+}) => Chat(
   id: id,
+  lastMessageAt: at,
   storeId: 'loja',
   storeName: 'Loja',
   sellerId: 'dono',
@@ -38,6 +45,49 @@ void main() {
 
     test('sem hora do servidor ainda', () {
       expect(chatTimeLabel(null, now: now), 'Agora');
+    });
+  });
+
+  group('caixa de entrada única', () {
+    final old = _chat('antiga', at: DateTime(2026, 12, 1));
+    final mid = _chat('meio', at: DateTime(2026, 12, 2));
+    final recent = _chat('recente', at: DateTime(2026, 12, 3));
+    final pending = _chat('enviando'); // sem hora do servidor ainda
+
+    test('junta cliente e loja, da mais recente para a mais antiga', () {
+      final merged = mergeInbox(
+        AsyncData([old, recent]),
+        AsyncData([mid, pending]),
+      );
+      expect(merged.value!.map((c) => c.id), [
+        'enviando',
+        'recente',
+        'meio',
+        'antiga',
+      ]);
+    });
+
+    test('mostra o que já chegou mesmo com a outra lista carregando', () {
+      final merged = mergeInbox(AsyncData([mid]), const AsyncLoading());
+      expect(merged.value!.map((c) => c.id), ['meio']);
+    });
+
+    test('carregando só quando nenhuma lista chegou', () {
+      final merged = mergeInbox(const AsyncLoading(), const AsyncLoading());
+      expect(merged.isLoading, isTrue);
+    });
+
+    test('erro só quando nenhuma lista tem dados', () {
+      final error = mergeInbox(
+        AsyncError('índice', StackTrace.empty),
+        const AsyncLoading(),
+      );
+      expect(error.hasError, isTrue);
+      final partial = mergeInbox(
+        AsyncError('índice', StackTrace.empty),
+        AsyncData([old]),
+      );
+      expect(partial.value!.single.id, 'antiga');
     });
   });
 }

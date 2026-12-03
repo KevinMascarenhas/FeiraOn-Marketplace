@@ -13,7 +13,7 @@ As telas Flutter reproduzem o layout, as cores (tokens do design system em
 | Home | `/` (aba Início) | `ui/home/screens/home_screen.dart` | `home_view_model.dart` |
 | Categorias | `/categorias` (aba) | `ui/categories/screens/categories_screen.dart` | `categories_view_model.dart` |
 | Lojas | `/lojas` (aba) | `ui/stores/screens/stores_screen.dart` | `stores_view_model.dart` |
-| Chat — caixa de entrada (sem protótipo) | `/chat` (aba) | `ui/chat/screens/chat_inbox_screen.dart` | `chat_view_models.dart` |
+| Chat — caixa de entrada única (sem protótipo) | `/chat` (aba) | `ui/chat/screens/chat_inbox_screen.dart` | `chat_view_models.dart` |
 | Chat — conversa (sem protótipo) | `/conversa/:id`, `/conversa/loja/:storeId` | `ui/chat/screens/chat_screen.dart` | `chat_view_models.dart` |
 | Favoritos | `/perfil/favoritos` (dentro do Perfil) | `ui/favorites/screens/favorites_screen.dart` | `favorites_view_model.dart` |
 | Meus Pedidos | `/perfil/pedidos` (dentro do Perfil) | `ui/orders/screens/orders_screen.dart` | `orders_view_model.dart` |
