@@ -63,6 +63,7 @@ ref.read(cartViewModelProvider.notifier).add(product);      // chama ação
 | `/` | Início (aba) | não |
 | `/categorias` | Categorias (aba) | não |
 | `/lojas` | Lojas e polos (aba) | não |
+| `/chat` | Chat: conversas com as lojas e, para o lojista, da loja (aba) | não (visitante vê um convite para entrar) |
 | `/perfil` | Perfil (aba) | não |
 | `/perfil/favoritos` | Favoritos (dentro da aba Perfil) | não |
 | `/perfil/pedidos` | Meus pedidos (dentro da aba Perfil) | não (visitante vê um convite para entrar) |
@@ -75,10 +76,11 @@ ref.read(cartViewModelProvider.notifier).add(product);      // chama ação
 | `/notificacoes` | Notificações | não (visitante vê um convite para entrar) |
 | `/login?from=` | Entrar / Criar conta | — |
 | `/checkout` | Finalizar compra | **sim** |
+| `/conversa/:id`, `/conversa/loja/:storeId` | Conversa cliente-loja | **sim** |
 | `/perfil/editar`, `/perfil/enderecos`, `/perfil/enderecos/novo`, `/perfil/enderecos/editar` | Perfil e endereços | **sim** |
 | `/vendedor`, `/vendedor/cadastro`, `/vendedor/loja`, `/vendedor/produtos…`, `/vendedor/pedidos`, `/vendedor/ofertas…` | Área do lojista | **sim** |
 
-As abas usam `StatefulShellRoute.indexedStack` (cada aba mantém sua pilha e rolagem): Início, Categorias, Lojas e Perfil. Favoritos e Pedidos são rotas filhas do Perfil, então abrem com a barra visível e o Perfil marcado. No celular elas ficam numa barra inferior; no computador, num menu lateral (ADR-10).
+As abas usam `StatefulShellRoute.indexedStack` (cada aba mantém sua pilha e rolagem): Início, Categorias, Lojas, Chat e Perfil. Favoritos e Pedidos são rotas filhas do Perfil, então abrem com a barra visível e o Perfil marcado. No celular elas ficam numa barra inferior; no computador, num menu lateral (ADR-10).
 
 ### ADR-04 — Login opcional (só quando precisa)
 **Decisão de produto:** o usuário navega, busca, favorita e monta o carrinho **sem conta**. O login só é pedido para finalizar a compra, mexer no perfil ou usar a área do lojista.
@@ -138,6 +140,11 @@ O `design.md` ("Princesa do Sertão") é a referência conceitual da identidade;
 
 - Contagens (lojas por categoria e por polo), notas (`ratingSum / ratingCount`) e distâncias são sempre **calculadas dos dados reais**; campos como `storeCount`, `distanceKm` ou `rating` gravados no banco são ignorados.
 - Banner da Home e capa de Categorias vêm de `app_config/home`. Com o banco vazio, as telas mostram estados vazios.
+
+### ADR-13 — Chat cliente-loja no Firestore, dentro do plano Spark
+**Contexto:** o cliente precisava falar com a loja sem sair do app (o botão de WhatsApp da página da loja saiu) e o projeto fica no plano gratuito Spark (sem Cloud Functions e sem Storage; 50 mil leituras e 20 mil gravações por dia).
+
+**Decisão:** uma conversa por par cliente-loja em `chats/{storeId}_{customerId}` (id fixo, sem query para achar), com o resumo (última mensagem e não lidas de cada lado) no próprio documento e as mensagens em `messages`. Enviar é 1 batch de 2 gravações; a caixa de entrada escuta só os resumos (30 conversas); a conversa escuta as 40 últimas mensagens; marcar como lida só grava quando há não lidas. Só texto, sem push: o aviso de mensagem nova é o selo da aba Chat. As regras conferem o dono da loja uma vez, na criação (`sellerId`), e depois só olham o documento da conversa. Detalhes em `docs/entidades-e-dados.md` (3.11.2).
 
 ---
 
