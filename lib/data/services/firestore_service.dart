@@ -11,6 +11,7 @@ abstract final class FirestorePaths {
   static const hubs = 'hubs';
   static const appConfig = 'app_config';
   static const media = 'media';
+  static const chats = 'chats';
 
   static String addresses(String uid) => '$users/$uid/addresses';
   static String favorites(String uid) => '$users/$uid/favorites';
@@ -22,6 +23,9 @@ abstract final class FirestorePaths {
   static const storeLegalDoc = 'legal';
   static String productReviews(String productId) =>
       '$products/$productId/reviews';
+
+  /// Mensagens de uma conversa cliente-loja.
+  static String chatMessages(String chatId) => '$chats/$chatId/messages';
 }
 
 /// Acesso ao Cloud Firestore + conversão de tipos do Firebase.

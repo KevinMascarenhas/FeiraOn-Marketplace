@@ -349,6 +349,102 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------
+    // Chat cliente-loja: `chats/{storeId}_{customerId}` + `messages`.
+    // Só quem participa lê e escreve. O dono da loja fica no campo
+    // `sellerId` (conferido na criação), para as regras não precisarem ler
+    // a loja a cada mensagem (plano Spark: poucas leituras).
+    // ------------------------------------------------------------------
+    function chatPath(chatId) {
+      return /databases/$(database)/documents/chats/$(chatId);
+    }
+
+    function inChat(chat) {
+      return signedIn()
+        && (chat.customerId == uid() || chat.sellerId == uid());
+    }
+
+    // O id é `{storeId}_{customerId}` (conferido na criação), então o
+    // cliente se reconhece pelo fim do id, sem ler nada. Funciona também
+    // antes da primeira mensagem, quando a conversa ainda não existe.
+    function isChatCustomer(chatId) {
+      return signedIn() && chatId.matches('.+_' + uid());
+    }
+
+    match /chats/{chatId} {
+      allow get: if isChatCustomer(chatId)
+        || (resource != null && inChat(resource.data))
+        || isAdmin();
+      // Caixa de entrada: só as conversas do próprio cliente ou da própria
+      // loja (a query filtra por `customerId` ou `sellerId`).
+      allow list: if signedIn()
+        && (resource.data.customerId == uid()
+            || resource.data.sellerId == uid());
+
+      // Só o cliente começa a conversa, com a primeira mensagem no mesmo
+      // batch, e nunca com a própria loja.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+             'storeId', 'storeName', 'storeLogoUrl', 'sellerId', 'customerId',
+             'customerName', 'customerPhotoUrl', 'lastMessage', 'lastSenderId',
+             'lastMessageAt', 'customerUnread', 'storeUnread'])
+        && request.resource.data.customerId == uid()
+        && request.resource.data.lastSenderId == uid()
+        && chatId == request.resource.data.storeId + '_' + uid()
+        && exists(storePath(request.resource.data.storeId))
+        && get(storePath(request.resource.data.storeId)).data.ownerId
+             == request.resource.data.sellerId
+        && request.resource.data.sellerId != uid()
+        && request.resource.data.storeName is string
+        && request.resource.data.storeName.size() <= 120
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() <= 120
+        && request.resource.data.lastMessage is string
+        && request.resource.data.lastMessage.size() <= 200
+        && request.resource.data.lastMessageAt == request.time
+        && request.resource.data.customerUnread == 0
+        && request.resource.data.storeUnread == 1;
+
+      // Participantes só mexem no resumo (última mensagem e não lidas);
+      // quem é o cliente, a loja e o dono não muda.
+      allow update: if inChat(resource.data)
+        && changed().hasOnly(['lastMessage', 'lastSenderId', 'lastMessageAt',
+                              'customerUnread', 'storeUnread'])
+        && request.resource.data.customerUnread is int
+        && request.resource.data.storeUnread is int
+        && request.resource.data.customerUnread >= 0
+        && request.resource.data.storeUnread >= 0
+        && (
+          !changed().hasAny(['lastMessage', 'lastSenderId', 'lastMessageAt'])
+          || (
+            request.resource.data.lastSenderId == uid()
+            && request.resource.data.lastMessage is string
+            && request.resource.data.lastMessage.size() <= 200
+            && request.resource.data.lastMessageAt == request.time
+          )
+        );
+      allow delete: if isAdmin();
+
+      // Mensagens: só texto (até 1000 caracteres), de quem participa, com
+      // a hora do servidor. Ninguém edita nem apaga.
+      match /messages/{messageId} {
+        allow read: if isChatCustomer(chatId)
+          || inChat(get(chatPath(chatId)).data)
+          || isAdmin();
+        allow create: if signedIn()
+          && existsAfter(chatPath(chatId))
+          && inChat(getAfter(chatPath(chatId)).data)
+          && request.resource.data.keys().hasOnly(['senderId', 'text',
+                                                   'createdAt'])
+          && request.resource.data.senderId == uid()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // ------------------------------------------------------------------
     // Pedidos: o cliente cria e pode cancelar enquanto pendente; a loja
     // atualiza o status. Ninguém altera itens ou valores depois.
     // ------------------------------------------------------------------
