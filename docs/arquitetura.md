@@ -126,10 +126,10 @@ O `design.md` ("Princesa do Sertão") é a referência conceitual da identidade;
 ### ADR-10 — Layout responsivo (web no computador)
 **Decisão:** o mesmo código atende celular e computador, mudando o layout pela largura.
 
-- `WideScreenFrame` (no `builder` do `MaterialApp`) mantém o app numa coluna central de até 1200 px (`WideScreenFrame.appWidth`) e ajusta o `MediaQuery` para as telas verem só a coluna.
+- O app ocupa a **tela toda** no computador, sem faixas vazias nas laterais (`WideScreenFrame.appWidth` sem limite; até dez/2026 era uma coluna de 1200 px). O `WideScreenFrame` fica no `builder` do `MaterialApp`.
 - A partir de 840 px (`WideScreenFrame.wideLayout`, teste com `WideScreenFrame.isWide(context)`), o `AppShell` troca a barra inferior por um menu lateral (`NavigationRail`).
 - **Grades** usam `SliverGridDelegateWithMaxCrossAxisExtent` com `AppSpacing.gridTileMaxWidth` (220 px): 2 colunas no celular, 4 ou 5 no computador. Não use `crossAxisCount` fixo.
-- **Telas de formulário e de leitura** (login, carrinho, checkout, produto, avaliações, notificações, perfil, endereços e formulários do lojista) ficam numa coluna de 720 px (`WideScreenFrame.readingWidth`): o router envolve essas rotas com `_narrow(...)`. Tela nova desse tipo: envolva a rota com `_narrow`.
+- **Telas de formulário e de leitura** (login, carrinho, checkout, produto, avaliações, notificações, perfil, endereços e formulários do lojista) têm o conteúdo numa coluna de 720 px (`WideScreenFrame.readingWidth`), mas o fundo e a barra superior (branca com as faixas da bandeira) vão de ponta a ponta: o router envolve essas rotas com `_narrow(...)`, que recebe a cor de fundo da tela (`background`, padrão `AppColors.surface`; checkout e endereços usam `surfacePage`). Tela nova desse tipo: use a `AppTopBar` e envolva a rota com `_narrow`.
 - Imagens com proporção fixa ganham altura máxima no computador (ex.: a galeria do produto vai até 420 px).
 
 ### ADR-11 — Notificações dentro do app (sem push no MVP)

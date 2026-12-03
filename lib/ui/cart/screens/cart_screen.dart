@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/product_card.dart';
+import '../../core/widgets/ui_kit.dart';
 import '../view_models/cart_view_model.dart';
 
 class CartScreen extends ConsumerWidget {
@@ -20,7 +21,11 @@ class CartScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Carrinho')),
+      appBar: const AppTopBar(
+        title: 'Carrinho',
+        showBack: true,
+        showCart: false,
+      ),
       body: cart.isEmpty
           ? EmptyState(
               icon: Icons.shopping_cart_outlined,

@@ -152,7 +152,7 @@ flutter run -d chrome          # web
 - Ofertas (`offers`): preço riscado nos cards, preço da oferta no carrinho e "Ofertas perto de você"
 - Favoritos salvos no Firestore
 - Notificações dentro do app (`users/{uid}/notifications`): pedido novo avisa a loja, mudança de status avisa o cliente, cancelamento avisa a loja. Sino com contador na barra superior e tela `/notificacoes` (também pelo Perfil)
-- Web no computador: coluna central de até 1200 px (`WideScreenFrame`); a partir de 840 px as abas viram menu lateral, as grades ganham mais colunas e formulários/telas de leitura ficam numa coluna de 720 px (`_narrow` no router)
+- Web no computador: o app ocupa a tela toda (`WideScreenFrame`); a partir de 840 px as abas viram menu lateral, as grades ganham mais colunas e formulários/telas de leitura têm o conteúdo numa coluna de 720 px, com fundo e barra superior de ponta a ponta (`_narrow` no router)
 - Logo novo (dez/2026): símbolo da caixa d'água com o topo listrado de verde e vermelho (`FeiraOnMark`), também no ícone do Android (adaptativo e monocromático), na splash do Android e nos ícones da web. Arquivos em `assets/branding/`
 - Produto sem avaliação mostra "Esse produto ainda não possui avaliações" (`RatingLabel.noProductReviews`), nunca uma nota sem avaliações por trás
 - Tela de avaliações com todas as avaliações, filtro de período (7 dias, 30 dias, 3 meses, 1 ano) e de nota

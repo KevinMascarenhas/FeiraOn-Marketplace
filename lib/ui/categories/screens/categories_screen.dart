@@ -30,8 +30,6 @@ class CategoriesScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         children: [
           _Header(
-            // Busca geral (produtos e lojas), como a barra da Início.
-            onSearch: () => context.push(Routes.search),
             cover: ref.watch(homeConfigProvider).value?.categoriesCover ??
                 const BannerContent(),
           ),
@@ -67,13 +65,10 @@ class CategoriesScreen extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onSearch, required this.cover});
+  const _Header({required this.cover});
 
   /// Imagem de fundo do topo (`app_config/home.categoriesCover`).
   final BannerContent cover;
-
-  /// Abre a busca geral.
-  final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -131,13 +126,6 @@ class _Header extends StatelessWidget {
                         alpha: 0.9,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  SearchBox(
-                    hint: 'Buscar produtos, lojas ou bairros...',
-                    onTap: onSearch,
-                    fillColor: AppColors.surfaceCard,
-                    shadow: AppShadows.sm,
                   ),
                 ],
               ),
