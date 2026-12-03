@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/models/chat.dart';
@@ -34,7 +36,8 @@ class ChatRepository {
   Stream<Chat?> watchChat(String chatId) => _chats
       .doc(chatId)
       .snapshots()
-      .map((doc) => doc.exists ? _firestore.fromDoc(doc, Chat.fromMap) : null);
+      .map((doc) => doc.exists ? _firestore.fromDoc(doc, Chat.fromMap) : null)
+      .transform(_friendlyErrors<Chat?>());
 
   /// Conversas do cliente com as lojas, da mais recente para a mais antiga.
   Stream<List<Chat>> watchCustomerChats(String customerId) => _chats
@@ -42,7 +45,8 @@ class ChatRepository {
       .orderBy('lastMessageAt', descending: true)
       .limit(inboxLimit)
       .snapshots()
-      .map((s) => _firestore.fromQuery(s, Chat.fromMap));
+      .map((s) => _firestore.fromQuery(s, Chat.fromMap))
+      .transform(_friendlyErrors<List<Chat>>());
 
   /// Conversas dos clientes com a loja do lojista [sellerId].
   Stream<List<Chat>> watchStoreChats(String sellerId) => _chats
@@ -50,7 +54,8 @@ class ChatRepository {
       .orderBy('lastMessageAt', descending: true)
       .limit(inboxLimit)
       .snapshots()
-      .map((s) => _firestore.fromQuery(s, Chat.fromMap));
+      .map((s) => _firestore.fromQuery(s, Chat.fromMap))
+      .transform(_friendlyErrors<List<Chat>>());
 
   /// As [limit] mensagens mais recentes, da mais nova para a mais antiga
   /// (a tela usa uma lista invertida).
@@ -59,7 +64,8 @@ class ChatRepository {
           .orderBy('createdAt', descending: true)
           .limit(limit)
           .snapshots()
-          .map((s) => _firestore.fromQuery(s, ChatMessage.fromMap));
+          .map((s) => _firestore.fromQuery(s, ChatMessage.fromMap))
+          .transform(_friendlyErrors<List<ChatMessage>>());
 
   /// Envia [text] de [senderId] pelo lado [role].
   ///
@@ -106,9 +112,11 @@ class ChatRepository {
         'createdAt': FieldValue.serverTimestamp(),
       });
       await batch.commit();
-    } on FirebaseException {
-      throw const AppException(
-        'Não foi possível enviar a mensagem. Verifique sua conexão.',
+    } on FirebaseException catch (e) {
+      throw AppException(
+        e.code == 'permission-denied'
+            ? 'Você não tem permissão para enviar mensagens nesta conversa.'
+            : 'Não foi possível enviar a mensagem. Verifique sua conexão.',
       );
     }
   }
@@ -122,5 +130,28 @@ class ChatRepository {
     } on FirebaseException {
       // Não atrapalha a conversa: tenta de novo na próxima mensagem.
     }
+  }
+
+  /// Troca o erro técnico do Firestore por uma mensagem em português.
+  static StreamTransformer<T, T> _friendlyErrors<T>() =>
+      StreamTransformer<T, T>.fromHandlers(
+        handleError: (error, stack, sink) =>
+            sink.addError(friendlyError(error), stack),
+      );
+
+  /// Mensagem para os erros de leitura do chat.
+  ///
+  /// `failed-precondition` aparece logo depois de publicar os índices,
+  /// enquanto o Firebase ainda está criando (leva alguns minutos).
+  static AppException friendlyError(Object error) {
+    if (error is AppException) return error;
+    final code = error is FirebaseException ? error.code : null;
+    return AppException(switch (code) {
+      'failed-precondition' =>
+        'O chat ainda está sendo preparado no servidor. Tente de novo em '
+            'alguns minutos.',
+      'permission-denied' => 'Você não tem permissão para ver esta conversa.',
+      _ => 'Não foi possível carregar o chat. Verifique sua conexão.',
+    });
   }
 }

@@ -112,13 +112,13 @@ class _ChatViewState extends ConsumerState<_ChatView> {
           const Divider(height: 1, color: AppColors.borderSubtle),
           Expanded(
             child: messages.when(
+              skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) => Center(
+              error: (error, _) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Text(
-                    'Não foi possível carregar a conversa. Verifique sua '
-                    'conexão.',
+                    '$error',
                     textAlign: TextAlign.center,
                     style: AppText.bodyMd.copyWith(
                       color: AppColors.textSecondary,
