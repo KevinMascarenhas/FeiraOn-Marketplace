@@ -156,7 +156,7 @@ O id do documento é o mesmo `uid` do Firebase Authentication. O documento só e
 |---|---|---|---|
 | `name` | string | sim | Nome completo |
 | `email` | string | sim | E-mail de login |
-| `phone` | string | não | WhatsApp para contato sobre o pedido |
+| `phone` | string | não | Telefone para contato sobre o pedido |
 | `photoUrl` | string | não | Avatar: `media:<id>` (foto enviada pelo app) ou link https |
 | `role` | string | sim | `customer` (padrão), `seller` ou `admin` |
 | `storeId` | string | não | Loja que o lojista administra |
@@ -186,7 +186,6 @@ Também é **embutido** (cópia) em `stores.address` e `orders.address`.
 | `name` | string | sim | Nome da loja/barraca |
 | `description` | string | não | Sobre a loja |
 | `logoUrl` / `bannerUrl` | string | não | Imagens (`media:<id>` ou link https) |
-| `whatsapp` | string | não | Contato |
 | `address` | map (Address) | não | Localização da loja/barraca |
 | `categoryIds` | array\<string\> | sim | Categorias em que atua |
 | `offersDelivery` | bool | sim | Faz entrega |
@@ -337,7 +336,7 @@ Polos como Feiraguai e Boulevard, mantidos pela administração. Campos de exibi
 
 ### 3.9.2 Campos de vitrine
 Lojas e produtos podem ter campos extras usados só para exibir os cards do protótipo (todos opcionais, convertidos pelo `ListingCodec`):
-- **Loja:** `segment`, `initials`, `neighborhood`, `distanceKm`, `openLabel`, `tag`, `logoBadge`, `icon`, `coverUrl`, `about`, `hubId`, `boxLocation`, `isFeatured`, `sortOrder`.
+- **Loja:** `segment`, `initials`, `neighborhood`, `distanceKm`, `openLabel`, `tag`, `logoBadge`, `icon`, `coverUrl`, `about`, `hubId`, `boxLocation`, `isFeatured`, `sortOrder`. O `isFeatured` só coloca a loja no topo de "Lojas em destaque" (aba Lojas, ordenação "Relevância"); lojas sem o campo continuam na lista e na busca.
 - **Produto:** `thumbUrl`, `ratingSum`/`ratingCount` (somados pelas avaliações; `rating`/`reviewCount` só em documentos antigos), `categoryLabel`, `shortInfo`, `cardBadge`, `searchNote`, `boxNote`, `favoriteNote`, `sizes`, `defaultSize`, `specs`, `sortOrder`.
 
 ### 3.10 Avaliação — `stores/{storeId}/reviews/{orderId}` e `products/{productId}/reviews/{orderId}` · `Review`
@@ -377,7 +376,7 @@ Só o cliente começa a conversa (botão "Conversar" na página da loja); a conv
 - sem fotos nas mensagens (base64 por mensagem gastaria a cota de 1 GiB) e sem push (exigiria Cloud Functions/Blaze). O aviso de mensagem nova é o selo de não lidas na aba Chat.
 
 ### 3.12 Conteúdo do app — `app_config/home`
-`heroBanner` (`badge`, `title`, `subtitle`, `imageUrl`), `categoriesCover` (`imageUrl`, fundo do topo de Categorias; o `badge` não é mais exibido) e `supportWhatsapp`. Editado pelo admin no console; substitui os textos e imagens que eram fixos no código.
+`heroBanner` (`badge`, `title`, `subtitle`, `imageUrl`), `categoriesCover` (`imageUrl`, fundo do topo de Categorias; o `badge` não é mais exibido). Editado pelo admin no console; substitui os textos e imagens que eram fixos no código.
 
 ---
 

@@ -13,6 +13,7 @@ import '../ui/categories/screens/categories_screen.dart';
 import '../ui/chat/screens/chat_inbox_screen.dart';
 import '../ui/chat/screens/chat_screen.dart';
 import '../ui/checkout/screens/checkout_screen.dart';
+import '../ui/core/theme/app_colors.dart';
 import '../ui/core/widgets/app_shell.dart';
 import '../ui/core/widgets/wide_screen_frame.dart';
 import '../ui/favorites/screens/favorites_screen.dart';
@@ -36,10 +37,16 @@ import '../ui/stores/screens/hub_screen.dart';
 import '../ui/stores/screens/stores_screen.dart';
 import 'routes.dart';
 
-/// No computador, telas de formulário e de leitura ficam numa coluna de
-/// [WideScreenFrame.readingWidth] px no centro. No celular não muda nada.
-Widget _narrow(Widget screen) =>
-    WideScreenFrame(maxWidth: WideScreenFrame.readingWidth, child: screen);
+/// No computador, o conteúdo das telas de formulário e de leitura fica numa
+/// coluna de [WideScreenFrame.readingWidth] px no centro, com o fundo e a
+/// barra superior de ponta a ponta. [background] é o fundo da tela (para as
+/// laterais emendarem sem costura). No celular não muda nada.
+Widget _narrow(Widget screen, {Color background = AppColors.surface}) =>
+    WideScreenFrame(
+      maxWidth: WideScreenFrame.readingWidth,
+      background: background,
+      child: screen,
+    );
 
 /// Router único do app, exposto via Riverpod.
 ///
@@ -176,7 +183,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.checkout,
-        builder: (context, state) => _narrow(const CheckoutScreen()),
+        builder: (context, state) => _narrow(
+          const CheckoutScreen(),
+          background: AppColors.surfacePage,
+        ),
       ),
       // Perfil
       GoRoute(
@@ -185,17 +195,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.addresses,
-        builder: (context, state) => _narrow(const AddressesScreen()),
+        builder: (context, state) => _narrow(
+          const AddressesScreen(),
+          background: AppColors.surfacePage,
+        ),
       ),
       GoRoute(
         path: Routes.addressNew,
-        builder: (context, state) => _narrow(const AddressFormScreen()),
+        builder: (context, state) => _narrow(
+          const AddressFormScreen(),
+          background: AppColors.surfacePage,
+        ),
       ),
       GoRoute(
         path: Routes.addressEdit,
-        builder: (context, state) => _narrow(AddressFormScreen(
-          address: state.extra is Address ? state.extra as Address : null,
-        )),
+        builder: (context, state) => _narrow(
+          AddressFormScreen(
+            address: state.extra is Address ? state.extra as Address : null,
+          ),
+          background: AppColors.surfacePage,
+        ),
       ),
       // Área do lojista ("novo"/"nova" antes de ":id")
       GoRoute(

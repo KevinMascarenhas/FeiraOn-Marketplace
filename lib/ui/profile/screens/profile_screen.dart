@@ -9,7 +9,6 @@ import '../../auth/widgets/verify_email_panel.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
-import '../../core/widgets/external_links.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
 import '../../favorites/view_models/favorites_view_model.dart';
@@ -179,12 +178,6 @@ class ProfileScreen extends ConsumerWidget {
                   onTap: () => profile.isGuest
                       ? context.push(Routes.login)
                       : _openSettings(context, ref, profile),
-                ),
-                _MenuItem(
-                  icon: Icons.support_agent,
-                  title: 'Ajuda & Suporte local',
-                  subtitle: 'Fale direto com o time FeiraOn',
-                  onTap: () => openSupport(context, ref),
                 ),
               ],
             ),

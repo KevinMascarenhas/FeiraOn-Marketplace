@@ -187,11 +187,21 @@ class CatalogRepository {
     return near.take(limit).toList();
   }
 
-  /// "Lojas em destaque" (aba Lojas): todas as lojas visíveis.
+  /// "Lojas em destaque" (aba Lojas): todas as lojas visíveis, com as
+  /// marcadas `isFeatured` primeiro (na ordem delas) e as demais depois.
+  ///
+  /// O `isFeatured` só muda a ordem, nunca esconde loja: lojas cadastradas
+  /// pelo app não têm o campo e precisam aparecer na lista e na busca.
   List<StoreListing> featuredStores() {
     final fixed = _featuredStoreIds;
-    if (fixed != null) return storesByIds(fixed);
-    return _stores;
+    if (fixed == null || fixed.isEmpty) return List.of(_stores);
+    final first = storesByIds(fixed);
+    final firstIds = {for (final s in first) s.id};
+    return [
+      ...first,
+      for (final s in _stores)
+        if (!firstIds.contains(s.id)) s,
+    ];
   }
 
   // --- Polos comerciais ---

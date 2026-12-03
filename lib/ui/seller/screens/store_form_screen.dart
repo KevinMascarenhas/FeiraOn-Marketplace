@@ -81,7 +81,6 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
   late double? _longitude = _store?.longitude;
   bool _locating = false;
   late final _description = TextEditingController(text: _store?.description);
-  late final _whatsapp = TextEditingController(text: _store?.whatsapp);
   late final _street = TextEditingController(text: _store?.address?.street);
   late final _number = TextEditingController(text: _store?.address?.number);
   late final _neighborhood = TextEditingController(
@@ -120,7 +119,6 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
       _name,
       _document,
       _description,
-      _whatsapp,
       _street,
       _number,
       _neighborhood,
@@ -171,12 +169,6 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
                     label: 'Sobre a loja (opcional)',
                     controller: _description,
                     maxLines: 3,
-                  ),
-                  AppTextField(
-                    label: 'WhatsApp da loja (opcional)',
-                    hint: '(75) 99999-9999',
-                    controller: _whatsapp,
-                    keyboardType: TextInputType.phone,
                   ),
                 ],
               ),
@@ -399,7 +391,6 @@ class _StoreFormBodyState extends ConsumerState<_StoreFormBody> {
       name: _name.text,
       segment: _segmentFrom(categoryIds),
       description: _description.text,
-      whatsapp: _whatsapp.text,
       street: _street.text,
       number: _number.text,
       neighborhood: _neighborhood.text,

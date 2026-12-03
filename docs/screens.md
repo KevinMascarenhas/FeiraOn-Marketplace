@@ -52,11 +52,12 @@ campo de busca, botões em pílula, nota/avaliação e favorito. As 5 abas (Iní
 O protótipo é de celular; no computador as mesmas telas se ajustam (detalhes no ADR-10 de
 `arquitetura.md`):
 
-- o app fica numa coluna central de até 1200 px (`WideScreenFrame`);
+- o app ocupa a tela toda, sem faixas vazias nas laterais (`WideScreenFrame`);
 - a partir de 840 px de largura, as abas viram um menu lateral;
 - as grades de produtos passam de 2 para 4 ou 5 colunas (cards de até 220 px);
 - login, carrinho, checkout, produto, avaliações, notificações, perfil, endereços e os
-  formulários do lojista ficam numa coluna de 720 px no centro.
+  formulários do lojista têm o conteúdo numa coluna de 720 px no centro, com o fundo e a
+  barra superior de ponta a ponta.
 
 ## Dados das telas
 

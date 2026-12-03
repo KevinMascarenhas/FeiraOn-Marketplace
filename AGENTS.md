@@ -23,7 +23,7 @@ Trabalho em grupo da disciplina de Desenvolvimento Mobile (faculdade).
 | Navegação | go_router |
 | Back-end | Firebase: Authentication (e-mail e senha) e Cloud Firestore (região `southamerica-east1`). Sem Cloud Storage: o projeto está no plano gratuito Spark |
 | UI | Material 3, Google Fonts (Plus Jakarta Sans), `cached_network_image` |
-| Aparelho | `geolocator` (GPS), `image_picker` (fotos), `url_launcher` (WhatsApp e mapa) |
+| Aparelho | `geolocator` (GPS), `image_picker` (fotos), `url_launcher` (mapa) |
 | Formatação | `intl` (moeda R$ e datas em pt-BR) |
 
 Não há API própria: o app fala direto com o Firebase, e a segurança fica nas Security Rules.
@@ -152,7 +152,7 @@ flutter run -d chrome          # web
 - Ofertas (`offers`): preço riscado nos cards, preço da oferta no carrinho e "Ofertas perto de você"
 - Favoritos salvos no Firestore
 - Notificações dentro do app (`users/{uid}/notifications`): pedido novo avisa a loja, mudança de status avisa o cliente, cancelamento avisa a loja. Sino com contador na barra superior e tela `/notificacoes` (também pelo Perfil)
-- Web no computador: coluna central de até 1200 px (`WideScreenFrame`); a partir de 840 px as abas viram menu lateral, as grades ganham mais colunas e formulários/telas de leitura ficam numa coluna de 720 px (`_narrow` no router)
+- Web no computador: o app ocupa a tela toda (`WideScreenFrame`); a partir de 840 px as abas viram menu lateral, as grades ganham mais colunas e formulários/telas de leitura têm o conteúdo numa coluna de 720 px, com fundo e barra superior de ponta a ponta (`_narrow` no router)
 - Logo novo (dez/2026): símbolo da caixa d'água com o topo listrado de verde e vermelho (`FeiraOnMark`), também no ícone do Android (adaptativo e monocromático), na splash do Android e nos ícones da web. Arquivos em `assets/branding/`
 - Produto sem avaliação mostra "Esse produto ainda não possui avaliações" (`RatingLabel.noProductReviews`), nunca uma nota sem avaliações por trás
 - Tela de avaliações com todas as avaliações, filtro de período (7 dias, 30 dias, 3 meses, 1 ano) e de nota
@@ -163,15 +163,15 @@ flutter run -d chrome          # web
 - Avaliações de lojas **e produtos** (`stores/{id}/reviews`, `products/{id}/reviews`), uma por pedido entregue: seção na página do produto e na aba da loja, tela `/avaliacoes/:tipo/:id` com filtro por estrelas, e botão "Avaliar" para quem tem pedido entregue ainda sem avaliação. A nota exibida é sempre `ratingSum / ratingCount`
 - Busca de produtos **e lojas** (abas "Produtos" e "Lojas" em `/buscar`); categorias abrem a busca na aba "Lojas" (`?aba=lojas`)
 - Folha "Filtros" da busca: ordenação (inclusive "mais avaliados"), categoria, faixa de preço, nota mínima, quantidade de avaliações, distância, bairro, loja aberta/entrega/retirada, desconto/estoque. Lógica em funções puras (`SearchFilters`, `filterProducts`, `filterStores`) em `search_view_model.dart`. Faixa de preço em passos (`PriceScale`: até R$ 5.000+); bairro escolhido numa folha com busca
-- Chat cliente-loja dentro do app: aba Chat (entre Lojas e Perfil) com selo de não lidas, caixa de entrada única (cliente e loja juntos) e conversa em `/conversa/:id`. Depois de publicar os índices, o Firebase leva alguns minutos para criá-los: até lá o chat mostra "O chat ainda está sendo preparado no servidor"; botão "Conversar" na página da loja
-- WhatsApp da loja (página do produto e Meus pedidos), do suporte e mapa abrem fora do app (`url_launcher`)
+- Chat cliente-loja dentro do app: aba Chat (entre Lojas e Perfil) com selo de não lidas, caixa de entrada única (cliente e loja juntos) e conversa em `/conversa/:id`. Depois de publicar os índices, o Firebase leva alguns minutos para criá-los: até lá o chat mostra "O chat ainda está sendo preparado no servidor"; botão "Conversar" na página da loja, na página do produto e em Meus pedidos ("Falar com Lojista"). O app não usa WhatsApp em nenhum lugar (removido em dez/2026)
+- Só o mapa abre fora do app (`url_launcher`)
 - `firestore.rules` e `firestore.indexes.json` publicados no console (nov/2026). `storage.rules` fica pronto para quando o projeto for para o plano Blaze
 - Seed em `assets/seed/seed_data.json`: Perfil > "Importar dados de demonstração" (só `role: admin`) ou `tools/seed/seed.py` (ver `tools/seed/README.md`)
 - Testes de ViewModels e regras de negócio em `test/`
 
 **Depois de atualizar o código das avaliações (nov/2026):** publique as regras novas (`firebase deploy --only firestore:rules`) e importe de novo os dados de demonstração. O seed não traz nenhuma avaliação: lojas e produtos começam com nota zerada ("Esse produto ainda não possui avaliações") e a importação apaga as avaliações antigas das lojas e produtos do seed. A nota do polo é a média das avaliações das lojas dele, calculada no app. Toda nota exibida vem de avaliações reais feitas depois de pedidos entregues.
 
-**Para popular o Firestore:** com uma conta `admin` (campo `role` em `users/{uid}`), toque em Perfil > "Importar dados de demonstração". O suporte usa o WhatsApp de `app_config/home.supportWhatsapp` (edite no console).
+**Para popular o Firestore:** com uma conta `admin` (campo `role` em `users/{uid}`), toque em Perfil > "Importar dados de demonstração".
 
 **Ainda não existe (fase 2):**
 - Notificações push (fora do app) e Cloud Functions (estoque automático)

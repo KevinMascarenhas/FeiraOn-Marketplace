@@ -11,7 +11,6 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/view_models/user_location_view_model.dart';
 import '../../core/widgets/app_icons.dart';
-import '../../core/widgets/external_links.dart';
 import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
@@ -993,8 +992,8 @@ class _HelpCard extends ConsumerWidget {
                 Text('Não encontrou o modelo?', style: AppText.headlineSm),
                 const SizedBox(height: 4),
                 Text(
-                  'Fale com o time FeiraOn pelo WhatsApp que a gente ajuda '
-                  'a achar uma loja que tenha.',
+                  'Explore os polos comerciais ou converse com as lojas pelo '
+                  'chat do app para achar quem tenha.',
                   style: AppText.bodySm.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -1004,13 +1003,6 @@ class _HelpCard extends ConsumerWidget {
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.xs,
                   children: [
-                    PillButton(
-                      label: 'Chamar no WhatsApp',
-                      icon: Icons.chat_outlined,
-                      expand: false,
-                      height: 36,
-                      onPressed: () => openSupport(context, ref),
-                    ),
                     if (hubs.isNotEmpty)
                       PillButton(
                       label: 'Explorar ${hubs.first.shortName}',

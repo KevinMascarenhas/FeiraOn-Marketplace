@@ -11,7 +11,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/app_icons.dart';
-import '../../core/widgets/external_links.dart';
 import '../../core/widgets/feiraon_logo.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
@@ -107,11 +106,11 @@ class OrdersScreen extends ConsumerWidget {
   }
 }
 
-class _Header extends ConsumerWidget {
+class _Header extends StatelessWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return ClipRect(
       child: ColoredBox(
         color: AppColors.primary,
@@ -183,15 +182,6 @@ class _Header extends ConsumerWidget {
                         ),
                       ],
                     ),
-                  ),
-                  CircleIconButton(
-                    icon: Icons.contact_support_outlined,
-                    color: Colors.white,
-                    background: AppColors.primaryContainer.withValues(
-                      alpha: 0.4,
-                    ),
-                    tooltip: 'Ajuda e suporte',
-                    onPressed: () => openSupport(context, ref),
                   ),
                 ],
               ),
@@ -434,16 +424,9 @@ class _OrderCard extends ConsumerWidget {
                         background: AppColors.surfaceContainer,
                         foreground: AppColors.secondary,
                         shadow: const [],
-                        onPressed: () => openWhatsApp(
-                          context,
-                          ref
-                              .read(catalogRepositoryProvider)
-                              .storeById(order.storeId)
-                              ?.store
-                              .whatsapp,
-                          message:
-                              'Olá! Sobre o meu pedido ${order.number} '
-                              'feito pelo FeiraOn.',
+                        // Chat dentro do app com a loja do pedido.
+                        onPressed: () => context.push(
+                          Routes.chatWithStore(order.storeId),
                         ),
                       ),
                     ),
