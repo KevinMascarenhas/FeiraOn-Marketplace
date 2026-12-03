@@ -16,7 +16,7 @@ import '../view_models/price_alerts_view_model.dart';
 
 enum _SheetResult { saved, removed }
 
-/// Abre a folha "Avise-me quando baixar" do produto.
+/// Abre a folha "Avise-me quando o preço cair" do produto.
 ///
 /// O alerta fica salvo na conta, então visitantes vão primeiro para o
 /// login (e voltam para o produto).
@@ -157,7 +157,7 @@ class _PriceAlertSheetState extends ConsumerState<_PriceAlertSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Avise-me quando baixar', style: AppText.headlineMd),
+            Text('Avise-me quando o preço cair', style: AppText.headlineMd),
             Text(
               widget.listing.name,
               maxLines: 1,
@@ -249,8 +249,8 @@ class _PriceAlertSheetState extends ConsumerState<_PriceAlertSheet> {
   }
 }
 
-/// Selo "Alerta: até R$ X" (página do produto e card de Favoritos).
-/// Toque abre a folha para mudar ou remover.
+/// Selo "Alerta: até R$ X" (card de Favoritos). Toque abre a folha para
+/// criar, mudar ou remover o alerta.
 class PriceAlertChip extends ConsumerWidget {
   const PriceAlertChip({required this.listing, this.compact = false, super.key});
 
@@ -265,7 +265,7 @@ class PriceAlertChip extends ConsumerWidget {
     final reached =
         alert != null && listing.priceCents <= alert.targetPriceCents;
     final label = alert == null
-        ? 'Avise-me quando baixar'
+        ? 'Avise-me quando o preço cair'
         : reached
         ? 'Chegou ao seu alerta (até ${formatPrice(alert.targetPriceCents)})'
         : 'Alerta: até ${formatPrice(alert.targetPriceCents)}';
@@ -287,6 +287,92 @@ class PriceAlertChip extends ConsumerWidget {
         padding: compact
             ? const EdgeInsets.symmetric(horizontal: 8, vertical: 2)
             : const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      ),
+    );
+  }
+}
+
+/// Botão grande do alerta de preço, sozinho numa linha (página do produto).
+/// Sem alerta: "Avise-me quando o preço cair". Com alerta: mostra o preço
+/// alvo; o toque abre a folha para mudar ou remover.
+class PriceAlertButton extends ConsumerWidget {
+  const PriceAlertButton({required this.listing, super.key});
+
+  final ProductListing listing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final alert = ref.watch(priceAlertProvider(listing.id));
+    final reached =
+        alert != null && listing.priceCents <= alert.targetPriceCents;
+    final title = alert == null
+        ? 'Avise-me quando o preço cair'
+        : reached
+        ? 'O preço chegou ao seu alerta!'
+        : 'Alerta ativo: até ${formatPrice(alert.targetPriceCents)}';
+    final subtitle = alert == null
+        ? 'Escolha um preço e receba um aviso no app'
+        : reached
+        ? 'Alerta de até ${formatPrice(alert.targetPriceCents)}. '
+              'Toque para mudar ou remover'
+        : 'Toque para mudar ou remover';
+    final shape = BorderRadius.circular(AppSpacing.radiusMd);
+    return Material(
+      color: alert == null
+          ? AppColors.surfaceCard
+          : AppColors.secondaryContainer.withValues(alpha: 0.6),
+      shape: RoundedRectangleBorder(
+        borderRadius: shape,
+        side: const BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+      child: InkWell(
+        borderRadius: shape,
+        onTap: () => showPriceAlertSheet(context, ref, listing),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  alert == null
+                      ? Icons.notifications_none
+                      : Icons.notifications_active,
+                  color: AppColors.onPrimary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppText.labelLg.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: AppText.bodySm.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.primary),
+            ],
+          ),
+        ),
       ),
     );
   }

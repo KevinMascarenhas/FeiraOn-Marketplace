@@ -181,9 +181,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  // Alerta de preço: avisa no sino quando baixar.
-                  PriceAlertChip(listing: listing),
-                  const SizedBox(height: AppSpacing.sm),
                   Wrap(
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
@@ -217,6 +214,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       foreground: AppColors.error,
                     ),
                   ],
+                  const SizedBox(height: AppSpacing.md),
+                  // Alerta de preço: botão grande, numa linha só dele.
+                  SizedBox(
+                    width: double.infinity,
+                    child: PriceAlertButton(listing: listing),
+                  ),
                 ],
               ),
             ),

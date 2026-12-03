@@ -50,13 +50,14 @@ service cloud.firestore {
       return /databases/$(database)/documents/stores/$(storeId)/private/legal;
     }
 
-    // CNPJ com 14 dígitos ou CPF com 11 (os dígitos verificadores são
-    // conferidos no app).
+    // CPF com 11 números ou CNPJ com 14 caracteres: os 12 primeiros podem
+    // ter letras maiúsculas (CNPJ alfanumérico, desde jul/2026) e os 2
+    // últimos são números. Os dígitos verificadores são conferidos no app.
     function validLegal(data) {
       return data.keys().hasOnly(['documentType', 'document', 'updatedAt'])
         && data.document is string
         && (
-          (data.documentType == 'cnpj' && data.document.matches('^[0-9]{14}$'))
+          (data.documentType == 'cnpj' && data.document.matches('^[0-9A-Z]{12}[0-9]{2}$'))
           || (data.documentType == 'cpf' && data.document.matches('^[0-9]{11}$'))
         );
     }

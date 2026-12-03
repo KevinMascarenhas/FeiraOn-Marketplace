@@ -404,6 +404,11 @@
   "latitude": -12.2572,
   "longitude": -38.9597
  },
+ "stores/esporte-cia/private/legal": {
+  "documentType": "cnpj",
+  "document": "15881399000134",
+  "updatedAt": "__now__"
+ },
  "stores/king-modas": {
   "ownerId": "demo",
   "name": "King Modas",
@@ -454,6 +459,11 @@
   "latitude": -12.2631,
   "longitude": -38.964
  },
+ "stores/king-modas/private/legal": {
+  "documentType": "cnpj",
+  "document": "86987973000181",
+  "updatedAt": "__now__"
+ },
  "stores/tech-cell": {
   "ownerId": "demo",
   "name": "Tech Cell Acessórios",
@@ -503,6 +513,11 @@
   "verified": false,
   "latitude": -12.2545,
   "longitude": -38.9486
+ },
+ "stores/tech-cell/private/legal": {
+  "documentType": "cnpj",
+  "document": "09114170000171",
+  "updatedAt": "__now__"
  },
  "stores/pe-no-chao": {
   "ownerId": "demo",
@@ -555,6 +570,11 @@
   "latitude": -12.2575,
   "longitude": -38.9593
  },
+ "stores/pe-no-chao/private/legal": {
+  "documentType": "cnpj",
+  "document": "75364556000166",
+  "updatedAt": "__now__"
+ },
  "stores/feiraguai-imports": {
   "ownerId": "demo",
   "name": "Feiraguai Imports Box 42",
@@ -595,6 +615,11 @@
   "latitude": -12.2566,
   "longitude": -38.9581
  },
+ "stores/feiraguai-imports/private/legal": {
+  "documentType": "cnpj",
+  "document": "81518844000120",
+  "updatedAt": "__now__"
+ },
  "stores/alfa-eletronicos": {
   "ownerId": "demo",
   "name": "Alfa Eletrônicos & Games",
@@ -633,6 +658,11 @@
   "verified": false,
   "latitude": -12.2568,
   "longitude": -38.9579
+ },
+ "stores/alfa-eletronicos/private/legal": {
+  "documentType": "cnpj",
+  "document": "72940557000113",
+  "updatedAt": "__now__"
  },
  "stores/bahia-tenis": {
   "ownerId": "demo",
@@ -673,6 +703,11 @@
   "verified": false,
   "latitude": -12.2564,
   "longitude": -38.9583
+ },
+ "stores/bahia-tenis/private/legal": {
+  "documentType": "cnpj",
+  "document": "61698716000107",
+  "updatedAt": "__now__"
  },
  "products/air-force-1": {
   "storeId": "esporte-cia",
