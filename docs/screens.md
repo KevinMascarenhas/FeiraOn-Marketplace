@@ -13,8 +13,10 @@ As telas Flutter reproduzem o layout, as cores (tokens do design system em
 | Home | `/` (aba Início) | `ui/home/screens/home_screen.dart` | `home_view_model.dart` |
 | Categorias | `/categorias` (aba) | `ui/categories/screens/categories_screen.dart` | `categories_view_model.dart` |
 | Lojas | `/lojas` (aba) | `ui/stores/screens/stores_screen.dart` | `stores_view_model.dart` |
-| Favoritos | `/favoritos` (aba) | `ui/favorites/screens/favorites_screen.dart` | `favorites_view_model.dart` |
-| Meus Pedidos | `/pedidos` (aba) | `ui/orders/screens/orders_screen.dart` | `orders_view_model.dart` |
+| Chat — caixa de entrada única (sem protótipo) | `/chat` (aba) | `ui/chat/screens/chat_inbox_screen.dart` | `chat_view_models.dart` |
+| Chat — conversa (sem protótipo) | `/conversa/:id`, `/conversa/loja/:storeId` | `ui/chat/screens/chat_screen.dart` | `chat_view_models.dart` |
+| Favoritos | `/perfil/favoritos` (dentro do Perfil) | `ui/favorites/screens/favorites_screen.dart` | `favorites_view_model.dart` |
+| Meus Pedidos | `/perfil/pedidos` (dentro do Perfil) | `ui/orders/screens/orders_screen.dart` | `orders_view_model.dart` |
 | Perfil | `/perfil` (aba) | `ui/profile/screens/profile_screen.dart` | `profile_view_model.dart` |
 | Busca e Resultados (abas Produtos / Lojas + folha "Filtros") | `/buscar?q=&categoria=&aba=lojas` | `ui/search/screens/search_screen.dart` (+ `widgets/search_filters_sheet.dart`) | `search_view_model.dart` |
 | Detalhes do Produto | `/produto/:id` | `ui/product/screens/product_detail_screen.dart` | `product_detail_view_model.dart` |
@@ -40,21 +42,22 @@ As telas da área do lojista e do checkout seguem o design system (`ui_kit.dart`
 
 `lib/ui/core/widgets/ui_kit.dart` reúne os componentes do design system: barra superior
 (`AppTopBar`), cards (`AppCard`), selos (`Pill`, `DiscountBadge`), chips de filtro,
-campo de busca, botões em pílula, nota/avaliação e favorito. As 6 abas ficam em
+campo de busca, botões em pílula, nota/avaliação e favorito. As 5 abas (Início, Categorias, Lojas, Chat e Perfil) ficam em
 `app_shell.dart` (barra inferior no celular, menu lateral no computador). A marca fica em
 `feiraon_logo.dart`: `FeiraOnLogo` (símbolo + "Feira" verde e "On" vermelho) e `FeiraOnMark`
-(o símbolo da caixa d'água com o topo listrado de verde e vermelho).
+(a arte do logo, `assets/branding/feiraon_logo.png`, com cantos arredondados).
 
 ## Computador (web)
 
 O protótipo é de celular; no computador as mesmas telas se ajustam (detalhes no ADR-10 de
 `arquitetura.md`):
 
-- o app fica numa coluna central de até 1200 px (`WideScreenFrame`);
+- o app ocupa a tela toda, sem faixas vazias nas laterais (`WideScreenFrame`);
 - a partir de 840 px de largura, as abas viram um menu lateral;
 - as grades de produtos passam de 2 para 4 ou 5 colunas (cards de até 220 px);
 - login, carrinho, checkout, produto, avaliações, notificações, perfil, endereços e os
-  formulários do lojista ficam numa coluna de 720 px no centro.
+  formulários do lojista têm o conteúdo numa coluna de 720 px no centro, com o fundo e a
+  barra superior de ponta a ponta.
 
 ## Dados das telas
 

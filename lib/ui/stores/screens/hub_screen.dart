@@ -763,7 +763,7 @@ class _TipCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Fale com os boxistas pelo WhatsApp da loja ou compre pelo '
+                  'Converse com os boxistas pelo chat do app ou compre pelo '
                   'app e retire no box, sem filas.',
                   style: AppText.bodySm.copyWith(
                     color: AppColors.textSecondary,

@@ -122,7 +122,6 @@ class AuthViewModel extends Notifier<AuthState> {
   Future<bool> signUp({
     required String name,
     required String email,
-    String? whatsapp,
     String? phone,
     required String password,
     required String confirmPassword,
@@ -164,7 +163,7 @@ class AuthViewModel extends Notifier<AuthState> {
     final keepAlive = ref.keepAlive();
     try {
       final repo = ref.read(authRepositoryProvider);
-      final rawPhone = (phone ?? whatsapp)?.trim();
+      final rawPhone = phone?.trim();
       final cleanPhone = (rawPhone != null && rawPhone.isNotEmpty)
           ? rawPhone
           : null;

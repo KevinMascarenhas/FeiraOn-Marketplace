@@ -140,10 +140,11 @@ components:
 > (ver ADR-08 em `arquitetura.md`). Os tokens das seções 12 e 13 abaixo **não** são os do app.
 >
 > Daqui o app usa: o tricolor verde, vermelho e branco (faixas da barra superior, `FeiraStripes`)
-> e a caixa d'água (seção 6.1), que virou o **símbolo do logo**: o reservatório com o topo
-> listrado de verde e vermelho, como o toldo de uma barraca de feira, sobre a coluna com a fresta.
-> Está em `FeiraOnMark` (`lib/ui/core/widgets/feiraon_logo.dart`), em SVG em
-> `assets/branding/feiraon_mark.svg` e nos ícones do Android e da web.
+> e a caixa d'água (seção 6.1), que virou o **logo**: a arte da caixa d'água com o mural, a
+> sacola de compras e o nome "FeiraOn" (desde dez/2026). Está em `assets/branding/feiraon_logo.png`,
+> é exibida por `FeiraOnMark` (`lib/ui/core/widgets/feiraon_logo.dart`) e gerou os ícones do
+> Android e da web. O símbolo antigo, desenhado em vetor, ficou em `assets/branding/feiraon_mark.svg`
+> e ainda é a base do ícone monocromático do Android.
 
 > Um sistema visual inspirado em **Feira de Santana**, a "Princesa do Sertão": porta de entrada do sertão baiano, maior entroncamento rodoviário do Nordeste, terra da Micareta, do couro, do vaqueiro e da feira livre.
 

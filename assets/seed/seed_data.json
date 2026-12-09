@@ -358,7 +358,6 @@
   "description": "Artigos esportivos, calçados e vestuário",
   "logoUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuDnjSgxndPI3f8uzXKZCOBl0HvNEITc84TShac_BlJtbVin6BVtR7aEA0_Q9ertprv2BJyQZ28r9QIQR_AF29QfgFozVuD2JIxGVTyAFKdLCPCZSsjuXb2Tw9f08Uogjym36UVPbu9y4rhSDi8yW9GJkcwwBe7oPGgFKZvOyZKIpxGnCzHidtMqB36RWAOwswLxqepDuzPxY0yrKDm9ksBdAdvKnNfk3aALmUW8Hkew656lMabnQyOl9g",
   "bannerUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuDMHPi8KVl_9xEm64whXKuaWj6Kx3D164NbdVF9GktzD4itynUNL6UkeuiFDbV4xVUHyIP-O8JdnTdvRHxaVZf4pqP4CnzlkR1HZc9CXxA5xwGcHyJjk60lVLIZNHDyCQKRAoziZdjCN9-Asqp-fKkH_ibVoNXD2W9Z4oiqUG04wYefRo5dsQcF5oAdIIoE7XMWzD54UJv1yK51qZpf15uFRxiDAcH0xD6ZP7oCqHYqi_m5veHKTOQHmw",
-  "whatsapp": null,
   "address": {
    "label": "Casa",
    "street": "Rua Marechal Deodoro",
@@ -404,18 +403,22 @@
   "latitude": -12.2572,
   "longitude": -38.9597
  },
+ "stores/esporte-cia/private/legal": {
+  "documentType": "cnpj",
+  "document": "15881399000134",
+  "updatedAt": "__now__"
+ },
  "stores/king-modas": {
   "ownerId": "demo",
   "name": "King Modas",
   "description": "Vestuário masculino e feminino",
   "logoUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuCUAcdvsWARKwyGJ8QpkJNkF9npnJWSLuxLO-aZI-ateYkkokf1Cb-AAFg6XFG0Dso9PwsNHVjpYGvRN1kPPavbhdDoKxRxoCz93tDcFRcZ3p-wGq9GgtHXZllE1XDlTWY5hYysvPoIFJlvZqXmXzXb5BI-YgMAA2m4VqPL18GTLN9TjYkq8eNTlJaH2sZEmmRcTNdtHxEiDOw0yXsCczZCF_i1rY5o0DE2bz5Nik6OCQkWXbeT-AQyyg",
   "bannerUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuBanmjxuKVljbq31GqZmNFSZmz1-UIHM3_OVM1oGbpBi1qBy6yvDOZMMkShC3DQORqzVqhp11Fv0eiBi3QfFimp_BKdCihkMuOa42RROuw_Gdstx23PmpmMzLFnxpcSEue5jyhJZ6eBrbIGSqNJFCt9c4ofjp3IQ0LrgUzASm-ASpzb-Shwn4JAoJUO-HcATUKeqF-_wU9E5ojgLe1DojwOaWg-OV6N2wnTLKEa2Q_ke2uc3cTSNpvvGg",
-  "whatsapp": null,
   "address": {
    "label": "Casa",
    "street": "Av. Getúlio Vargas",
    "number": "880",
-   "neighborhood": "Getúlio Vargas",
+   "neighborhood": "Centro",
    "complement": null,
    "reference": null,
    "city": "Feira de Santana",
@@ -437,7 +440,7 @@
   "createdAt": "__now__",
   "initials": "KM",
   "segment": "Vestuário masculino e feminino",
-  "neighborhood": "Getúlio Vargas",
+  "neighborhood": "Centro",
   "openLabel": "Aberto até às 18h30",
   "closesAt": "18:30",
   "logoBadge": null,
@@ -454,18 +457,22 @@
   "latitude": -12.2631,
   "longitude": -38.964
  },
+ "stores/king-modas/private/legal": {
+  "documentType": "cnpj",
+  "document": "86987973000181",
+  "updatedAt": "__now__"
+ },
  "stores/tech-cell": {
   "ownerId": "demo",
   "name": "Tech Cell Acessórios",
   "description": "Smartphones, cabos e assistência rápida",
   "logoUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuCc_lIJ976gdNOUS60J4Pu3jOYR8bi6SHi8CkRAtrUhEQSU6RmVTfaNk3C4WsclJLNTYboI063aZEH3a1Zu7viiOhSKIDjOEPqeokQR4EdLj3YPg8B7s4nP9LHztYHrUoa5oN5kYXUXCsQNoIvATYPcouZINntNt8MIOUapF0FI0FEUAbkbjGCcrvc2SnglBKcD4rhwHECsyPhF5gQWqYyJBRDrqccIwdtHUHp-58hvSK67Pcg7BQmoag",
   "bannerUrl": null,
-  "whatsapp": null,
   "address": {
    "label": "Casa",
    "street": "Rua Kalilândia",
    "number": "35",
-   "neighborhood": "Kalilândia",
+   "neighborhood": "Centro",
    "complement": null,
    "reference": null,
    "city": "Feira de Santana",
@@ -487,7 +494,7 @@
   "createdAt": "__now__",
   "initials": "TC",
   "segment": "Smartphones, cabos e assistência rápida",
-  "neighborhood": "Kalilândia",
+  "neighborhood": "Centro • Kalilândia",
   "openLabel": "Aberto até às 18h",
   "closesAt": "18:00",
   "logoBadge": null,
@@ -504,13 +511,17 @@
   "latitude": -12.2545,
   "longitude": -38.9486
  },
+ "stores/tech-cell/private/legal": {
+  "documentType": "cnpj",
+  "document": "09114170000171",
+  "updatedAt": "__now__"
+ },
  "stores/pe-no-chao": {
   "ownerId": "demo",
   "name": "Pé no Chão Calçados",
   "description": "Calçados Femininos",
   "logoUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuBjlawaR8-bNMYmazNjwqzIzlP0MUgDOhDhg_QvyMg-3BPu2Et6VnYf6E0QwZMQyZ06Re5usCu7dCl81GP_7rtUXcgNAPjABwVoJNpkSZfI6ILf6B2YyexzCRcH5spk7GnHJzDG4ivpw4_t5l_Q5QVisHs4c7SOG5Z0PTIbn8cKwMjv7RPDcbxCsp-FOQWc9tzRg5dVc6Ky0W9f9yF4xYvty2HeXAZMtSKT6deL8izOtd7S8QjoaJmhmg",
   "bannerUrl": null,
-  "whatsapp": null,
   "address": {
    "label": "Casa",
    "street": "Rua Marechal Deodoro",
@@ -555,13 +566,17 @@
   "latitude": -12.2575,
   "longitude": -38.9593
  },
+ "stores/pe-no-chao/private/legal": {
+  "documentType": "cnpj",
+  "document": "75364556000166",
+  "updatedAt": "__now__"
+ },
  "stores/feiraguai-imports": {
   "ownerId": "demo",
   "name": "Feiraguai Imports Box 42",
   "description": "Eletrônicos & Smartwatches",
   "logoUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuAByl5aKjJFactgPzvBxI-bvBTCypg1FUsPXjZ6yMjodYdd9UL0SWR4mkZoVy_x8sNcC0MVyyl8iqsaiFM9NFYQF7qmjWs3Esz0ktpm5FT49T8bjPXKRM1-3Png5_t0496uy_Gi4qMoEATr3-scESSRBqpXaw1egbU8Sd7a8dQq2bseJXXLbh8msKnR7t2aEQgOLR9ElCElmO1zH3p6kv2WIb3rmtE0O2xx1-Dm4REviF03sxIpyYIYWw",
   "bannerUrl": null,
-  "whatsapp": null,
   "address": null,
   "categoryIds": [
    "eletronicos",
@@ -578,7 +593,7 @@
   "createdAt": "__now__",
   "initials": "FI",
   "segment": "Acessórios & Variedades",
-  "neighborhood": "Feiraguai",
+  "neighborhood": "Centro • Feiraguai",
   "openLabel": "Aberto agora",
   "closesAt": null,
   "logoBadge": "BOX 42",
@@ -595,13 +610,17 @@
   "latitude": -12.2566,
   "longitude": -38.9581
  },
+ "stores/feiraguai-imports/private/legal": {
+  "documentType": "cnpj",
+  "document": "81518844000120",
+  "updatedAt": "__now__"
+ },
  "stores/alfa-eletronicos": {
   "ownerId": "demo",
   "name": "Alfa Eletrônicos & Games",
   "description": "Acessórios de Celular & Controles",
   "logoUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuA_gceIvkvpmLYY0q2WVWQt-UehuEEJ7lGueDYyu76cBJrAaefOujPhuD1k5mubs994YqkQLbm16O7S41fKsYxWPyaoLT0kRr32PoavXPQEPLqOajgbiqSVzdxVQaICUS5q62CwAa2H5CYAThxKrD8eTo1x1lRF7obBK8sONexREXfb5_kfgIBIDPwHyDyo4FuxECazqbCGmOIZsP5YVyCLKRoyg3132Cql8Cc80Z1JwuhVJl4-ZJW8aw",
   "bannerUrl": null,
-  "whatsapp": null,
   "address": null,
   "categoryIds": [
    "eletronicos"
@@ -617,7 +636,7 @@
   "createdAt": "__now__",
   "initials": "AE",
   "segment": "Acessórios de Celular & Controles",
-  "neighborhood": "Feiraguai",
+  "neighborhood": "Centro • Feiraguai",
   "openLabel": "Aberto agora",
   "closesAt": null,
   "logoBadge": null,
@@ -634,13 +653,17 @@
   "latitude": -12.2568,
   "longitude": -38.9579
  },
+ "stores/alfa-eletronicos/private/legal": {
+  "documentType": "cnpj",
+  "document": "72940557000113",
+  "updatedAt": "__now__"
+ },
  "stores/bahia-tenis": {
   "ownerId": "demo",
   "name": "Bahia Tênis Multimarcas",
   "description": "Calçados & Streetwear",
   "logoUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuDfL3rZcmhD7NSmyQ1LaTtqFIkt5C5bVVGBR9Rfhmw4rAhyUuwHRwwn2eNsug6RJwVOmVZE_fFHAzpdrZk9_MLjVkmDsRIcPceUWwVlpyj4v6ry0xeW07Xp-7ZY91C4BWvD050oOrL1ez9pHJNir0rKfk20zOkKf-HEElqih-UZPT03K97-nu7V6hZP0MSRFarTAabJyZvtyOyKTNm-W1hN__ow9UeSg-VSZnVBg_-08KFG9T4HiGfJWw",
   "bannerUrl": null,
-  "whatsapp": null,
   "address": null,
   "categoryIds": [
    "moda",
@@ -657,7 +680,7 @@
   "createdAt": "__now__",
   "initials": "BT",
   "segment": "Calçados & Streetwear",
-  "neighborhood": "Feiraguai",
+  "neighborhood": "Centro • Feiraguai",
   "openLabel": "Aberto agora",
   "closesAt": null,
   "logoBadge": null,
@@ -673,6 +696,11 @@
   "verified": false,
   "latitude": -12.2564,
   "longitude": -38.9583
+ },
+ "stores/bahia-tenis/private/legal": {
+  "documentType": "cnpj",
+  "document": "61698716000107",
+  "updatedAt": "__now__"
  },
  "products/air-force-1": {
   "storeId": "esporte-cia",
@@ -1392,7 +1420,6 @@
   "categoriesCover": {
    "badge": "FEIRA DE SANTANA COMÉRCIO",
    "imageUrl": "https://lh3.googleusercontent.com/aida-public/AB6AXuB5hAIRm6a2Xjha8LI-i2-sWcPi4c_7dTTuRh9nK3fmtKuL5gpnZ0uZYJi3doyef0nQNmxMuxkerQXIZ3JtT-5vvluzmEUrJ_aOuS7OQ1-bd_nSoLwAg1KYNF8z8IeIxnMubMV9fwnWEX3u1hsGFcyApalNHQ5yBhNOyY2__j4983QqQRaVIUi2WT5dUcJAXrFqGIwj2g2FIT0Pn9btMxPDPlmb9B8zXUtJdDGbcuH0vbjuLR5pSFsYkA"
-  },
-  "supportWhatsapp": null
+  }
  }
 }

@@ -41,7 +41,7 @@ flowchart LR
     S -- "login / cadastro" --> AUTH
     S -- "leitura em tempo real + escrita" --> RULES
     App -- "GPS (geolocator)" --> GPS["Localização do aparelho"]
-    App -- "url_launcher" --> EXT["WhatsApp / Mapas"]
+    App -- "url_launcher" --> EXT["Mapas"]
     RULES --> FS
     CF -. "gatilhos: estoque, notificações" .-> FS
     CF -. envia .-> FCM

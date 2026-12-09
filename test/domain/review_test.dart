@@ -38,12 +38,10 @@ void main() {
   test('HomeConfig lê o documento app_config/home', () {
     final config = HomeConfig.fromMap({
       'heroBanner': {'title': 'Compre local', 'imageUrl': 'https://x/y.jpg'},
-      'supportWhatsapp': '75999990000',
     });
     expect(config.heroBanner.title, 'Compre local');
     expect(config.heroBanner.subtitle, isNull);
     expect(config.categoriesCover.imageUrl, isNull);
-    expect(config.supportWhatsapp, '75999990000');
   });
 
   test('MediaRepository reconhece fotos enviadas pelo app', () {
@@ -68,6 +66,16 @@ void main() {
     expect((out['c'] as List).first, now.subtract(const Duration(days: 1)));
     expect((out['c'] as List).last, 'texto');
     expect((out['d'] as Map)['e'], 3);
+  });
+
+  test('SeedRepository mantém o dono atual da loja', () {
+    final loja = <String, dynamic>{'ownerId': 'demo', 'name': 'King Modas'};
+    SeedRepository.keepOwner(loja, 'uid-do-lojista');
+    expect(loja['ownerId'], 'uid-do-lojista');
+
+    final nova = <String, dynamic>{'ownerId': 'demo'};
+    SeedRepository.keepOwner(nova, null);
+    expect(nova['ownerId'], 'demo');
   });
 
   group('textos de entrega da loja', () {

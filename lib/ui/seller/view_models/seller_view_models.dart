@@ -128,7 +128,6 @@ class StoreForm {
     required this.name,
     required this.segment,
     required this.description,
-    required this.whatsapp,
     required this.street,
     required this.number,
     required this.neighborhood,
@@ -137,7 +136,6 @@ class StoreForm {
     required this.offersPickup,
     required this.deliveryFee,
     required this.minOrder,
-    required this.documentType,
     required this.document,
     this.isOpen = true,
     this.hubId,
@@ -148,7 +146,6 @@ class StoreForm {
   final String name;
   final String segment;
   final String description;
-  final String whatsapp;
   final String street;
   final String number;
   final String neighborhood;
@@ -161,9 +158,11 @@ class StoreForm {
   final String minOrder;
   final bool isOpen;
 
-  /// CNPJ ou CPF da loja (obrigatório; fica na área privada).
-  final StoreDocumentType documentType;
+  /// CPF ou CNPJ da loja, como foi digitado (obrigatório; fica na área
+  /// privada). O tipo é descoberto pelo conteúdo, ver [StoreLegal.fromInput].
   final String document;
+
+  StoreDocumentType get documentType => StoreDocumentType.detect(document);
 
   /// Polo comercial escolhido (`null` = nenhum).
   final String? hubId;
@@ -173,8 +172,7 @@ class StoreForm {
   final double? latitude;
   final double? longitude;
 
-  StoreLegal get legal =>
-      StoreLegal(documentType: documentType, document: onlyDigits(document));
+  StoreLegal get legal => StoreLegal.fromInput(document);
 }
 
 /// Valida o formulário e devolve a mensagem do primeiro erro.
@@ -183,8 +181,12 @@ String? validateStoreForm(StoreForm form) {
   if (form.categoryIds.isEmpty || form.segment.trim().isEmpty) {
     return 'Escolha o que a loja vende (pelo menos uma opção).';
   }
-  if (onlyDigits(form.document).isEmpty) {
-    return 'Informe o ${form.documentType.label} da loja.';
+  if (normalizeDocument(form.document).isEmpty) {
+    return 'Informe o CPF ou o CNPJ da loja.';
+  }
+  if (!isDocumentComplete(form.document)) {
+    return 'Documento incompleto: o CPF tem 11 números e o CNPJ, 14 '
+        'caracteres.';
   }
   if (!form.legal.isValid) {
     return '${form.documentType.label} inválido. Confira os números.';
@@ -194,10 +196,6 @@ String? validateStoreForm(StoreForm form) {
   }
   if (form.street.trim().isEmpty || form.neighborhood.trim().isEmpty) {
     return 'Informe rua e bairro da loja.';
-  }
-  final digits = form.whatsapp.replaceAll(RegExp(r'\D'), '');
-  if (digits.isNotEmpty && (digits.length < 10 || digits.length > 11)) {
-    return 'WhatsApp deve ter DDD + número.';
   }
   if (form.deliveryFee.trim().isNotEmpty &&
       parseCents(form.deliveryFee) == null) {
@@ -211,7 +209,6 @@ String? validateStoreForm(StoreForm form) {
 
 /// Converte o formulário na loja (mantendo os campos de [base]).
 Store storeFromForm(StoreForm form, {Store? base, String ownerId = ''}) {
-  final digits = form.whatsapp.replaceAll(RegExp(r'\D'), '');
   final address = Address(
     label: 'Loja',
     street: form.street.trim(),
@@ -223,7 +220,6 @@ Store storeFromForm(StoreForm form, {Store? base, String ownerId = ''}) {
   return store.copyWith(
     name: form.name.trim(),
     description: form.description.trim(),
-    whatsapp: digits.isEmpty ? null : digits,
     address: address,
     categoryIds: form.categoryIds,
     offersDelivery: form.offersDelivery,

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../data/providers.dart';
 import '../../../domain/models/listings.dart';
 import '../../../domain/models/review.dart';
 import '../../../domain/models/store.dart';
@@ -51,6 +52,9 @@ class StoreScreen extends ConsumerWidget {
     final following = ref.watch(
       favoritesViewModelProvider.select((f) => f.isStore(store.id)),
     );
+    final isOwner =
+        ref.watch(authStateProvider.select((s) => s.value?.uid)) ==
+        store.store.ownerId;
 
     return Scaffold(
       appBar: appBar,
@@ -65,18 +69,19 @@ class StoreScreen extends ConsumerWidget {
             padding: AppSpacing.horizontal,
             child: Row(
               children: [
+                // Chat dentro do app com a loja.
+                // Visitante: a rota pede login e volta para a conversa.
+                // Dono da loja: abre as conversas dos clientes.
                 Expanded(
                   child: PillButton(
-                    label: 'Chamar no WhatsApp',
-                    icon: Icons.chat_outlined,
+                    label: isOwner ? 'Ver conversas' : 'Conversar',
+                    icon: Icons.chat_bubble_outline,
                     height: 48,
                     radius: AppSpacing.radiusMd,
                     style: AppText.labelLg,
-                    onPressed: () => openWhatsApp(
-                      context,
-                      store.store.whatsapp,
-                      message: 'Olá! Vi a ${store.name} no FeiraOn.',
-                    ),
+                    onPressed: () => isOwner
+                        ? context.go(Routes.chat)
+                        : context.push(Routes.chatWithStore(store.id)),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),

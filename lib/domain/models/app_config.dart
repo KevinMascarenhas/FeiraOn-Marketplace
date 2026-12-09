@@ -38,24 +38,18 @@ class HomeConfig {
   const HomeConfig({
     this.heroBanner = const BannerContent(),
     this.categoriesCover = const BannerContent(),
-    this.supportWhatsapp,
   });
 
   final BannerContent heroBanner;
   final BannerContent categoriesCover;
 
-  /// WhatsApp do suporte do FeiraOn (só dígitos, com DDD).
-  final String? supportWhatsapp;
-
   factory HomeConfig.fromMap(Map<String, dynamic> map) => HomeConfig(
     heroBanner: BannerContent.fromMap(map['heroBanner']),
     categoriesCover: BannerContent.fromMap(map['categoriesCover']),
-    supportWhatsapp: map['supportWhatsapp'] as String?,
   );
 
   Map<String, dynamic> toMap() => {
     'heroBanner': heroBanner.toMap(),
     'categoriesCover': categoriesCover.toMap(),
-    'supportWhatsapp': supportWhatsapp,
   };
 }

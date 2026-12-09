@@ -24,7 +24,6 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _whatsappController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
@@ -35,7 +34,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _whatsappController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -69,7 +67,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         .signUp(
           name: _nameController.text,
           email: _emailController.text,
-          whatsapp: _whatsappController.text,
           password: _passwordController.text,
           confirmPassword: _confirmPasswordController.text,
         );
@@ -184,23 +181,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
                     ),
-                    if (!isSignIn) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      const _FieldLabel(label: 'WhatsApp', optional: true),
-                      const SizedBox(height: AppSpacing.xs),
-                      TextField(
-                        key: const Key('auth_whatsapp_field'),
-                        controller: _whatsappController,
-                        enabled: !authState.isLoading,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.telephoneNumber],
-                        decoration: const InputDecoration(
-                          hintText: '(75) 99999-9999',
-                          prefixIcon: Icon(Icons.phone_outlined),
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: AppSpacing.md),
                     const _FieldLabel(label: 'Senha'),
                     const SizedBox(height: AppSpacing.xs),
@@ -495,27 +475,15 @@ class _TabOption extends StatelessWidget {
 }
 
 class _FieldLabel extends StatelessWidget {
-  const _FieldLabel({required this.label, this.optional = false});
+  const _FieldLabel({required this.label});
 
   final String label;
-  final bool optional;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          label,
-          style: AppText.labelLg.copyWith(color: AppColors.onSurface),
-        ),
-        if (optional) ...[
-          const SizedBox(width: AppSpacing.xs),
-          Text(
-            '(opcional)',
-            style: AppText.bodySm.copyWith(color: AppColors.textSecondary),
-          ),
-        ],
-      ],
+    return Text(
+      label,
+      style: AppText.labelLg.copyWith(color: AppColors.onSurface),
     );
   }
 }

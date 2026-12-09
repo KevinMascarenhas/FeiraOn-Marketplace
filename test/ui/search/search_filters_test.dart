@@ -3,6 +3,7 @@ import 'package:feiraon/data/repositories/catalog_repository.dart';
 import 'package:feiraon/domain/models/coordinates.dart';
 import 'package:feiraon/domain/models/review.dart';
 import 'package:feiraon/ui/search/view_models/search_view_model.dart';
+import 'package:feiraon/ui/stores/view_models/stores_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Catálogo pequeno montado direto dos mapas do Firestore.
@@ -195,6 +196,68 @@ void main() {
       });
       expect(p.rating, 0);
       expect(p.reviewCount, 0);
+    });
+  });
+
+  group('filtros da aba Lojas', () {
+    List<String> ids(
+      SearchFilters filters, {
+      String query = '',
+      String? categoryId,
+    }) => filterStoreList(
+      catalog,
+      query: query,
+      categoryId: categoryId,
+      filters: filters,
+    ).map((s) => s.id).toList();
+
+    test('sem filtros mostra todas as lojas', () {
+      expect(ids(const SearchFilters()), unorderedEquals(['king', 'tech', 'nova']));
+    });
+
+    test('filtro de bairro vale para a busca da aba', () {
+      const centro = SearchFilters(districts: {'centro'});
+      expect(ids(centro), ['nova']);
+      expect(ids(centro, query: 'king'), isEmpty);
+    });
+
+    test('filtros se somam ao segmento escolhido nos chips', () {
+      const nota4 = SearchFilters(minRating: 4);
+      expect(ids(nota4, categoryId: 'moda'), ['king']);
+      expect(ids(nota4, categoryId: 'eletronicos'), isEmpty);
+    });
+  });
+
+  group('escala de preço', () {
+    final scale = PriceScale.forCatalog(25000); // catálogo até R$ 250
+
+    test('vai de R\$ 0 a pelo menos R\$ 5.000, em passos crescentes', () {
+      expect(scale.stopsCents.first, 0);
+      expect(scale.stopsCents.last, 500000);
+      expect(scale.stopsCents, contains(1000)); // R$ 10
+      expect(scale.stopsCents, contains(25000)); // atalho "Até R$ 250"
+      expect(scale.stopsCents, contains(150000)); // R$ 1.500
+      expect(scale.stopsCents, isNot(contains(1500))); // R$ 15 não é ponto
+    });
+
+    test('cresce até cobrir o produto mais caro', () {
+      final big = PriceScale.forCatalog(1250000); // R$ 12.500
+      expect(big.stopsCents.last, 1300000);
+    });
+
+    test('pontas da barra desligam o filtro', () {
+      expect(scale.minCentsAt(0), isNull);
+      expect(scale.maxCentsAt(scale.lastIndex), isNull);
+      expect(scale.indexOfMin(null), 0);
+      expect(scale.indexOfMax(null), scale.lastIndex);
+    });
+
+    test('preço do filtro volta para o ponto certo da barra', () {
+      final i = scale.indexOfMax(SearchFilters.quickMaxPriceCents);
+      expect(scale.maxCentsAt(i), SearchFilters.quickMaxPriceCents);
+      // Fora dos pontos: mínimo arredonda para baixo, máximo para cima.
+      expect(scale.priceAt(scale.indexOfMin(1234)), 1000);
+      expect(scale.priceAt(scale.indexOfMax(1234)), 2000);
     });
   });
 

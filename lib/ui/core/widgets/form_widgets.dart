@@ -59,6 +59,11 @@ class AppTextField extends StatelessWidget {
     this.textCapitalization = TextCapitalization.sentences,
     this.onChanged,
     this.enabled = true,
+    this.helperText,
+    this.errorText,
+    this.suffixIcon,
+    this.readOnly = false,
+    this.onTap,
     super.key,
   });
 
@@ -73,6 +78,18 @@ class AppTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final bool enabled;
 
+  /// Texto pequeno abaixo do campo (dica ou confirmação).
+  final String? helperText;
+
+  /// Erro abaixo do campo (borda vermelha). Tem prioridade sobre
+  /// [helperText].
+  final String? errorText;
+  final Widget? suffixIcon;
+
+  /// Campo só de escolha (ex.: bairro): não abre o teclado e chama [onTap].
+  final bool readOnly;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -83,6 +100,8 @@ class AppTextField extends StatelessWidget {
         inputFormatters: inputFormatters,
         maxLines: maxLines,
         enabled: enabled,
+        readOnly: readOnly,
+        onTap: onTap,
         onChanged: onChanged,
         textCapitalization: textCapitalization,
         style: AppText.bodyMd,
@@ -90,6 +109,11 @@ class AppTextField extends StatelessWidget {
           labelText: label,
           hintText: hint,
           prefixText: prefixText,
+          helperText: helperText,
+          helperMaxLines: 2,
+          errorText: errorText,
+          errorMaxLines: 2,
+          suffixIcon: suffixIcon,
           isDense: true,
           filled: true,
           fillColor: AppColors.surfacePage,

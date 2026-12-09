@@ -19,7 +19,7 @@ Relacionados: [Entidades e Dados](entidades-e-dados.md) · [System Design](syste
 | Banco de dados | **Cloud Firestore** | `cloud_firestore` ^6.0.1 | NoSQL em tempo real, região `southamerica-east1` (projeto `feira-on-project`) |
 | Fotos | Firestore (`media/`) + `image_picker` | ^1.1.2 | Foto reduzida e gravada em base64 (o plano Spark não inclui o Cloud Storage, ver ADR-09) |
 | Localização | `geolocator` | ^14.0.2 | "Lojas próximas" e posição da loja no cadastro |
-| Links externos | `url_launcher` | ^6.3.1 | WhatsApp das lojas e do suporte, mapa |
+| Links externos | `url_launcher` | ^6.3.1 | Mapa (abrir o endereço no app de mapas) |
 | UI | Material 3, `google_fonts` (Plus Jakarta Sans), `cached_network_image` | — | Tema verde e vermelho (bandeira de Feira de Santana) |
 | Formatação | `intl` | — | Moeda R$ e datas em pt-BR |
 | Qualidade | `flutter_lints` + `analysis_options.yaml` | ^6.0.0 | Padronização do código |
@@ -63,9 +63,10 @@ ref.read(cartViewModelProvider.notifier).add(product);      // chama ação
 | `/` | Início (aba) | não |
 | `/categorias` | Categorias (aba) | não |
 | `/lojas` | Lojas e polos (aba) | não |
-| `/favoritos` | Favoritos (aba) | não |
-| `/pedidos` | Meus pedidos (aba) | não (visitante vê um convite para entrar) |
+| `/chat` | Chat: conversas com as lojas e, para o lojista, da loja (aba) | não (visitante vê um convite para entrar) |
 | `/perfil` | Perfil (aba) | não |
+| `/perfil/favoritos` | Favoritos (dentro da aba Perfil) | não |
+| `/perfil/pedidos` | Meus pedidos (dentro da aba Perfil) | não (visitante vê um convite para entrar) |
 | `/buscar?q=&categoria=&aba=lojas` | Busca de produtos e lojas | não |
 | `/produto/:id` | Detalhe do produto | não |
 | `/loja/:id` | Página da loja | não |
@@ -75,16 +76,17 @@ ref.read(cartViewModelProvider.notifier).add(product);      // chama ação
 | `/notificacoes` | Notificações | não (visitante vê um convite para entrar) |
 | `/login?from=` | Entrar / Criar conta | — |
 | `/checkout` | Finalizar compra | **sim** |
+| `/conversa/:id`, `/conversa/loja/:storeId` | Conversa cliente-loja | **sim** |
 | `/perfil/editar`, `/perfil/enderecos`, `/perfil/enderecos/novo`, `/perfil/enderecos/editar` | Perfil e endereços | **sim** |
 | `/vendedor`, `/vendedor/cadastro`, `/vendedor/loja`, `/vendedor/produtos…`, `/vendedor/pedidos`, `/vendedor/ofertas…` | Área do lojista | **sim** |
 
-As abas usam `StatefulShellRoute.indexedStack` (cada aba mantém sua pilha e rolagem). No celular elas ficam numa barra inferior; no computador, num menu lateral (ADR-10).
+As abas usam `StatefulShellRoute.indexedStack` (cada aba mantém sua pilha e rolagem): Início, Categorias, Lojas, Chat e Perfil. Favoritos e Pedidos são rotas filhas do Perfil, então abrem com a barra visível e o Perfil marcado. No celular elas ficam numa barra inferior; no computador, num menu lateral (ADR-10).
 
 ### ADR-04 — Login opcional (só quando precisa)
 **Decisão de produto:** o usuário navega, busca, favorita e monta o carrinho **sem conta**. O login só é pedido para finalizar a compra, mexer no perfil ou usar a área do lojista.
 
 **Como funciona:**
-1. Rotas protegidas ficam em `Routes.protected` (`/checkout`, `/perfil/…` e `/vendedor…`).
+1. Rotas protegidas ficam em `Routes.protected` (`/checkout`, `/perfil/editar`, `/perfil/enderecos…` e `/vendedor…`).
 2. O `redirect` do go_router manda o visitante para `/login?from=<rota>`.
 3. O router escuta o login (`refreshListenable` + `authStateProvider`); quando ele acontece, volta para o `from`.
 4. O carrinho fica no estado do app (não no Firestore), então nada se perde no caminho. Favoritos do visitante vão para a conta ao entrar.
@@ -115,7 +117,7 @@ O carrinho aceita produtos de várias lojas; no checkout ele é dividido e gera 
 | `AppColors.statusAlert` | `#D7263D` | Descontos e favoritos |
 | Fonte | Plus Jakarta Sans | Todo o app (`AppText`) |
 
-O `design.md` ("Princesa do Sertão") é a referência conceitual da identidade; os valores que valem no app são os de `app_colors.dart`. A marca fica em `lib/ui/core/widgets/feiraon_logo.dart`: `FeiraOnLogo` (símbolo + "Feira" verde e "On" vermelho) e `FeiraOnMark` (o símbolo da caixa d'água com o topo listrado de verde e vermelho, como o toldo de uma barraca de feira, desenhado em código). O SVG e o ícone em 512 px ficam em `assets/branding/`; os ícones do Android (com ícone adaptativo e monocromático) e da web foram gerados a partir dele.
+O `design.md` ("Princesa do Sertão") é a referência conceitual da identidade; os valores que valem no app são os de `app_colors.dart`. A marca fica em `lib/ui/core/widgets/feiraon_logo.dart`: `FeiraOnLogo` (símbolo + "Feira" verde e "On" vermelho) e `FeiraOnMark` (a arte do logo, `assets/branding/feiraon_logo.png`, com cantos arredondados). Os ícones do Android (adaptativo) e da web e a imagem do splash foram gerados a partir dessa arte; o ícone monocromático do Android continua sendo o símbolo antigo em vetor (`assets/branding/feiraon_mark.svg`).
 
 ### ADR-09 — Fotos sem Cloud Storage (plano Spark)
 **Decisão:** o Cloud Storage exige o plano Blaze (com cartão). No Spark, o app reduz a foto e grava em base64 em `media/{id}` (até ~700 KB); produtos e perfis guardam o endereço `media:<id>`, que o `NetImage` sabe abrir. Links `https://` também funcionam.
@@ -124,10 +126,10 @@ O `design.md` ("Princesa do Sertão") é a referência conceitual da identidade;
 ### ADR-10 — Layout responsivo (web no computador)
 **Decisão:** o mesmo código atende celular e computador, mudando o layout pela largura.
 
-- `WideScreenFrame` (no `builder` do `MaterialApp`) mantém o app numa coluna central de até 1200 px (`WideScreenFrame.appWidth`) e ajusta o `MediaQuery` para as telas verem só a coluna.
+- O app ocupa a **tela toda** no computador, sem faixas vazias nas laterais (`WideScreenFrame.appWidth` sem limite; até dez/2026 era uma coluna de 1200 px). O `WideScreenFrame` fica no `builder` do `MaterialApp`.
 - A partir de 840 px (`WideScreenFrame.wideLayout`, teste com `WideScreenFrame.isWide(context)`), o `AppShell` troca a barra inferior por um menu lateral (`NavigationRail`).
 - **Grades** usam `SliverGridDelegateWithMaxCrossAxisExtent` com `AppSpacing.gridTileMaxWidth` (220 px): 2 colunas no celular, 4 ou 5 no computador. Não use `crossAxisCount` fixo.
-- **Telas de formulário e de leitura** (login, carrinho, checkout, produto, avaliações, notificações, perfil, endereços e formulários do lojista) ficam numa coluna de 720 px (`WideScreenFrame.readingWidth`): o router envolve essas rotas com `_narrow(...)`. Tela nova desse tipo: envolva a rota com `_narrow`.
+- **Telas de formulário e de leitura** (login, carrinho, checkout, produto, avaliações, notificações, perfil, endereços e formulários do lojista) têm o conteúdo numa coluna de 720 px (`WideScreenFrame.readingWidth`), mas o fundo e a barra superior (branca com as faixas da bandeira) vão de ponta a ponta: o router envolve essas rotas com `_narrow(...)`, que recebe a cor de fundo da tela (`background`, padrão `AppColors.surface`; checkout e endereços usam `surfacePage`). Tela nova desse tipo: use a `AppTopBar` e envolva a rota com `_narrow`.
 - Imagens com proporção fixa ganham altura máxima no computador (ex.: a galeria do produto vai até 420 px).
 
 ### ADR-11 — Notificações dentro do app (sem push no MVP)
@@ -138,6 +140,11 @@ O `design.md` ("Princesa do Sertão") é a referência conceitual da identidade;
 
 - Contagens (lojas por categoria e por polo), notas (`ratingSum / ratingCount`) e distâncias são sempre **calculadas dos dados reais**; campos como `storeCount`, `distanceKm` ou `rating` gravados no banco são ignorados.
 - Banner da Home e capa de Categorias vêm de `app_config/home`. Com o banco vazio, as telas mostram estados vazios.
+
+### ADR-13 — Chat cliente-loja no Firestore, dentro do plano Spark
+**Contexto:** o cliente precisava falar com a loja sem sair do app (o WhatsApp saiu do app: página da loja, página do produto, Meus pedidos e suporte) e o projeto fica no plano gratuito Spark (sem Cloud Functions e sem Storage; 50 mil leituras e 20 mil gravações por dia).
+
+**Decisão:** uma conversa por par cliente-loja em `chats/{storeId}_{customerId}` (id fixo, sem query para achar), com o resumo (última mensagem e não lidas de cada lado) no próprio documento e as mensagens em `messages`. Enviar é 1 batch de 2 gravações; a caixa de entrada escuta só os resumos (30 conversas); a conversa escuta as 40 últimas mensagens; marcar como lida só grava quando há não lidas. Só texto, sem push: o aviso de mensagem nova é o selo da aba Chat. As regras conferem o dono da loja uma vez, na criação (`sellerId`), e depois só olham o documento da conversa. Detalhes em `docs/entidades-e-dados.md` (3.11.2).
 
 ---
 

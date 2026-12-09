@@ -21,7 +21,6 @@ class CategoriesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = ref.watch(visibleCategoriesProvider);
-    final viewModel = ref.read(categoriesViewModelProvider.notifier);
 
     return Scaffold(
       appBar: const AppTopBar(
@@ -31,7 +30,6 @@ class CategoriesScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: AppSpacing.lg),
         children: [
           _Header(
-            onSearch: viewModel.search,
             cover: ref.watch(homeConfigProvider).value?.categoriesCover ??
                 const BannerContent(),
           ),
@@ -41,7 +39,7 @@ class CategoriesScreen extends ConsumerWidget {
           Padding(
             padding: AppSpacing.horizontal,
             child: categories.isEmpty
-                ? const _EmptySearch()
+                ? const _NoCategories()
                 // Largura máxima por card: 3 colunas no celular e mais
                 // colunas em telas largas (web), sem cards gigantes.
                 : GridView(
@@ -67,12 +65,10 @@ class CategoriesScreen extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onSearch, required this.cover});
+  const _Header({required this.cover});
 
   /// Imagem de fundo do topo (`app_config/home.categoriesCover`).
   final BannerContent cover;
-
-  final ValueChanged<String> onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -130,13 +126,6 @@ class _Header extends StatelessWidget {
                         alpha: 0.9,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  SearchBox(
-                    hint: 'Buscar categoria ou segmento...',
-                    onChanged: onSearch,
-                    fillColor: AppColors.surfaceCard,
-                    shadow: AppShadows.sm,
                   ),
                 ],
               ),
@@ -199,8 +188,8 @@ class _CategoryCard extends StatelessWidget {
   }
 }
 
-class _EmptySearch extends StatelessWidget {
-  const _EmptySearch();
+class _NoCategories extends StatelessWidget {
+  const _NoCategories();
 
   @override
   Widget build(BuildContext context) {
@@ -216,17 +205,16 @@ class _EmptySearch extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: const Icon(
-              Icons.manage_search,
+              Icons.category_outlined,
               size: 32,
               color: AppColors.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
-          Text('Nenhuma categoria encontrada', style: AppText.headlineSm),
+          Text('Nenhuma categoria ainda', style: AppText.headlineSm),
           const SizedBox(height: 4),
           Text(
-            'Tente pesquisar por palavras como roupas, comida, eletrônicos ou '
-            'serviços em Feira.',
+            'As categorias aparecem aqui assim que forem cadastradas.',
             textAlign: TextAlign.center,
             style: AppText.bodySm.copyWith(color: AppColors.textSecondary),
           ),

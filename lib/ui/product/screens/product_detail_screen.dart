@@ -13,7 +13,6 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/app_icons.dart';
 import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/external_links.dart';
 import '../../core/widgets/listing_actions.dart';
 import '../../core/widgets/net_image.dart';
 import '../../core/widgets/ui_kit.dart';
@@ -181,9 +180,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  // Alerta de preço: avisa no sino quando baixar.
-                  PriceAlertChip(listing: listing),
-                  const SizedBox(height: AppSpacing.sm),
                   Wrap(
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
@@ -217,6 +213,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       foreground: AppColors.error,
                     ),
                   ],
+                  const SizedBox(height: AppSpacing.md),
+                  // Alerta de preço: botão grande, numa linha só dele.
+                  SizedBox(
+                    width: double.infinity,
+                    child: PriceAlertButton(listing: listing),
+                  ),
                 ],
               ),
             ),
@@ -280,13 +282,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         ],
       ),
       bottomNavigationBar: _BuyBar(
-        onWhatsApp: () => openWhatsApp(
-          context,
-          detail.store?.store.whatsapp,
-          message:
-              'Olá! Tenho interesse em ${listing.name} '
-              '(${formatPrice(listing.priceCents)}), que vi no FeiraOn.',
-        ),
+        // Chat dentro do app com a loja do produto (exige login).
+        onChat: () => context.push(Routes.chatWithStore(listing.storeId)),
         onBuy: product.inStock ? () => _buyNow(listing) : null,
       ),
     );
@@ -733,9 +730,9 @@ class _SafePurchaseCard extends StatelessWidget {
 }
 
 class _BuyBar extends StatelessWidget {
-  const _BuyBar({required this.onWhatsApp, required this.onBuy});
+  const _BuyBar({required this.onChat, required this.onBuy});
 
-  final VoidCallback onWhatsApp;
+  final VoidCallback onChat;
 
   /// `null` quando o produto está sem estoque.
   final VoidCallback? onBuy;
@@ -765,13 +762,13 @@ class _BuyBar extends StatelessWidget {
               Expanded(
                 flex: 10,
                 child: PillButton(
-                  label: 'WhatsApp',
-                  icon: Icons.chat,
+                  label: 'Conversar',
+                  icon: Icons.chat_bubble_outline,
                   height: 48,
                   background: AppColors.secondaryContainer,
                   foreground: AppColors.onSecondaryContainer,
                   style: AppText.labelLg,
-                  onPressed: onWhatsApp,
+                  onPressed: onChat,
                 ),
               ),
               const SizedBox(width: 10),

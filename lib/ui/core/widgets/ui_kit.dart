@@ -28,6 +28,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.showBack = false,
     this.showNotifications,
     this.avatarUrl,
+    this.showCart = true,
     super.key,
   });
 
@@ -38,6 +39,9 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showBack;
   final bool? showNotifications;
   final String? avatarUrl;
+
+  /// Atalho do carrinho (escondido na própria tela do carrinho).
+  final bool showCart;
 
   @override
   Size get preferredSize => const Size.fromHeight(64 + FeiraStripes.height);
@@ -109,7 +113,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
                           ],
                         ),
                       ),
-                      const _CartAction(),
+                      if (showCart) const _CartAction(),
                       if (notifications) const _NotificationsAction(),
                       // Foto do usuário logado (ícone padrão para visitantes).
                       Consumer(

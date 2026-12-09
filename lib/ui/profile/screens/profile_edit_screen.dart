@@ -117,7 +117,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                       textCapitalization: TextCapitalization.words,
                     ),
                     AppTextField(
-                      label: 'WhatsApp / telefone',
+                      label: 'Telefone',
                       hint: '(75) 99999-9999',
                       controller: _phone,
                       keyboardType: TextInputType.phone,

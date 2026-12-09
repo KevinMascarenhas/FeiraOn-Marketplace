@@ -23,7 +23,7 @@ Trabalho em grupo da disciplina de Desenvolvimento Mobile (faculdade).
 | Navegação | go_router |
 | Back-end | Firebase: Authentication (e-mail e senha) e Cloud Firestore (região `southamerica-east1`). Sem Cloud Storage: o projeto está no plano gratuito Spark |
 | UI | Material 3, Google Fonts (Plus Jakarta Sans), `cached_network_image` |
-| Aparelho | `geolocator` (GPS), `image_picker` (fotos), `url_launcher` (WhatsApp e mapa) |
+| Aparelho | `geolocator` (GPS), `image_picker` (fotos), `url_launcher` (mapa) |
 | Formatação | `intl` (moeda R$ e datas em pt-BR) |
 
 Não há API própria: o app fala direto com o Firebase, e a segurança fica nas Security Rules.
@@ -66,7 +66,7 @@ test/                         # espelha a estrutura de lib/
 docs/                         # documentação
 ```
 
-Funcionalidades em `lib/ui/`: `auth`, `home`, `categories`, `stores` (lojas e polos), `store`, `product`, `search`, `favorites`, `cart`, `checkout`, `orders`, `reviews`, `notifications`, `profile` e `seller` (área do lojista: painel, produtos, pedidos, ofertas e dados da loja).
+Funcionalidades em `lib/ui/`: `auth`, `home`, `categories`, `stores` (lojas e polos), `store`, `product`, `search`, `favorites`, `cart`, `checkout`, `orders`, `reviews`, `notifications`, `chat`, `profile` e `seller` (área do lojista: painel, produtos, pedidos, ofertas e dados da loja).
 
 ## Regras de arquitetura (MVVM)
 
@@ -86,7 +86,7 @@ Fluxo de dependência: **View → ViewModel → Repository → Service → Fireb
 
 ## Regras de negócio importantes
 
-- **Login opcional:** o visitante navega, busca, favorita e monta o carrinho sem conta. O login só é exigido nas rotas de `Routes.protected` (`/checkout`, `/perfil/...` e `/vendedor/...`). O `redirect` do go_router manda para `/login?from=<rota>` e volta depois do login. A aba `/pedidos` fica aberta e mostra um convite para entrar.
+- **Login opcional:** o visitante navega, busca, favorita e monta o carrinho sem conta. O login só é exigido nas rotas de `Routes.protected` (`/checkout`, `/perfil/editar`, `/perfil/enderecos...`, `/vendedor/...` e `/conversa/...`). O `redirect` do go_router manda para `/login?from=<rota>` e volta depois do login. `/perfil/favoritos` e `/perfil/pedidos` ficam abertas (Pedidos mostra um convite para entrar).
 - **Catálogo:** as telas leem o `CatalogRepository`, uma "foto" do catálogo que o `CatalogLoader` monta em tempo real a partir de `stores`, `products`, `offers`, `categories` e `hubs`. **Não há dado fixo no app:** banner da Home e capa de Categorias vêm de `app_config/home`; contagens, bairros, taxas e prazos são calculados dos dados. Busca e filtros rodam no app em cima dessa foto.
 - **Fotos (plano Spark, sem Storage):** o app reduz a foto e grava em base64 em `media/{id}`; produtos e perfil guardam `media:<id>`, que o `NetImage` sabe abrir. Links `https://` também funcionam.
 - **E-mail confirmado:** o cadastro dispara o link de confirmação do Firebase Auth. Checkout, cadastro de loja e área do lojista exigem e-mail confirmado (app e `firestore.rules`, via `request.auth.token.email_verified`).
@@ -106,6 +106,8 @@ Fluxo de dependência: **View → ViewModel → Repository → Service → Fireb
 - **Sem números inventados:** contagem de lojas por categoria e por polo, nota (de lojas, produtos e polos) e distância são sempre calculadas dos dados reais. Campos como `storeCount`, `distanceKm` ou `rating` gravados no banco são ignorados.
 - **Localização:** a loja marca a posição pelo GPS no cadastro (`latitude`/`longitude`); o usuário libera a dele em "Lojas próximas" (Início), que mostra só lojas a até 2 km. Pacote `geolocator`; a posição do usuário fica em `userPositionProvider` e o `catalogRepositoryProvider` calcula as distâncias.
 - **Categorias:** "O que você vende?" no cadastro da loja é a escolha entre as categorias do banco (`categories`); a primeira escolhida vira o ramo principal (`segment`).
+- **Chat cliente-loja:** `chats/{storeId}_{customerId}` (resumo da conversa) + `messages` (só texto, até 1000 caracteres). Só o cliente começa, pelo botão "Conversar" da página da loja; o lojista responde pela mesma aba Chat (lista única: conversas como cliente e da loja juntas, as da loja marcadas "Cliente da sua loja"). Feito para o plano Spark: enviar = 1 batch de 2 gravações, caixa de entrada lê só resumos (30), conversa escuta as 40 últimas mensagens, sem push nem fotos. Detalhes em `docs/entidades-e-dados.md` (3.11.2).
+- **Bairros:** a lista oficial dos 50 bairros de Feira de Santana (LC 018/2004 + LC 075/2013) fica fixa em `feiraDistricts` (`domain/models/feira_districts.dart`) — é a única lista fixa do app. O cadastro da loja escolhe o bairro dela (`showDistrictPicker`, sem texto livre) e o filtro "Bairro" da busca usa a mesma lista; a comparação ignora acento e maiúsculas (`sameDistrict`). Polos (Feiraguai etc.) não são bairros.
 
 ## Convenções de código
 
@@ -150,7 +152,7 @@ flutter run -d chrome          # web
 - Ofertas (`offers`): preço riscado nos cards, preço da oferta no carrinho e "Ofertas perto de você"
 - Favoritos salvos no Firestore
 - Notificações dentro do app (`users/{uid}/notifications`): pedido novo avisa a loja, mudança de status avisa o cliente, cancelamento avisa a loja. Sino com contador na barra superior e tela `/notificacoes` (também pelo Perfil)
-- Web no computador: coluna central de até 1200 px (`WideScreenFrame`); a partir de 840 px as abas viram menu lateral, as grades ganham mais colunas e formulários/telas de leitura ficam numa coluna de 720 px (`_narrow` no router)
+- Web no computador: o app ocupa a tela toda (`WideScreenFrame`); a partir de 840 px as abas viram menu lateral, as grades ganham mais colunas e formulários/telas de leitura têm o conteúdo numa coluna de 720 px, com fundo e barra superior de ponta a ponta (`_narrow` no router)
 - Logo novo (dez/2026): símbolo da caixa d'água com o topo listrado de verde e vermelho (`FeiraOnMark`), também no ícone do Android (adaptativo e monocromático), na splash do Android e nos ícones da web. Arquivos em `assets/branding/`
 - Produto sem avaliação mostra "Esse produto ainda não possui avaliações" (`RatingLabel.noProductReviews`), nunca uma nota sem avaliações por trás
 - Tela de avaliações com todas as avaliações, filtro de período (7 dias, 30 dias, 3 meses, 1 ano) e de nota
@@ -160,15 +162,16 @@ flutter run -d chrome          # web
 - Verificação de e-mail (link do Firebase Auth) exigida para comprar e vender
 - Avaliações de lojas **e produtos** (`stores/{id}/reviews`, `products/{id}/reviews`), uma por pedido entregue: seção na página do produto e na aba da loja, tela `/avaliacoes/:tipo/:id` com filtro por estrelas, e botão "Avaliar" para quem tem pedido entregue ainda sem avaliação. A nota exibida é sempre `ratingSum / ratingCount`
 - Busca de produtos **e lojas** (abas "Produtos" e "Lojas" em `/buscar`); categorias abrem a busca na aba "Lojas" (`?aba=lojas`)
-- Folha "Filtros" da busca: ordenação (inclusive "mais avaliados"), categoria, faixa de preço, nota mínima, quantidade de avaliações, distância, bairro, loja aberta/entrega/retirada, desconto/estoque. Lógica em funções puras (`SearchFilters`, `filterProducts`, `filterStores`) em `search_view_model.dart`
-- WhatsApp da loja, do suporte e mapa abrem fora do app (`url_launcher`)
+- Folha "Filtros" da busca: ordenação (inclusive "mais avaliados"), categoria, faixa de preço, nota mínima, quantidade de avaliações, distância, bairro, loja aberta/entrega/retirada, desconto/estoque. Lógica em funções puras (`SearchFilters`, `filterProducts`, `filterStores`) em `search_view_model.dart`. Faixa de preço em passos (`PriceScale`: até R$ 5.000+); bairro escolhido numa folha com busca
+- Chat cliente-loja dentro do app: aba Chat (entre Lojas e Perfil) com selo de não lidas, caixa de entrada única (cliente e loja juntos) e conversa em `/conversa/:id`. Depois de publicar os índices, o Firebase leva alguns minutos para criá-los: até lá o chat mostra "O chat ainda está sendo preparado no servidor"; botão "Conversar" na página da loja, na página do produto e em Meus pedidos ("Falar com Lojista"). O app não usa WhatsApp em nenhum lugar (removido em dez/2026)
+- Só o mapa abre fora do app (`url_launcher`)
 - `firestore.rules` e `firestore.indexes.json` publicados no console (nov/2026). `storage.rules` fica pronto para quando o projeto for para o plano Blaze
 - Seed em `assets/seed/seed_data.json`: Perfil > "Importar dados de demonstração" (só `role: admin`) ou `tools/seed/seed.py` (ver `tools/seed/README.md`)
 - Testes de ViewModels e regras de negócio em `test/`
 
 **Depois de atualizar o código das avaliações (nov/2026):** publique as regras novas (`firebase deploy --only firestore:rules`) e importe de novo os dados de demonstração. O seed não traz nenhuma avaliação: lojas e produtos começam com nota zerada ("Esse produto ainda não possui avaliações") e a importação apaga as avaliações antigas das lojas e produtos do seed. A nota do polo é a média das avaliações das lojas dele, calculada no app. Toda nota exibida vem de avaliações reais feitas depois de pedidos entregues.
 
-**Para popular o Firestore:** com uma conta `admin` (campo `role` em `users/{uid}`), toque em Perfil > "Importar dados de demonstração". O suporte usa o WhatsApp de `app_config/home.supportWhatsapp` (edite no console).
+**Para popular o Firestore:** com uma conta `admin` (campo `role` em `users/{uid}`), toque em Perfil > "Importar dados de demonstração".
 
 **Ainda não existe (fase 2):**
 - Notificações push (fora do app) e Cloud Functions (estoque automático)

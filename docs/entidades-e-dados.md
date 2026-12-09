@@ -138,6 +138,8 @@ offers/{offerId}
 media/{mediaId}
 app_config/home
 orders/{orderId}
+chats/{storeId}_{customerId}
+ └── messages/{messageId}      (subcoleção — mensagens do chat)
 ```
 
 **Por que `products` fica na raiz e não dentro de `stores`?**
@@ -154,7 +156,7 @@ O id do documento é o mesmo `uid` do Firebase Authentication. O documento só e
 |---|---|---|---|
 | `name` | string | sim | Nome completo |
 | `email` | string | sim | E-mail de login |
-| `phone` | string | não | WhatsApp para contato sobre o pedido |
+| `phone` | string | não | Telefone para contato sobre o pedido |
 | `photoUrl` | string | não | Avatar: `media:<id>` (foto enviada pelo app) ou link https |
 | `role` | string | sim | `customer` (padrão), `seller` ou `admin` |
 | `storeId` | string | não | Loja que o lojista administra |
@@ -184,7 +186,6 @@ Também é **embutido** (cópia) em `stores.address` e `orders.address`.
 | `name` | string | sim | Nome da loja/barraca |
 | `description` | string | não | Sobre a loja |
 | `logoUrl` / `bannerUrl` | string | não | Imagens (`media:<id>` ou link https) |
-| `whatsapp` | string | não | Contato |
 | `address` | map (Address) | não | Localização da loja/barraca |
 | `categoryIds` | array\<string\> | sim | Categorias em que atua |
 | `offersDelivery` | bool | sim | Faz entrega |
@@ -205,10 +206,12 @@ Também é **embutido** (cópia) em `stores.address` e `orders.address`.
 | Campo | Tipo | Descrição |
 |---|---|---|
 | `documentType` | string | `cnpj` (empresa/MEI) ou `cpf` (vendedor sem empresa) |
-| `document` | string | Só dígitos (14 ou 11), validados pelos dígitos verificadores no app |
+| `document` | string | Sem pontuação. CPF: 11 números. CNPJ: 14 caracteres, os 12 primeiros podem ter letras maiúsculas (CNPJ alfanumérico, emitido desde 31/07/2026) e os 2 últimos são números. Dígitos verificadores conferidos no app (módulo 11, cada caractere vale o código ASCII − 48) |
 | `updatedAt` | timestamp | |
 
 Gravado no mesmo batch que cria a loja: as regras não deixam criar loja sem ele.
+
+No formulário há um campo único "CPF ou CNPJ": o tipo é descoberto pelo conteúdo (até 11 números = CPF; letra ou mais de 11 caracteres = CNPJ) e a máscara é aplicada enquanto se digita (`DocumentInputFormatter`, em `lib/utils/document_input_formatter.dart`).
 
 > Distância e contagens (lojas por categoria/polo, nota do polo) **não** são campos: o app calcula dos dados. `distanceKm`, `storeCount` e `rating` antigos no banco são ignorados.
 
@@ -326,14 +329,14 @@ stateDiagram-v2
 ### 3.9 Favorito — `users/{uid}/favorites/{kind}_{refId}`
 Documento com `kind` (`product`, `store` ou `hub`), `refId` (id do item), `productId` (só para produtos) e `createdAt`. O id do documento junta os dois (ex.: `product_air-force-1`), então favoritar de novo não duplica.
 
-**Alerta de preço** (só produtos, opcional): `targetPriceCents` (avisar quando o preço for menor ou igual) e `alertedPriceCents` (preço do último aviso). Criado na folha "Avise-me quando baixar" (página do produto ou card de Favoritos); criar o alerta favorita o produto e desfavoritar apaga o alerta. Sem Cloud Functions, quem confere é o app do cliente (`PriceAlertWatcher`): a cada mudança do catálogo ou dos alertas, compara o preço atual com o alvo (`PriceAlert.decide`) e, numa transação, grava `alertedPriceCents` e o aviso no sino. Não repete o aviso para o mesmo preço; avisa de novo se cair mais, e se o preço voltar para cima do alvo o alerta é liberado. O aviso chega com o app aberto ou na próxima vez que o cliente abrir (não há push com o app fechado).
+**Alerta de preço** (só produtos, opcional): `targetPriceCents` (avisar quando o preço for menor ou igual) e `alertedPriceCents` (preço do último aviso). Criado na folha "Avise-me quando o preço cair" (botão grande na página do produto ou selo no card de Favoritos); criar o alerta favorita o produto e desfavoritar apaga o alerta. Sem Cloud Functions, quem confere é o app do cliente (`PriceAlertWatcher`): a cada mudança do catálogo ou dos alertas, compara o preço atual com o alvo (`PriceAlert.decide`) e, numa transação, grava `alertedPriceCents` e o aviso no sino. Não repete o aviso para o mesmo preço; avisa de novo se cair mais, e se o preço voltar para cima do alvo o alerta é liberado. O aviso chega com o app aberto ou na próxima vez que o cliente abrir (não há push com o app fechado).
 
 ### 3.9.1 Polo comercial — `hubs/{hubId}`
 Polos como Feiraguai e Boulevard, mantidos pela administração. Campos de exibição: `name`, `shortName`, `area`, `address`, `coverUrl`, `coverCredit` (crédito da foto, ver `docs/creditos-imagens.md`), `segment`, `segmentIcon`, `description`, `rating`, `badge`, `openLabel`, `departments` (lista de `{label, icon}`), `offerProductIds`, `storeIds` e `sortOrder`. Se `storeIds` estiver vazio, o app usa as lojas com `hubId` igual ao do polo.
 
 ### 3.9.2 Campos de vitrine
 Lojas e produtos podem ter campos extras usados só para exibir os cards do protótipo (todos opcionais, convertidos pelo `ListingCodec`):
-- **Loja:** `segment`, `initials`, `neighborhood`, `distanceKm`, `openLabel`, `tag`, `logoBadge`, `icon`, `coverUrl`, `about`, `hubId`, `boxLocation`, `isFeatured`, `sortOrder`.
+- **Loja:** `segment`, `initials`, `neighborhood`, `distanceKm`, `openLabel`, `tag`, `logoBadge`, `icon`, `coverUrl`, `about`, `hubId`, `boxLocation`, `isFeatured`, `sortOrder`. O `isFeatured` só coloca a loja no topo de "Lojas em destaque" (aba Lojas, ordenação "Relevância"); lojas sem o campo continuam na lista e na busca.
 - **Produto:** `thumbUrl`, `ratingSum`/`ratingCount` (somados pelas avaliações; `rating`/`reviewCount` só em documentos antigos), `categoryLabel`, `shortInfo`, `cardBadge`, `searchNote`, `boxNote`, `favoriteNote`, `sizes`, `defaultSize`, `specs`, `sortOrder`.
 
 ### 3.10 Avaliação — `stores/{storeId}/reviews/{orderId}` e `products/{productId}/reviews/{orderId}` · `Review`
@@ -356,8 +359,24 @@ Lojas e produtos podem ter campos extras usados só para exibir os cards do prot
 
 O aviso é um extra: se falhar, o pedido continua valendo (`NotificationRepository.send` não lança erro). O sino da barra superior mostra os não lidos; a tela fica em `/notificacoes`.
 
+### 3.11.2 Chat cliente-loja — `chats/{storeId}_{customerId}` e `chats/{id}/messages/{id}` · `Chat`, `ChatMessage`
+Uma conversa por par cliente-loja, com id fixo (`Chat.idFor`): abrir o chat pela página da loja sempre cai na mesma conversa, sem query.
+
+- **Conversa** (`chats/{id}`): `storeId`, `storeName`, `storeLogoUrl`, `sellerId` (dono da loja, conferido nas regras na criação), `customerId`, `customerName`, `customerPhotoUrl`, `lastMessage` (até 120 caracteres, numa linha), `lastSenderId`, `lastMessageAt` (servidor), `customerUnread` e `storeUnread` (não lidas de cada lado).
+- **Mensagem** (`chats/{id}/messages/{id}`): `senderId`, `text` (1 a 1000 caracteres) e `createdAt` (servidor). Só texto. Não é editada nem apagada.
+
+Só o cliente começa a conversa (botão "Conversar" na página da loja); a conversa é criada junto com a primeira mensagem. O dono da loja responde pela mesma aba Chat: a caixa de entrada é uma lista só, com as conversas como cliente e as da loja (marcadas "Cliente da sua loja"), da mais recente para a mais antiga.
+
+**Dentro do plano gratuito (Spark):** sem Cloud Functions e sem Storage, tudo pelo app e pelas regras:
+- enviar = 1 batch com 2 gravações (mensagem + resumo da conversa, com `FieldValue.increment` nas não lidas do outro lado);
+- a caixa de entrada lê só os resumos (30 conversas mais recentes de cada lado), nunca as mensagens;
+- a conversa aberta escuta só as 40 últimas mensagens ("Ver mensagens anteriores" carrega mais 40);
+- marcar como lida só grava quando há não lidas;
+- as regras reconhecem o cliente pelo fim do id e o lojista pelo `sellerId` do documento, sem ler a loja a cada mensagem;
+- sem fotos nas mensagens (base64 por mensagem gastaria a cota de 1 GiB) e sem push (exigiria Cloud Functions/Blaze). O aviso de mensagem nova é o selo de não lidas na aba Chat.
+
 ### 3.12 Conteúdo do app — `app_config/home`
-`heroBanner` (`badge`, `title`, `subtitle`, `imageUrl`), `categoriesCover` (`imageUrl`, fundo do topo de Categorias; o `badge` não é mais exibido) e `supportWhatsapp`. Editado pelo admin no console; substitui os textos e imagens que eram fixos no código.
+`heroBanner` (`badge`, `title`, `subtitle`, `imageUrl`), `categoriesCover` (`imageUrl`, fundo do topo de Categorias; o `badge` não é mais exibido). Editado pelo admin no console; substitui os textos e imagens que eram fixos no código.
 
 ---
 
@@ -388,6 +407,8 @@ O aviso é um extra: se falhar, o pedido continua valendo (`NotificationReposito
 | `offers` | `storeId` ↑, `endsAt` ↓ | Ofertas da loja (painel do lojista) |
 | `orders` | `customerId` ↑, `createdAt` ↓ | Meus pedidos |
 | `orders` | `storeId` ↑, `createdAt` ↓ | Painel do lojista |
+| `chats` | `customerId` ↑, `lastMessageAt` ↓ | Chat: conversas do cliente |
+| `chats` | `sellerId` ↑, `lastMessageAt` ↓ | Chat: conversas da loja |
 
 > O próprio Firestore mostra no console um link para criar o índice quando uma query precisar dele.
 
@@ -406,4 +427,5 @@ Implementadas em `firestore.rules` e `storage.rules` (raiz do projeto).
 | `products` | pública | só o dono da loja (`storeId`) |
 | `offers` | pública | só o dono da loja (`storeId`); `offerPriceCents < originalPriceCents` |
 | `orders` | cliente do pedido ou dono da loja | criar: cliente logado (`customerId == auth.uid`, status `pending`); atualizar status: dono da loja (menos `delivered`); cliente: cancelar enquanto `pending` e marcar `delivered` a partir de `outForDelivery`/`readyForPickup` |
-| `stores/{id}/private/legal` | dono da loja ou `admin` | dono/admin; `cnpj` com 14 dígitos ou `cpf` com 11. O campo `verified` da loja só o `admin` muda |
+| `chats/{id}` (+ `messages`) | só o cliente e o dono da loja da conversa | criar: só o cliente, com o id `{storeId}_{uid}`, `sellerId` igual ao dono da loja e nunca com a própria loja; atualizar: participantes, só o resumo (última mensagem e não lidas); mensagens: participantes, só texto de 1 a 1000 caracteres, `senderId` = quem envia e hora do servidor; ninguém edita nem apaga |
+| `stores/{id}/private/legal` | dono da loja ou `admin` | dono/admin; `cnpj` com 14 caracteres (letras A-Z só nos 12 primeiros) ou `cpf` com 11 números. O campo `verified` da loja só o `admin` muda |
